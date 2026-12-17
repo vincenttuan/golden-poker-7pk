@@ -1,0 +1,19 @@
+{
+  "projectId": "golden-7pk-vincenttuan",
+  "scriptId": "1G9cwY6rkAPAMCc6GXSrMgXY_m9WqBBeS6EKx2h9CVWKv0juJdl19TwVo",
+  "status": "enabled-and-verified",
+  "enabled": true,
+  "url": "https://script.google.com/macros/s/AKfycbyhchrDBV_voNHPzo6mpjOOJLI4hOGWZ56m5yRFSi-2IHz9GEMTaxB93zfM-RE9k9FW/exec",
+  "deploymentId": "AKfycbyhchrDBV_voNHPzo6mpjOOJLI4hOGWZ56m5yRFSi-2IHz9GEMTaxB93zfM-RE9k9FW",
+  "appsScriptVersion": 1,
+  "runtimeVerified": true,
+  "runtimeChecks": [
+    "initial 500",
+    "daily 150",
+    "hidden second card",
+    "hidden deck",
+    "ETag rejects stale writes",
+    "duplicate-safe receipts",
+    "exact formula"
+  ]
+}

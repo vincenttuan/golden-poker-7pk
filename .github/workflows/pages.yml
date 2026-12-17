@@ -29,7 +29,7 @@ jobs:
         run: npm test
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Build offline single-file edition
+      - name: Build legacy URL cloud redirect
         run: npm run build
       - name: Upload game files
         uses: actions/upload-pages-artifact@v4

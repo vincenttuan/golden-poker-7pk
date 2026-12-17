@@ -1,4 +1,4 @@
-import {formulaTarget} from './engine.js?v=1.3.1';
+import {formulaTarget} from './engine.js?v=2.0.0';
 
 function cardName(card){
   if(card>=52)return card===52?'紅鬼':'黑鬼';

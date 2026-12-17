@@ -1,17 +1,5 @@
-import {readFile,writeFile} from 'node:fs/promises';
-const root=new URL('../dist/',import.meta.url),names=['engine','game-service','secure-service','service-config','sound','cards','collection','leaderboard','cheat-sheet','ui'];
-let bundle='const modules={};\n';
-for(const name of names){
- let code=await readFile(new URL(name+'.js',root),'utf8');
- const exports=[...code.matchAll(/export\s+(?:async\s+)?(?:function|class|const|let)\s+(\w+)/g)].map(m=>m[1]);
- code=code.replace(/import\s*\{([^}]+)\}\s*from\s*'\.\/([^']+)\.js(?:\?v=[^']+)?';/g,(_,bindings,source)=>`const {${bindings}}=modules[${JSON.stringify(source)}];`);
- code=code.replace(/export\s+(?=(?:async\s+)?(?:function|class|const|let)\s)/g,'');
- bundle+=`modules[${JSON.stringify(name)}]=(()=>{\n${code}\nreturn {${exports.join(',')}};})();\n`;
-}
-let html=await readFile(new URL('index.html',root),'utf8');
-html=html.replace('<html lang="zh-Hant">','<html lang="zh-Hant" data-standalone="true">');
-for(const name of ['style','theme-7pk']){const css=await readFile(new URL(name+'.css',root),'utf8');html=html.replace(new RegExp(`<link rel="stylesheet" href="${name}\\.css[^\"]*">`),()=>`<style>\n${css}\n</style>`);}
-html=html.replace(/<script type="module" src="ui\.js[^\"]*"><\/script>/,()=>`<script type="module">\n${bundle.replaceAll('</script','<\\/script')}\n</script>`);
-if(/<script[^>]+src=|<link[^>]+rel="stylesheet"/.test(html)||!html.includes('const modules={}'))throw new Error('Standalone bundling incomplete');
-await writeFile(new URL('golden-poker-7pk-standalone.html',root),html);
-console.log('Built complete offline HTML:',Buffer.byteLength(html),'bytes');
+import {writeFile} from 'node:fs/promises';
+// 舊單機入口統一導向正式雲端版；不匯入瀏覽器積分。
+const html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=https://vincenttuan.github.io/golden-poker-7pk/"><title>金撲克 7PK 雲端版</title><p>7PK 已統一為雲端版。<a href="https://vincenttuan.github.io/golden-poker-7pk/">前往遊戲</a>，Google 登入後接續雲端牌局；新帳號 500 分，每日 150 分。</p></html>`;
+await writeFile(new URL('../dist/golden-poker-7pk-standalone.html',import.meta.url),html);
+console.log('Built legacy entry redirect to cloud edition');

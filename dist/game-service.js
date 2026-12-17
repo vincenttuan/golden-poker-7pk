@@ -1,4 +1,4 @@
-import {freshState,reduceAction,validSaved,publicState} from './engine.js?v=1.3.1';
+import {freshState,reduceAction,validSaved,publicState} from './engine.js?v=2.0.0';
 export class LocalPreviewService {
  constructor(){this.state=freshState();this.enabled=true;this.persistent=false;}
  async load(){return publicState(this.state);}
@@ -19,9 +19,9 @@ export class LocalGameService {
      const tx=db.transaction('accounts','readwrite'),store=tx.objectStore('accounts'),r=store.get(this.uid);let result,failure;
      r.onsuccess=()=>{try{
        const current=r.result||freshState();
-       if(!validSaved(current)&&action!=='reset')throw new Error('存檔格式異常，請重設試玩。');
-       if(action&&action!=='reset'&&current.revision!==revision)throw new Error('另一個分頁已更新牌局，請重新整理後繼續。');
-       const next=action?{...(action==='reset'?freshState():reduceAction(current,action,payload)),revision:(Number.isSafeInteger(current.revision)?current.revision:0)+1}:current;
+       if(!validSaved(current))throw new Error('存檔格式異常，請聯絡開發者。');
+       if(action&&current.revision!==revision)throw new Error('另一個分頁已更新牌局，請重新整理後繼續。');
+       const next=action?{...reduceAction(current,action,payload),revision:(Number.isSafeInteger(current.revision)?current.revision:0)+1}:current;
        store.put(next,this.uid);result=publicState(next);
      }catch(e){failure=e;tx.abort();}};
      tx.oncomplete=()=>{if(action)this.channel?.postMessage(this.uid);resolve(result);};

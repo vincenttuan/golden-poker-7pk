@@ -1,25 +1,35 @@
-import {createRequire} from 'node:module';import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
 const require=createRequire(process.env.FIREBASE_TEST_PACKAGE||new URL('../package.json',import.meta.url));
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
-const {ref,set,get,update,query,orderByChild,limitToLast,serverTimestamp}=require('firebase/database');
+const {ref,set,get,update,query,orderByChild,limitToLast}=require('firebase/database');import {readFile} from 'node:fs/promises';
 const env=await initializeTestEnvironment({projectId:'demo-golden-7pk',database:{host:'127.0.0.1',port:9139,rules:await readFile(new URL('../database.rules.json',import.meta.url),'utf8')}});
-const claims={email_verified:true,firebase:{sign_in_provider:'google.com'}},entry={name:'Alice',photoURL:'https://lh3.googleusercontent.com/a/photo',credits:1000,revision:1,sourceId:'source-1',verified:false,updatedAt:serverTimestamp()};let checks=0;
-const pass=async p=>{await assertSucceeds(p);checks++;},fail=async p=>{await assertFails(p);checks++;};
+const claims={email_verified:true,firebase:{sign_in_provider:'google.com'}};let checks=0;
 try{
- const alice=env.authenticatedContext('alice',claims).database(),bob=env.authenticatedContext('bob',claims).database();
- const invalid=[env.unauthenticatedContext().database(),env.authenticatedContext('alice',{...claims,email_verified:false}).database(),env.authenticatedContext('alice',{...claims,firebase:{sign_in_provider:'password'}}).database()];
- await pass(set(ref(alice,'trialLeaderboard/alice'),entry));
- await pass(get(ref(alice,'trialLeaderboard/alice')));
- await pass(get(query(ref(bob,'trialLeaderboard'),orderByChild('credits'),limitToLast(100))));
- await fail(get(ref(bob,'trialLeaderboard/alice')));await fail(get(ref(alice,'trialLeaderboard')));
- await fail(get(query(ref(alice,'trialLeaderboard'),orderByChild('credits'),limitToLast(101))));
- await fail(get(query(ref(alice,'trialLeaderboard'),orderByChild('name'),limitToLast(100))));
- await fail(set(ref(alice,'trialLeaderboard/bob'),entry));await fail(set(ref(alice,'trialLeaderboard/alice'),null));
- for(const db of invalid){await fail(set(ref(db,'trialLeaderboard/alice'),entry));await fail(get(query(ref(db,'trialLeaderboard'),orderByChild('credits'),limitToLast(100))));}
- for(const patch of [{credits:-1},{credits:1.5},{credits:'10'},{name:'x'.repeat(41)},{name:'a@b'},{photoURL:'https://evil.example/a'},{verified:true},{revision:0},{revision:1.1},{sourceId:''},{updatedAt:0},{deck:[1,2]},{email:'private'}])await fail(set(ref(alice,'trialLeaderboard/alice'),{...entry,...patch}));
- await fail(update(ref(alice),{'trialLeaderboard/alice/credits':2000,'trialLeaderboard/bob/credits':2000}));
- await fail(set(ref(alice,'accounts/alice/credits'),9999));await fail(set(ref(alice,'leaderboard/alice'),entry));
- await pass(set(ref(alice,'trialLeaderboard/alice'),{...entry,credits:0,revision:2}));
- await pass(set(ref(alice,'trialLeaderboard/alice'),{...entry,sourceId:'other-device',revision:0}));
- console.log(`PASS ${checks} trial leaderboard authorization assertions`);
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database()),{accounts:{alice:{public:{credits:1000},game:{deck:[1,2,3]}},bob:{public:{credits:1000}}},players:{alice:{credits:1000,deck:[1]}},leaderboard:{alice:{name:'Alice',credits:1000,revision:0}},serviceStatus:{gameEnabled:false}}));
+ const alice=env.authenticatedContext('alice',claims).database();
+ const clients=[alice,env.unauthenticatedContext().database(),env.authenticatedContext('alice',{...claims,email_verified:false}).database(),env.authenticatedContext('alice',{...claims,firebase:{sign_in_provider:'password'}}).database()];
+ for(const db of clients){
+  for(const path of ['accounts','accounts/alice','accounts/alice/game','accounts/bob/public','players/alice','players','trialLeaderboard','backendChecks','leaderboard','leaderboard/alice']){await assertFails(get(ref(db,path)));checks++;}
+  for(const path of ['accounts/alice/public/credits','accounts/alice/game','accounts/new','players/alice','trialLeaderboard/alice','serviceStatus','backendChecks','leaderboard/alice','leaderboard/alice/credits'])for(const value of [999999,null]){await assertFails(set(ref(db,path),value));checks++;}
+  await assertFails(update(ref(db),{'accounts/alice/public/credits':900,'accounts/bob/public/credits':1100}));checks++;
+  await (db===alice?assertSucceeds:assertFails)(get(ref(db,'serviceStatus')));checks++;
+ }
+ await assertSucceeds(get(ref(alice,'accounts/alice/public')));checks++;
+ for(const db of clients.slice(1)){await assertFails(get(ref(db,'accounts/alice/public')));checks++;}
+ await assertSucceeds(get(query(ref(alice,'leaderboard'),orderByChild('credits'),limitToLast(100))));checks++;
+ await assertFails(get(query(ref(alice,'leaderboard'),orderByChild('credits'),limitToLast(101))));checks++;
+ await assertFails(get(query(ref(alice,'leaderboard'),orderByChild('name'),limitToLast(100))));checks++;
+ for(const db of clients.slice(1)){await assertFails(get(query(ref(db,'leaderboard'),orderByChild('credits'),limitToLast(100))));checks++;}
+ const developer=env.authenticatedContext('dev',{...claims,email:'vincenttuan@gmail.com'}).database();
+ const presence={session:'synthetic-presence-session',visibility:'visible',at:{'.sv':'timestamp'}};
+ await assertSucceeds(set(ref(alice,'presence/alice/0'),presence));checks++;
+ await assertSucceeds(get(ref(developer,'presence')));checks++;
+ await assertSucceeds(get(ref(alice,'presence/alice')));checks++;
+ for(const db of clients){await assertFails(get(ref(db,'presence')));checks++;await assertFails(set(ref(db,'presence/bob/0'),presence));checks++;}
+ await assertFails(set(ref(alice,'presence/alice/8'),presence));checks++;
+ await assertFails(set(ref(alice,'presence/alice/1'),{...presence,credits:9999}));checks++;
+ await assertFails(set(ref(alice,'presence/alice/1'),{...presence,at:0}));checks++;
+ await assertFails(get(ref(env.authenticatedContext('fake',{...claims,email:'vincenttuan@gmail.com',email_verified:false}).database(),'presence')));checks++;
+ await assertSucceeds(set(ref(alice,'presence/alice/0'),null));checks++;
+ console.log(`PASS ${checks} database authorization assertions`);
 }finally{await env.cleanup();}

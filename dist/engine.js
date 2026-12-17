@@ -95,7 +95,7 @@ export function formulaDeck(deck,times){
  const electronic=deck.find(card=>!used.has(card));used.add(electronic);
  return [...sources,electronic,...targets,...deck.filter(card=>!used.has(card))];
 }
-export function freshState(){return {version:1,game:'7pk',revision:0,credits:1000,bet:10,totalBet:0,phase:'BET_INIT',mode:'formula',formula:null,hand:[],deck:[],win:0,result:null,rounds:0,doubles:0,doubleCard:null,doubleOutcome:null,lastDaily:''};}
+export function freshState(){return {version:1,game:'7pk',revision:0,credits:500,bet:10,totalBet:0,phase:'BET_INIT',mode:'formula',formula:null,hand:[],deck:[],win:0,result:null,rounds:0,doubles:0,doubleCard:null,doubleOutcome:null,lastDaily:''};}
 export const taiwanDate=(now=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
 export function validSaved(s){
  if(!s||s.version!==1||s.game!=='7pk'||!['BET_INIT',...STAGES,'SHOWDOWN','DOUBLE'].includes(s.phase)||!['random','formula'].includes(s.mode))return false;
@@ -110,13 +110,12 @@ export function validSaved(s){
  return typeof s.lastDaily==='string';
 }
 export function reduceAction(s,action,payload={},random={}){
- if(!validSaved(s))throw new Error('存檔格式異常，請使用重設試玩。');
- if(action==='reset')return freshState();
+ if(!validSaved(s))throw new Error('存檔格式異常，請聯絡開發者。');
  if(action==='daily'){
    if(!(s.phase==='BET_INIT'||(s.phase==='SHOWDOWN'&&s.win===0)))throw new Error('請先完成本局。');
    const today=taiwanDate(random.now);if(s.lastDaily===today)throw new Error('今天已經領過。');
-   if(s.credits>MAX_CREDITS-200)throw new Error('積分已達上限。');
-   return {...s,credits:s.credits+200,lastDaily:today};
+   if(s.credits>MAX_CREDITS-150)throw new Error('積分已達上限。');
+   return {...s,credits:s.credits+150,lastDaily:today};
  }
  if(action==='deal'){
    if(!(s.phase==='BET_INIT'||(s.phase==='SHOWDOWN'&&s.win===0)))throw new Error('請先完成本局並收分。');
@@ -139,7 +138,7 @@ export function reduceAction(s,action,payload={},random={}){
  }
  if(action==='collect'){
    if(!['SHOWDOWN','DOUBLE'].includes(s.phase)||s.win<=0)throw new Error('目前沒有可收取的得分。');
-   if(s.credits+s.win>MAX_CREDITS)throw new Error('積分已達上限，請重設試玩。');
+   if(s.credits+s.win>MAX_CREDITS)throw new Error('積分已達上限，請聯絡開發者。');
    return {...s,credits:s.credits+s.win,win:0,phase:'SHOWDOWN',doubleCard:null,doubleOutcome:null};
  }
  if(action==='double'){

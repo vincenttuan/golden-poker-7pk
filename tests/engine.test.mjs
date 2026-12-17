@@ -31,12 +31,12 @@ test('two jokers are distinct physical cards; invalid and duplicate cards reject
  assert.equal(evaluateFive([c(1),c(1,1),c(1,2),c(1,3),53]).id,'five');
  assert.throws(()=>evaluate([0,1,2,3,4,52,52]));assert.throws(()=>evaluateFive([0,1,2,3,54]));
 });
-test('1000 initial; exactly 3 decisions, 3→5→6→7, total stakes and public hidden card',()=>{
- let s=freshState();assert.equal(s.credits,1000);s=reduceAction(s,'deal',{bet:10,mode:'random'},{deck:deck([8,9,10,11,12,20,30])});
- assert.equal(s.phase,'STAGE_1');assert.equal(s.hand.length,3);assert.equal(s.credits,990);assert.equal(publicState(s).hand[1],null);assert.equal('deck' in publicState(s),false);
+test('500 initial; exactly 3 decisions, 3→5→6→7, total stakes and public hidden card',()=>{
+ let s=freshState();assert.equal(s.credits,500);s=reduceAction(s,'deal',{bet:10,mode:'random'},{deck:deck([8,9,10,11,12,20,30])});
+ assert.equal(s.phase,'STAGE_1');assert.equal(s.hand.length,3);assert.equal(s.credits,490);assert.equal(publicState(s).hand[1],null);assert.equal('deck' in publicState(s),false);
  for(const [n,phase] of [[5,'STAGE_2'],[6,'STAGE_3'],[7,'SHOWDOWN']]){s=reduceAction(s,'advance',{raise:true});assert.equal(s.hand.length,n);assert.equal(s.phase,phase);assert.ok(validSaved(s));}
- assert.equal(s.totalBet,40);assert.equal(s.credits,960);assert.equal(s.win,20000);assert.notEqual(publicState(s).hand[1],null);assert.throws(()=>reduceAction(s,'advance',{raise:true}));
- const paid=reduceAction(s,'collect');assert.equal(paid.credits,20960);assert.equal(paid.win,0);assert.throws(()=>reduceAction(paid,'collect'));
+ assert.equal(s.totalBet,40);assert.equal(s.credits,460);assert.equal(s.win,20000);assert.notEqual(publicState(s).hand[1],null);assert.throws(()=>reduceAction(s,'advance',{raise:true}));
+ const paid=reduceAction(s,'collect');assert.equal(paid.credits,20460);assert.equal(paid.win,0);assert.throws(()=>reduceAction(paid,'collect'));
 });
 test('short bankroll can finish without a raise; no overdraw, duplicate deal, fractional/unsafe bets',()=>{
  let s=reduceAction({...freshState(),credits:5},'deal',{bet:5});assert.equal(s.credits,0);assert.throws(()=>reduceAction(s,'advance',{raise:true}));assert.throws(()=>reduceAction(s,'deal',{bet:5}));
@@ -63,9 +63,9 @@ test('double loss zeros winnings only and collection while guessing is allowed',
  assert.equal(reduceAction(start,'collect').credits,start.credits+start.win);assert.throws(()=>reduceAction(start,'guess',{choice:'big'},{card:52}));
 });
 test('daily uses Taiwan midnight and is blocked during a hand',()=>{
- let s=reduceAction(freshState(),'daily',{}, {now:Date.parse('2026-12-16T15:59:00Z')});assert.equal(s.credits,1200);
+ let s=reduceAction(freshState(),'daily',{}, {now:Date.parse('2026-12-16T15:59:00Z')});assert.equal(s.credits,650);
  assert.throws(()=>reduceAction(s,'daily',{}, {now:Date.parse('2026-12-16T15:59:30Z')}));
- s=reduceAction(s,'daily',{}, {now:Date.parse('2026-12-16T16:00:00Z')});assert.equal(s.credits,1400);
+ s=reduceAction(s,'daily',{}, {now:Date.parse('2026-12-16T16:00:00Z')});assert.equal(s.credits,800);
  s=reduceAction(s,'deal',{bet:10});assert.throws(()=>reduceAction(s,'daily'));
 });
 test('1000 random rounds preserve deck uniqueness, best five, safe scores and valid state',()=>{

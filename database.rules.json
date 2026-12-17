@@ -2,21 +2,42 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "trialLeaderboard": {
-      ".indexOn": ["credits"],
-      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && query.orderByChild === 'credits' && query.limitToLast != null && query.limitToLast > 0 && query.limitToLast <= 100",
+    "serviceStatus": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'"
+    },
+    "accounts": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
-        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && newData.exists()",
-        ".validate": "newData.hasChildren(['name','photoURL','credits','revision','sourceId','verified','updatedAt']) && (!data.exists() || newData.child('sourceId').val() !== data.child('sourceId').val() || newData.child('revision').val() >= data.child('revision').val())",
-        "name": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40 && !newData.val().contains('@')"},
-        "photoURL": {".validate": "newData.isString() && newData.val().length <= 2048 && (newData.val() === '' || newData.val().matches(/^https:[/][/][a-zA-Z0-9.-]+[.](googleusercontent|ggpht)[.]com[/].*/))"},
-        "credits": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007135254740791 && newData.val() % 1 === 0"},
-        "revision": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"},
-        "sourceId": {".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9-]{1,64}$/)"},
-        "verified": {".validate": "newData.val() === false"},
-        "updatedAt": {".validate": "newData.isNumber() && newData.val() === now"},
-        "$other": {".validate": false}
+        "public": {
+          ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid"
+        }
+      }
+    },
+    "leaderboard": {
+      ".indexOn": [
+        "credits"
+      ],
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && query.orderByChild === 'credits' && query.limitToLast != null && query.limitToLast > 0 && query.limitToLast <= 100"
+    },
+    "presence": {
+      ".read": "auth != null && auth.token.email == 'vincenttuan@gmail.com' && auth.token.email_verified == true && auth.token.firebase.sign_in_provider == 'google.com'",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid && auth.token.email_verified == true && auth.token.firebase.sign_in_provider == 'google.com'",
+        "$slot": {
+          ".write": "auth != null && auth.uid == $uid && auth.token.email_verified == true && auth.token.firebase.sign_in_provider == 'google.com' && $slot.matches(/^[0-7]$/)",
+          ".validate": "newData.hasChildren(['session','visibility','at'])",
+          "session": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{16,80}$/)"
+          },
+          "visibility": {
+            ".validate": "newData.val() == 'visible' || newData.val() == 'hidden'"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() >= now - 3000 && newData.val() <= now + 1000 && (!data.exists() || newData.val() >= data.val() + 1000)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     }
   }
