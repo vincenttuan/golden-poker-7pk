@@ -25,3 +25,6 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
 
 /* 與 5PK 相同的左側押分控制，牌局中同一位置顯示加注。 */
 .ante-label{font-size:11px;color:#ead7a8;display:flex;align-items:center;justify-content:center;gap:5px}.ante-label input{width:76px;min-width:0;background:#082c1e;color:#fff0bd;border:1px solid #9aa878;border-radius:4px;font:700 15px var(--mono);padding:4px}.ante-label input:disabled{opacity:.65}.bet-adjust #raiseButton{min-height:40px;font-size:14px}.app-version{font-size:14px;color:#ffe6a9;padding:2px 7px;border:1px solid #8f845a;border-radius:4px}.leaderboard-table th{background:#173a28}.leaderboard-note{color:#bdcbb8}@media(max-width:520px){.ante-label{gap:3px;font-size:10px}.ante-label input{width:47px;font-size:12px;padding:4px 1px}.bet-adjust #raiseButton{font-size:11px;padding:5px 1px}.action-controls .arcade-button strong{font-size:16px;letter-spacing:1px}.action-controls .start strong{font-size:20px}.app-version{font-size:13px}}
+
+/* 頁首版本在桌機與手機首屏皆可辨識。 */
+.brand .header-version{flex-shrink:0;white-space:nowrap;font:700 12px/1.5 var(--mono);letter-spacing:.4px;color:#ffe6a9;background:#163a29;border:1px solid #b49b60;border-radius:5px;padding:3px 7px;box-shadow:0 0 9px #f5d87922}
