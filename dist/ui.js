@@ -1,18 +1,18 @@
-import {createArcadeAuth} from './arcade-auth.js?v=2.1.0';
-import {createPresence} from './presence.js?v=2.1.0';
-import {setupCheatSheet} from './cheat-sheet.js?v=2.1.0';
-import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=2.1.0';
-import {LocalGameService} from './game-service.js?v=2.1.0';
-import {CloudGameService} from './secure-service.js?v=2.1.0';
-import {serviceConfig} from './service-config.js?v=2.1.0';
-import {ArcadeSound} from './sound.js?v=2.1.0';
-import {cardMarkup} from './cards.js?v=2.1.0';
-import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=2.1.0';
-import {setupLeaderboard,TrialLeaderboardSync,VerifiedLeaderboardSync} from './leaderboard.js?v=2.1.0';
+import {createArcadeAuth} from './arcade-auth.js?v=2.1.1';
+import {createPresence} from './presence.js?v=2.1.1';
+import {setupCheatSheet} from './cheat-sheet.js?v=2.1.1';
+import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=2.1.1';
+import {LocalGameService} from './game-service.js?v=2.1.1';
+import {CloudGameService} from './secure-service.js?v=2.1.1';
+import {serviceConfig} from './service-config.js?v=2.1.1';
+import {ArcadeSound} from './sound.js?v=2.1.1';
+import {cardMarkup} from './cards.js?v=2.1.1';
+import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=2.1.1';
+import {setupLeaderboard,TrialLeaderboardSync,VerifiedLeaderboardSync} from './leaderboard.js?v=2.1.1';
 const $=id=>document.getElementById(id),number=n=>n.toLocaleString('en-US');
 const sound=new ArcadeSound(),standalone=document.documentElement.dataset.standalone==='true';
 let state=freshState(),service=null,user=null,busy=false,session=0,unsubscribe=null,notice=null,masked=new Set(),collection=null,collectionController=null,authAPI=null,auth=null,arcadeAuth=null,loginPending=false;
-let rankingSync=null,stateLoaded=false,dbAPI=null,database=null,presence=null,stopPresence=null;
+let rankingSync=null,stateLoaded=false,dbAPI=null,database=null,presence=null,stopPresence=null,bootFailed=false;
 const cloudMode=serviceConfig.mode==='cloud'&&!standalone;
 const cheatSheet=setupCheatSheet({document});
 $('cheatSheetButton').onclick=()=>cheatSheet.toggle();
@@ -37,7 +37,8 @@ function renderSound(){for(const [id,enabled,label] of [['soundButton',sound.ena
 function message(){
  if(notice)return notice;if(!service)return ['正在開啟牌桌','請稍候'];
  if(collection)return ['得分入袋中',`收分速度 ×${collection.speed}`];
- if(busy)return ['正在發牌…','本局操作處理中'];
+ if(busy)return [stateLoaded?'正在確認操作…':'正在載入雲端存檔…','連線逾時後可安全重試'];
+ if(cloudMode&&service.connected===false)return ['連線中斷・正在重新連接','已保留牌局，連線恢復後可繼續'];
  if(state.phase==='DOUBLE')return [state.doubleOutcome==='tie'?'開出 7・平手重猜':'請猜大或小',`小 A、2～6 · 大 8～K · 已過 ${state.doubles}/5 關`];
  if(isStage(state))return [`第 ${state.phase.slice(-1)} 次決策・加注或繼續`,state.credits>=state.bet?`加注 ＋${number(state.bet)} 分，或不加注繼續 · 第 2 張結算翻開`:'餘額不足加注，仍可按「不加注」繼續'];
  if(state.win>0)return [state.doubleOutcome==='win'?'猜中了！得分翻倍':`${state.result.name}！`,state.doubles>=5?'已完成五關，請收分':'直接按「大／小」比倍，或按收分入袋'];
@@ -47,7 +48,7 @@ function message(){
 }
 function renderMeters(){$('credits').textContent=number(collection?.credits??state.credits);$('win').textContent=number(collection?.win??state.win);$('bet').textContent=number(state.totalBet);$('doubleStake').textContent=number(state.win);}
 function render(){
- const live=!!service&&stateLoaded&&service.enabled&&!service.pending&&!loginPending&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
+ const live=!!service&&stateLoaded&&service.enabled&&service.connected!==false&&!service.pending&&!loginPending&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
  cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula,exact:state.formulaRules===2});
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
@@ -70,8 +71,9 @@ function render(){
  $('accountName').textContent=user?user.displayName||'Google 玩家':cloudMode?'尚未登入':'離線練習';
  $('formulaInfo').textContent=ready()?($('dealMode').value==='formula'?'傳統帶牌公式（本作自訂） · 每局隨機一帶／二帶':'純隨機 · 54 張牌'):state.formula?`本局${state.formula===1?'一帶':'二帶'} · 1→5 / 2→6 / 3→7`:'純隨機 · 54 張牌';
  $('roundInfo').textContent='局數 '+String(state.rounds).padStart(4,'0');$('bottomHint').textContent='Space 發牌／不加注 · Enter 加注';
- $('retryButton').hidden=!(cloudMode&&user&&(!stateLoaded||service?.pending));$('retryButton').disabled=busy;
- $('saveStatus').textContent=cloudMode?'雲端驗證模式':service?.persistent?'單機版・此瀏覽器自動存檔':'正在開啟本機存檔';
+ $('retryButton').hidden=!bootFailed&&!(cloudMode&&user&&(!stateLoaded||service?.pending||service?.connected===false));$('retryButton').disabled=busy;
+ $('retryButton').textContent=bootFailed?'重新載入':service?.pending?'確認上次操作':'重新連線';
+ $('saveStatus').textContent=cloudMode?(user&&service?.connected===false?'雲端重新連線中':'雲端驗證模式'):service?.persistent?'單機版・此瀏覽器自動存檔':'正在開啟本機存檔';
  $('screen').classList.toggle('is-collecting',!!collection);
 }
 async function selectSession(nextUser){
@@ -79,9 +81,9 @@ async function selectSession(nextUser){
  if(cloudMode&&!nextUser){busy=false;notice=['請先登入 Google','雲端保存牌局與積分・首次 500 分'];render();return;}
  try{
    const next=cloudMode&&nextUser?new CloudGameService(nextUser,{api:dbAPI,db:database}):new LocalGameService(nextUser?.uid||'guest');
-   service=next;unsubscribe=service.subscribe(s=>{if(token===session&&!busy&&s.revision>=state.revision){state=s;stateLoaded=true;publishRanking();notice=null;render();}});if(cloudMode&&user)presence=createPresence(dbAPI,database,user.uid);const saved=await next.load();if(token!==session){next.dispose();return;}state=saved;stateLoaded=true;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=ready()?freshState().mode:state.mode;
+   service=next;unsubscribe=service.subscribe(s=>{if(token!==session||busy)return;if(s&&s.revision>=state.revision){state=s;stateLoaded=true;publishRanking();notice=null;}render();});if(cloudMode&&user)presence=createPresence(dbAPI,database,user.uid);const saved=await next.load();if(token!==session){next.dispose();return;}state=saved;stateLoaded=true;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=ready()?freshState().mode:state.mode;
    publishRanking();
- }catch(e){notice=['無法開啟存檔',e.message];}
+ }catch(e){if(token===session)notice=['無法開啟存檔',e.message];}
  finally{if(token===session){busy=false;render();}}
 }
 async function execute(action,payload={}){
@@ -107,10 +109,10 @@ async function execute(action,payload={}){
    if(action==='collect'){sound.play('collect');notice=[`已收分 ＋${number(old.win)}`,cloudMode&&user?'已由雲端確認入帳，繼續下一局':'已保存在此瀏覽器，繼續下一局'];}
    if(action==='daily'){sound.play('coin');notice=['每日獎勵 ＋150 分','台灣時間 00:00 換日'];}
    if(ready())$('anteInput').value=Math.min(state.bet,state.credits)||10;
- }catch(e){notice=['操作未完成',e.message];if(token===session&&service?.latest){state=service.latest;stateLoaded=true;}}
+ }catch(e){if(token!==session)return;notice=['操作未完成',e.message];if(service?.latest){state=service.latest;stateLoaded=true;}}
  finally{if(token===session){busy=false;masked.clear();collection=null;collectionController=null;render();}}
 }
-$('retryButton').onclick=()=>execute('load');
+$('retryButton').onclick=()=>bootFailed?location.reload():execute('load');
 $('dealMode').onchange=()=>render();
 function start(){if($('startButton').disabled)return;if(isStage(state))void execute('advance',{raise:false});else void execute('deal',{bet:Number($('anteInput').value),mode:$('dealMode').value});}
 $('startButton').onclick=start;$('raiseButton').onclick=()=>execute('advance',{raise:true});$('collectButton').onclick=()=>execute('collect');$('smallButton').onclick=()=>execute('guess',{choice:'small'});$('bigButton').onclick=()=>execute('guess',{choice:'big'});$('dailyButton').onclick=()=>execute('daily');
@@ -137,12 +139,13 @@ document.addEventListener('visibilitychange',()=>{sound.syncMusic();syncRanking(
 async function boot(){
  renderSound();await selectSession(null);if(standalone){$('leaderboardStatus').textContent='離線單檔版不連接排行榜，請在網站以 Google 登入查看。';return;}
  try{
-   const [appSdk,api]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js')]);
+   let timer;const sdkTimeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('登入元件載入逾時，請確認網路後重新載入。')),15000);});
+   const [appSdk,api,databaseSdk]=await Promise.race([Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js')]),sdkTimeout]).finally(()=>clearTimeout(timer));
    authAPI=api;arcadeAuth=await createArcadeAuth({appSdk,authSdk:api,gameId:'golden-poker-7pk',migrateLegacyDefault:true,onSyncStatus:({status})=>{if(status==='syncing'){notice=['正在同步三款遊戲登入','完成後即可切換遊戲'];render();}}});
    const {app}=arcadeAuth;auth=arcadeAuth.auth;$('loginButton').disabled=$('welcomeLogin').disabled=false;
-   dbAPI=await import('https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js');database=dbAPI.getDatabase(app);
+   dbAPI=databaseSdk;database=dbAPI.getDatabase(app);
    rankingSync=cloudMode?new VerifiedLeaderboardSync(dbAPI,database):new TrialLeaderboardSync(dbAPI,database);rankingSync.session(user);syncRanking();publishRanking();
    api.onAuthStateChanged(auth,async u=>{if(u){$('loginDialog').close();await selectSession(u);}else{if(user)await selectSession(null);$('loginStatus').textContent=cloudMode?'Google 登入使用獨立雲端積分，單機成績不匯入。':'Google 帳號分開保存本機進度；也可先單機試玩。';if(!$('loginDialog').open)$('loginDialog').showModal();}});
- }catch{$('loginButton').disabled=true;$('loginButton').textContent='登入暫不可用';$('loginStatus').textContent='無法連接 Google，請確認網路後重新整理。';}
+ }catch(e){bootFailed=true;$('loginButton').disabled=true;$('loginButton').textContent='登入暫不可用';$('loginStatus').textContent=e.message||'無法連接 Google，請確認網路後重新載入。';notice=['連線尚未完成',$('loginStatus').textContent];render();}
 }
 void boot();

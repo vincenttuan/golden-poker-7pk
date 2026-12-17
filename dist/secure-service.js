@@ -20,45 +20,93 @@ export class CloudGameService {
    Object.assign(this,{user,api,db,endpoint,fetcher,storage,timeout,persistent:true,closed:false,pending:null,latest:null,status:null});
    this.key='7pk-cloud-pending:'+user.uid;this.listeners=new Set();
    try{this.pending=JSON.parse(storage?.getItem(this.key)||'null');}catch{}
-   this.ready=api?Promise.all([
-     new Promise((resolve,reject)=>{this.stop=api.onValue(api.ref(db,`accounts/${user.uid}/public`),snap=>{try{const v=snap.val();if(v)this.receive(v);resolve();}catch(e){reject(e);}},reject);}),
-     new Promise((resolve,reject)=>{this.stopStatus=api.onValue(api.ref(db,'serviceStatus'),snap=>{this.status=snap.val();resolve();for(const f of this.listeners)if(this.latest)f(this.latest);},reject);})
-   ]):Promise.resolve();
+   this.readyWaiters=new Set();this.stops=[];this.connected=!api;this.subscriptionGeneration=0;
+   if(api)this.startSubscriptions();
  }
  get enabled(){return this.api?this.status?.gameEnabled===true:true;}
- receive(value){
+ startSubscriptions(){
+   for(const stop of this.stops)stop();this.stops=[];
+   const generation=++this.subscriptionGeneration;this.subscriptionError=null;this.accountReady=false;this.statusReady=false;this.connected=false;
+   const fail=e=>{if(this.closed||generation!==this.subscriptionGeneration)return;this.subscriptionError=e;this.connected=false;this.notify();};
+   const watch=(path,receive)=>this.stops.push(this.api.onValue(this.api.ref(this.db,path),snap=>{
+     if(this.closed||generation!==this.subscriptionGeneration)return;
+     try{receive(snap.val());this.notify();}catch(e){fail(e);}
+   },fail));
+   watch(`accounts/${this.user.uid}/public`,v=>{if(v)this.receive(v,false);this.accountReady=true;});
+   watch('serviceStatus',v=>{this.status=v;this.statusReady=true;});
+   watch('.info/connected',v=>{this.connected=v===true;});
+ }
+ notify(){for(const f of this.readyWaiters)f();for(const f of this.listeners)f(this.latest);}
+ waitForReady(signal){
+   // 訂閱逾時不破壞訂閱；權限／訂閱錯誤則於下次重試重建，避免永久卡住。
+   if(this.subscriptionError)this.startSubscriptions();
+   return new Promise((resolve,reject)=>{
+     const finish=e=>{this.readyWaiters.delete(check);signal.removeEventListener('abort',check);e?reject(e):resolve();};
+     const check=()=>{
+       if(signal.aborted)return finish(signal.reason);
+       if(this.subscriptionError)return finish(this.subscriptionError);
+       if(!this.api||(this.accountReady&&this.statusReady&&this.connected))finish();
+     };
+     this.readyWaiters.add(check);signal.addEventListener('abort',check,{once:true});check();
+   });
+ }
+ acknowledged(command){return !!this.latest&&Object.hasOwn(this.latest.receipts,command.requestId)&&Number.isSafeInteger(this.latest.receipts[command.requestId])&&this.latest.receipts[command.requestId]>=command.revision&&this.latest.receipts[command.requestId]<=this.latest.revision;}
+ receive(value,emit=true){
    if(this.closed)return;
    const next=cloudView(value);
    if(!this.latest||next.revision>=this.latest.revision)this.latest=next;
-   if(this.pending&&this.latest.receipts[this.pending.requestId]!==undefined)this.clearPending();
-   for(const f of this.listeners)f(this.latest);
+   if(this.pending&&this.acknowledged(this.pending))this.clearPending(this.pending.requestId);
+   const operation=this.operation;
+   // 只接受同一 requestId 的伺服器回執；其他分頁更新 revision 不算本次成功。
+   if(operation?.command&&this.acknowledged(operation.command))operation.confirm?.(this.latest);
+   if(emit)this.notify();
  }
- clearPending(){this.pending=null;try{this.storage?.removeItem(this.key);}catch{}}
- async load(){await this.ready;return this.execute('load',{},0);}
+ clearPending(requestId){if(this.pending?.requestId!==requestId)return;this.pending=null;try{this.storage?.removeItem(this.key);}catch{}}
+ async load(){return this.execute('load',{},0);}
  subscribe(fn){this.listeners.add(fn);return ()=>this.listeners.delete(fn);}
  async execute(action,payload={},revision=0){
-   await this.ready;
    if(this.closed)throw cloudError('cancelled','帳號已切換。');
-   if(!this.enabled)throw cloudError('maintenance','安全服務維護中，請稍後再試。');
    if(this.inflight)throw cloudError('busy','操作正在確認。');
-   const endpoint=this.api?this.status?.apiUrl:this.endpoint;
-   if(this.api&&!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint||''))throw cloudError('unavailable','安全服務尚未設定。');
-   const command=this.pending||makeCommand(action,payload,revision,crypto.randomUUID());
-   this.pending=command;try{this.storage?.setItem(this.key,JSON.stringify(command));}catch{}
-   this.inflight=true;
+   const controller=new AbortController(),{signal}=controller,operation={controller};
+   this.operation=operation;this.inflight=true;
+   // 包含 Firebase 初始化、取 token、HTTP 與讀取本文，整段等待都有上限。
+   const timer=setTimeout(()=>controller.abort(cloudError('deadline-exceeded','連線等候過久，請使用上方重試按鈕重新確認。')),this.timeout);
+   let cancel;
+   const cancelled=new Promise((_,reject)=>{cancel=()=>reject(signal.reason);signal.addEventListener('abort',cancel,{once:true});});
+   const run=async()=>{
+     await this.waitForReady(signal);signal.throwIfAborted();
+     if(!this.enabled)throw cloudError('maintenance','安全服務維護中，請稍後再試。');
+     // 公開存檔由後端寫入；已有存檔且沒有待確認命令，省去額外 Apps Script load。
+     if(action==='load'&&this.api&&this.latest&&!this.pending)return this.latest;
+     const endpoint=this.api?this.status?.apiUrl:this.endpoint;
+     if(this.api&&!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint||''))throw cloudError('unavailable','安全服務尚未設定。');
+     const command=this.pending||makeCommand(action,payload,revision,crypto.randomUUID());
+     operation.command=command;this.pending=command;try{this.storage?.setItem(this.key,JSON.stringify(command));}catch{}
+     const confirmed=new Promise(resolve=>{operation.confirm=resolve;});
+     const request=async()=>{
+       const idToken=await this.user.getIdToken();signal.throwIfAborted();
+       const response=await this.fetcher(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',redirect:'follow',body:JSON.stringify({idToken,command}),signal});
+       signal.throwIfAborted();
+       if(!response.ok)throw cloudError('unavailable','尚未確認結果，請按「確認上次操作」。');
+       const result=await response.json();signal.throwIfAborted();
+       if(!result.ok)throw cloudError(result.error?.code||'unavailable',result.error?.message||'連線異常，請重試。');
+       if(result.requestId!==command.requestId||result.state?.revision<command.revision)throw cloudError('unavailable','尚未收到正確的操作回覆。');
+       this.receive(result.state);this.clearPending(command.requestId);return this.latest;
+     };
+     return Promise.race([request(),confirmed]);
+   };
    try{
-     const idToken=await this.user.getIdToken();if(this.closed)throw cloudError('cancelled','帳號已切換。');
-     const response=await this.fetcher(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',redirect:'follow',body:JSON.stringify({idToken,command}),signal:AbortSignal.timeout(this.timeout)});
-     if(!response.ok)throw cloudError('unavailable','尚未確認結果，請按「確認上次操作」。');
-     const result=await response.json();
-     if(!result.ok)throw cloudError(result.error?.code||'unavailable',result.error?.message||'連線異常，請重試。');
-     if(result.requestId!==command.requestId||result.state?.revision<command.revision)throw cloudError('unavailable','尚未收到正確的操作回覆。');
-     this.receive(result.state);this.clearPending();return this.latest||cloudView(result.state);
+     return await Promise.race([run(),cancelled]);
    }catch(e){
-     if(!this.closed&&this.latest?.receipts[command.requestId]!==undefined){this.clearPending();return this.latest;}
-     if(['invalid-argument','request-reused','conflict','rate-limited','failed-precondition','out-of-range','data-loss','unauthenticated'].includes(e.code))this.clearPending();
+     const command=operation.command;
+     if(!this.closed&&command&&this.acknowledged(command)){this.clearPending(command.requestId);return this.latest;}
+     if(command&&['invalid-argument','request-reused','conflict','rate-limited','failed-precondition','out-of-range','data-loss','unauthenticated'].includes(e.code))this.clearPending(command.requestId);
      throw e;
-   }finally{this.inflight=false;}
+   }finally{
+     clearTimeout(timer);signal.removeEventListener('abort',cancel);
+     // 晚到的 HTTP 不可覆寫新操作；中止瀏覽器等待不會撤銷已提交的伺服器交易。
+     controller.abort(cloudError('cancelled','本次等待已結束。'));this.operation=null;this.inflight=false;
+   }
  }
- dispose(){this.closed=true;this.stop?.();this.stopStatus?.();this.listeners.clear();}
+ dispose(){this.closed=true;this.operation?.controller.abort(cloudError('cancelled','帳號已切換。'));for(const stop of this.stops)stop();this.listeners.clear();}
 }
