@@ -1,4 +1,5 @@
 // 前端只傳動作，不傳帳號、分數、牌組或時間；正式模式不回退本機計分。
+import {createQuotaGuard} from './arcade-quota.js?v=1';
 const actions={deal:['bet','mode'],advance:['raise'],collect:[],double:[],guess:['choice'],daily:[],load:[]};
 const cloudError=(code,message)=>Object.assign(new Error(message),{code});
 export function makeCommand(action,payload,revision,requestId){
@@ -15,12 +16,13 @@ export function cloudView(value){
  return {...value,hand,result:value.result||null,formula:value.formula??null,formulaRules:value.formulaRules??null,doubleCard:value.doubleCard??null,doubleOutcome:value.doubleOutcome??null,lastDaily:value.lastDaily||'',receipts:value.receipts||{}};
 }
 export class CloudGameService {
- constructor(user,{api,db,endpoint,fetcher=(...args)=>globalThis.fetch(...args),storage=globalThis.sessionStorage,timeout=20000}={}){
+ constructor(user,{api,db,endpoint,fetcher=(...args)=>globalThis.fetch(...args),storage=globalThis.sessionStorage,timeout=20000,quotaGuard=createQuotaGuard()}={}){
    if(!user?.uid||(!api&&!/^https:\/\//.test(endpoint||'')))throw new Error('尚未設定 7PK 雲端驗證服務。');
    Object.assign(this,{user,api,db,endpoint,fetcher,storage,timeout,persistent:true,closed:false,pending:null,latest:null,status:null});
    this.key='7pk-cloud-pending:'+user.uid;this.listeners=new Set();
    try{this.pending=JSON.parse(storage?.getItem(this.key)||'null');}catch{}
    this.readyWaiters=new Set();this.stops=[];this.connected=!api;this.subscriptionGeneration=0;
+   this.quota=quotaGuard;
    if(api)this.startSubscriptions();
  }
  get enabled(){return this.api?this.status?.gameEnabled===true:true;}
@@ -78,6 +80,7 @@ export class CloudGameService {
      if(!this.enabled)throw cloudError('maintenance','安全服務維護中，請稍後再試。');
      // 公開存檔由後端寫入；已有存檔且沒有待確認命令，省去額外 Apps Script load。
      if(action==='load'&&this.api&&this.latest&&!this.pending)return this.latest;
+     this.quota.assertAllowed();
      const endpoint=this.api?this.status?.apiUrl:this.endpoint;
      if(this.api&&!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint||''))throw cloudError('unavailable','安全服務尚未設定。');
      const command=this.pending||makeCommand(action,payload,revision,crypto.randomUUID());
@@ -85,11 +88,13 @@ export class CloudGameService {
      const confirmed=new Promise(resolve=>{operation.confirm=resolve;});
      const request=async()=>{
        const idToken=await this.user.getIdToken();signal.throwIfAborted();
+       this.quota.assertAllowed();
        const response=await this.fetcher(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',redirect:'follow',body:JSON.stringify({idToken,command}),signal});
        signal.throwIfAborted();
        if(!response.ok)throw cloudError('unavailable','尚未確認結果，請按「確認上次操作」。');
        const result=await response.json();signal.throwIfAborted();
-       if(!result.ok)throw cloudError(result.error?.code||'unavailable',result.error?.message||'連線異常，請重試。');
+       this.quota.observe(result.error);this.quota.observe(result.quota);
+       if(!result.ok)throw Object.assign(cloudError(result.error?.code||'unavailable',result.error?.message||'連線異常，請重試。'),{reason:result.error?.reason,scope:result.error?.scope,retryAfterMs:result.error?.retryAfterMs});
        if(result.requestId!==command.requestId||result.state?.revision<command.revision)throw cloudError('unavailable','尚未收到正確的操作回覆。');
        this.receive(result.state);this.clearPending(command.requestId);return this.latest;
      };

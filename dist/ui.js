@@ -38,6 +38,7 @@ function message(){
  if(notice)return notice;if(!service)return ['正在開啟牌桌','請稍候'];
  if(collection)return ['得分入袋中',`收分速度 ×${collection.speed}`];
  if(busy)return [stateLoaded?'正在確認操作…':'正在載入雲端存檔…','連線逾時後可安全重試'];
+ if(service.quota?.remainingMs()>0)return ['Google 連線額度暫停','積分與牌局已保留，稍後再手動確認'];
  if(cloudMode&&service.connected===false)return ['連線中斷・正在重新連接','已保留牌局，連線恢復後可繼續'];
  if(state.phase==='DOUBLE')return [state.doubleOutcome==='tie'?'開出 7・平手重猜':'請猜大或小',`小 A、2～6 · 大 8～K · 已過 ${state.doubles}/5 關`];
  if(isStage(state))return [`第 ${state.phase.slice(-1)} 次決策・加注或繼續`,state.credits>=state.bet?`加注 ＋${number(state.bet)} 分，或不加注繼續 · 第 2 張結算翻開`:'餘額不足加注，仍可按「不加注」繼續'];
@@ -48,7 +49,8 @@ function message(){
 }
 function renderMeters(){const confirmed=!cloudMode||stateLoaded;$('credits').textContent=confirmed?number(collection?.credits??state.credits):'—';$('win').textContent=confirmed?number(collection?.win??state.win):'—';$('bet').textContent=confirmed?number(state.totalBet):'—';$('doubleStake').textContent=confirmed?number(state.win):'—';}
 function render(){
- const live=!!service&&stateLoaded&&service.enabled&&service.connected!==false&&!service.pending&&!loginPending&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
+ const quotaWait=service?.quota?.remainingMs()||0;
+ const live=!!service&&stateLoaded&&service.enabled&&service.connected!==false&&!quotaWait&&!service.pending&&!loginPending&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
  cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula,exact:state.formulaRules===2});
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
@@ -71,9 +73,9 @@ function render(){
  $('accountName').textContent=user?user.displayName||'Google 玩家':cloudMode?'尚未登入':'離線練習';
  $('formulaInfo').textContent=ready()?($('dealMode').value==='formula'?'傳統帶牌公式（本作自訂） · 每局隨機一帶／二帶':'純隨機 · 54 張牌'):state.formula?`本局${state.formula===1?'一帶':'二帶'} · 1→5 / 2→6 / 3→7`:'純隨機 · 54 張牌';
  $('roundInfo').textContent='局數 '+(cloudMode&&!stateLoaded?'—':String(state.rounds).padStart(4,'0'));$('bottomHint').textContent='Space 發牌／不加注 · Enter 加注';
- $('retryButton').hidden=!bootFailed&&!(cloudMode&&user&&(!stateLoaded||service?.pending||service?.connected===false));$('retryButton').disabled=busy;
- $('retryButton').textContent=bootFailed?'重新載入':service?.pending?'確認上次操作':'重新連線';
- $('saveStatus').textContent=cloudMode?(user&&service?.connected===false?'雲端重新連線中':'雲端驗證模式'):service?.persistent?'單機版・此瀏覽器自動存檔':'正在開啟本機存檔';
+ $('retryButton').hidden=!bootFailed&&!(cloudMode&&user&&(!stateLoaded||service?.pending||service?.connected===false||quotaWait));$('retryButton').disabled=busy;
+ $('retryButton').textContent=bootFailed?'重新載入':service?.pending?'確認上次操作':quotaWait?'稍後手動確認':'重新連線';
+ $('saveStatus').textContent=cloudMode?(quotaWait?'Google 額度暫停・稍後手動確認':user&&service?.connected===false?'雲端重新連線中':'雲端驗證模式'):service?.persistent?'單機版・此瀏覽器自動存檔':'正在開啟本機存檔';
  $('screen').classList.toggle('is-collecting',!!collection);
 }
 async function selectSession(nextUser){
