@@ -69,6 +69,12 @@ Node.js 22 以上；遊戲本身無建置依賴。`npm run build` 更新舊單�
 
 快捷鍵：Space 發牌／不加注、Enter 加注、C 收分、←／→ 猜小／大、M 音效、H 小抄。輸入框與對話框保留原生鍵盤行為。
 
+## LINE 開啟方式
+
+從 LINE 點開不帶參數的 7PK 網址，會先嘗試外部 Chrome；若 1.5 秒後仍在前景，再以 `openExternalBrowser=1` 請求外部瀏覽器。LINE 內不載入 Google 登入，並提供 Chrome、預設瀏覽器及複製網址按鈕。帶標記回到 LINE 時不會反覆跳轉；Chrome／Safari 正常直接載入遊戲。手機或 LINE 若阻擋自動跳轉，需點按按鈕或使用 LINE 的外部瀏覽器選單。
+
+參考 [LINE 官方外部瀏覽器參數說明](https://developers.line.biz/en/docs/line-login/using-line-url-scheme/#opening-url-in-external-browser)。
+
 ## 三款遊戲共用登入
 
 `dist/arcade-auth.js` 為 arcade-lobby 提供的共享模組副本。一次 Google popup 後，以僅留記憶體的 Google accessToken 分別登入三個獨立 Firebase；不合併 UID 或分數，不透過 URL 傳 token。各遊戲使用具名 app 與 browserLocalPersistence；7PK 舊 default session 以同 apiKey 的 updateCurrentUser 遷移後清除舊 slot。未完成跨遊戲同步會顯示錯誤，登出會登出三款遊戲。
