@@ -60,6 +60,16 @@ export function evaluate(hand){
    if(order>0||(order===0&&natural>best.natural))best={...result,indices,cards,natural};
  }return best;
 }
+export function evaluateVisible(hand){
+ const cards=hand.filter(c=>c!==null);if(cards.length===5)return evaluateFive(cards);
+ const counts=new Map();for(const c of cards.filter(c=>c<52)){const r=c%13+2;counts.set(r,(counts.get(r)||0)+1);}
+ const wild=cards.filter(c=>c>=52).length,groups=[...counts.values()].sort((a,b)=>b-a);
+ let id=null;
+ if(cards.length>=4&&(groups[0]||0)+wild>=4)id='four';
+ else if(cards.length>=3&&(groups[0]||0)+wild>=3)id=counts.get(3)===3?'threeThrees':'three';
+ else if(cards.length>=4&&((groups[0]===2&&groups[1]===2)||(groups[0]===2&&wild>=1)||wild>=2))id='twoPair';
+ return PAYTABLE.find(p=>p.id===id)||null;
+}
 export function randomInt(n){const a=new Uint32Array(1),limit=Math.floor(4294967296/n)*n;do{crypto.getRandomValues(a);}while(a[0]>=limit);return a[0]%n;}
 export function shuffledDeck(){const deck=Array.from({length:54},(_,i)=>i);for(let i=53;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;}
 export function formulaTarget(card,times){

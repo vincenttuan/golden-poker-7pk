@@ -1,8 +1,14 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {evaluateFive,evaluate,freshState,reduceAction,validSaved,publicState,formulaDeck,formulaTarget,shuffledDeck,MAX_BET} from '../dist/engine.js';
+import {evaluateFive,evaluate,evaluateVisible,freshState,reduceAction,validSaved,publicState,formulaDeck,formulaTarget,shuffledDeck,MAX_BET} from '../dist/engine.js';
 const c=(rank,suit=0)=>suit*13+(rank===1?12:rank-2);
 const deck=hand=>[...hand,...Array.from({length:54},(_,i)=>i).filter(c=>!hand.includes(c))];
 const finish=(hand,raises=[false,false,false])=>{let s=reduceAction(freshState(),'deal',{bet:10},{deck:deck(hand)});for(const raise of raises)s=reduceAction(s,'advance',{raise});return s;};
+test('live paytable uses only revealed cards, including four-card two pairs',()=>{
+ assert.equal(evaluateVisible([c(2),null,c(2,1)]),null);
+ assert.equal(evaluateVisible([c(2),null,c(2,1),c(5),c(5,1)]).id,'twoPair');
+ assert.equal(evaluateVisible([c(3),null,c(3,1),c(3,2),c(8)]).id,'threeThrees');
+ assert.equal(evaluateVisible([c(3),null,c(3,1),52,c(8)]).id,'three');
+});
 test('all paytable categories and exact payout values, including two jokers',()=>{
  const cases=[['royal',500,[c(10),c(11),c(12),52,53]],['five',250,[c(3),c(3,1),c(3,2),52,53]],['straightFlush',100,[c(5),c(6),c(7),c(8),52]],['four',40,[c(9),c(9,1),c(9,2),52,c(2)]],['fullHouse',10,[c(5),c(5,1),c(5,2),c(8),c(8,1)]],['flush',7,[c(2),c(4),c(7),c(10),c(13)]],['straight',5,[c(2),c(3,1),c(4),c(5,2),52]],['three',3,[c(8),c(8,1),c(8,2),c(2),c(11)]],['threeThrees',15,[c(3),c(3,1),c(3,2),c(8),c(11)]],['twoPair',2,[c(2),c(2,1),c(8),c(8,1),c(11)]]];
  for(const [id,multiplier,hand] of cases){const r=evaluateFive(hand);assert.equal(r.id,id,hand.toString());assert.equal(r.multiplier,multiplier);}

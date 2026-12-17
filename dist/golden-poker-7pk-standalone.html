@@ -142,6 +142,16 @@ function evaluate(hand){
    if(order>0||(order===0&&natural>best.natural))best={...result,indices,cards,natural};
  }return best;
 }
+function evaluateVisible(hand){
+ const cards=hand.filter(c=>c!==null);if(cards.length===5)return evaluateFive(cards);
+ const counts=new Map();for(const c of cards.filter(c=>c<52)){const r=c%13+2;counts.set(r,(counts.get(r)||0)+1);}
+ const wild=cards.filter(c=>c>=52).length,groups=[...counts.values()].sort((a,b)=>b-a);
+ let id=null;
+ if(cards.length>=4&&(groups[0]||0)+wild>=4)id='four';
+ else if(cards.length>=3&&(groups[0]||0)+wild>=3)id=counts.get(3)===3?'threeThrees':'three';
+ else if(cards.length>=4&&((groups[0]===2&&groups[1]===2)||(groups[0]===2&&wild>=1)||wild>=2))id='twoPair';
+ return PAYTABLE.find(p=>p.id===id)||null;
+}
 function randomInt(n){const a=new Uint32Array(1),limit=Math.floor(4294967296/n)*n;do{crypto.getRandomValues(a);}while(a[0]>=limit);return a[0]%n;}
 function shuffledDeck(){const deck=Array.from({length:54},(_,i)=>i);for(let i=53;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;}
 function formulaTarget(card,times){
@@ -220,7 +230,7 @@ function reduceAction(s,action,payload={},random={}){
 // 單機仍可被使用者修改，這不是防作弊保證。
 function publicState(s){const {deck,...view}=s;return {...structuredClone(view),hand:s.hand.map((c,i)=>isStage(s)&&i===1?null:c)};}
 
-return {PAYTABLE,MAX_BET,STAGES,isStage,compare,evaluateFive,evaluate,randomInt,shuffledDeck,formulaTarget,formulaDeck,freshState,taiwanDate,validSaved,reduceAction,publicState};})();
+return {PAYTABLE,MAX_BET,STAGES,isStage,compare,evaluateFive,evaluate,evaluateVisible,randomInt,shuffledDeck,formulaTarget,formulaDeck,freshState,taiwanDate,validSaved,reduceAction,publicState};})();
 modules["game-service"]=(()=>{
 const {freshState,reduceAction,validSaved,publicState}=modules["engine"];
 class LocalPreviewService {
@@ -428,7 +438,7 @@ async function withCollectionFeedback({confirm,animate,controller=new AbortContr
 
 return {collectionTiming,animateCollection,withCollectionFeedback};})();
 modules["ui"]=(()=>{
-const {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateFive}=modules["engine"];
+const {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible}=modules["engine"];
 const {LocalGameService}=modules["game-service"];
 const {CloudGameService}=modules["secure-service"];
 const {serviceConfig}=modules["service-config"];
@@ -470,7 +480,7 @@ function render(){
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
  let currentResult=state.result;
- if(stage){const open=state.hand.filter(c=>c!==null);if(open.length===5)currentResult=evaluateFive(open);}
+ if(stage)currentResult=evaluateVisible(state.hand);
  for(const [id,rows] of [['payoutLeft',PAYTABLE.slice(0,5)],['payoutRight',PAYTABLE.slice(5)]])$(id).innerHTML=rows.map(p=>`<div class="payout-row ${!busy&&currentResult?.id===p.id?'active':''}"><span>${p.name}</span><strong>${p.multiplier}<small>×</small></strong></div>`).join('');
  const best=new Set(state.result?.indices||[]);
  $('cards').innerHTML=Array.from({length:7},(_,i)=>{const card=state.hand[i],back=card==null||masked.has(i),settled=!!state.result&&!busy;return `<div class="card-slot ${settled?(best.has(i)?'best-card':'unused-card'):''}"><span class="position-number">${i+1}${i===1&&stage?' · 暗牌':''}</span>${cardMarkup(card??0,{back})}<div class="hold-indicator">${settled?(best.has(i)?'最佳':'未採用'):i<state.hand.length?(i===1&&stage?'結算翻開':'已發'):'待發'}</div></div>`;}).join('');
@@ -494,7 +504,7 @@ async function selectSession(nextUser){
  const token=++session;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;state=freshState();notice=null;busy=true;render();
  try{
    const next=serviceConfig.mode==='cloud'?new CloudGameService(nextUser,{endpoint:serviceConfig.endpoint}):new LocalGameService(nextUser?.uid||'guest');
-   const saved=await next.load();if(token!==session){next.dispose();return;}service=next;state=saved;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=state.mode;
+   service=next;const saved=await next.load();if(token!==session){next.dispose();return;}state=saved;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=state.mode;
    unsubscribe=service.subscribe(s=>{if(!busy&&s.revision>state.revision){state=s;notice=['另一個分頁已更新進度','已載入最新牌局'];render();}});
  }catch(e){notice=['無法開啟存檔',e.message];}
  finally{if(token===session){busy=false;render();}}
