@@ -1,0 +1,1 @@
+export const firebaseConfig={projectId:'golden-7pk-vincenttuan',appId:'1:831862483112:web:0615da69d3da87c7773a9d',apiKey:'AIzaSyDejJwGUXBzBfBXppNJFIMI1yGv_LrYvlk',authDomain:'golden-7pk-vincenttuan.firebaseapp.com',messagingSenderId:'831862483112'};

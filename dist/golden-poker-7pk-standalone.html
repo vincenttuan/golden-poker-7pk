@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-Hant" data-standalone="true">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b3829"><meta name="description" content="重溫台灣街機七張金撲克。分階段加注、雙鬼牌、CRT 畫面與復古電子音效，免費遊戲積分。"><title>金撲克 7PK · 經典街機</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23120f17'/%3E%3Ctext x='32' y='49' font-size='52' text-anchor='middle' fill='%23f2ce64'%3E♠%3C/text%3E%3C/svg%3E"><style>
+
+:root{color-scheme:dark;font-family:'Noto Sans TC',sans-serif;color:#ede5cf;background:#111210;font-synthesis:none;--gold:#f5d879;--cyan:#63e3e7;--mono:'Courier New',monospace}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 15%,#35342766,transparent 65%),repeating-linear-gradient(90deg,#ffffff02 0 1px,transparent 1px 5px),#111210;min-height:100vh}button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #8ceef6;outline-offset:4px}button:disabled{cursor:default}button,dialog{color:inherit}button{border:0}button[hidden],[hidden]{display:none!important}.arcade{max-width:1140px;padding:24px 28px 16px;margin:auto}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:10px}.brand{display:flex;align-items:center;gap:10px;font-size:16px;letter-spacing:3px;font-weight:700}.brand-spade{font-size:38px;color:var(--gold)}.brand small{display:block;font:10px var(--mono);letter-spacing:1.6px;color:#8d8e7f;margin-top:5px}.toolbar{display:flex;gap:8px}.toolbar button{background:#22231f;color:#bcbdac;border:1px solid #424338;border-radius:5px;padding:8px 11px;font-size:14px}.toolbar button:hover{background:#36372d;color:#f3dfaa}.toolbar button[aria-pressed=false]{opacity:.55}.cabinet{background:#24241f;border:2px solid #5b5743;border-radius:16px 16px 12px 12px;box-shadow:0 28px 80px #0009,0 0 0 5px #0b0c09,0 0 0 7px #393a2d;overflow:hidden}.marquee{display:flex;justify-content:center;align-items:center;gap:55px;text-align:center;min-height:142px;background:linear-gradient(180deg,#21170f,#48321c 50%,#201610);border-bottom:4px solid #b29552;box-shadow:inset 0 0 38px #000b;position:relative}.marquee:before{content:'';position:absolute;inset:9px;border:1px solid #8a6b38;border-radius:7px;pointer-events:none}.marquee p{font:12px var(--mono);letter-spacing:3px;color:#e0bd6e;margin:0 0 1px}.marquee p span{margin:0 10px}.marquee h1{font-size:54px;line-height:1.2;letter-spacing:12px;font-weight:900;margin:0;color:#ffe7a2;text-shadow:2px 3px #74471b,0 0 18px #ffbc4755}.marquee h1>span{color:#f6d178}.marquee h1 b{font-family:var(--mono);font-size:60px;letter-spacing:-5px;color:#fa765d;margin-left:10px;text-shadow:2px 3px #7d2119}.marquee h1 b span{font-size:40px;letter-spacing:-3px}.marquee-sub{font-size:12px;letter-spacing:5px;margin-top:7px;color:#c7af7c}.marquee-suit{font-family:Georgia,serif;font-size:44px;display:flex;flex-direction:column;line-height:1.1;color:#e7c87b;transform:rotate(-12deg);text-shadow:2px 3px #0007}.marquee-suit:last-child{transform:rotate(12deg)}.marquee-suit i{font-style:normal;color:#df684c}.screen-bezel{background:linear-gradient(135deg,#32322d,#121310 50%,#33332d);padding:23px 30px 25px;position:relative;box-shadow:inset 0 6px 14px #0008}.screw{position:absolute;width:8px;height:8px;background:linear-gradient(135deg,#737467,#272922);border-radius:50%;box-shadow:0 1px 2px #000}.screw:after{content:'';position:absolute;left:2px;right:2px;top:3px;height:1px;background:#151510;transform:rotate(-35deg)}.tl{top:10px;left:12px}.tr{top:10px;right:12px}.bl{bottom:10px;left:12px}.br{bottom:10px;right:12px}.screen{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 65%,#141d73,#090c3c 75%);border:3px solid #03060d;border-radius:35px/19px;padding:16px 22px 12px;box-shadow:0 0 0 3px #090b09,inset 0 0 50px #000a,0 0 15px #000c;overflow:hidden;min-height:493px}.screen.crt:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 3px);box-shadow:inset 0 0 45px #0007;border-radius:inherit}.screen.crt:before{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(130deg,#ffffff06,transparent 40%)}.screen-top{display:flex;justify-content:space-between;color:#8eadeb;font:12px var(--mono);letter-spacing:1px;border-bottom:1px solid #4a4d8266;padding-bottom:9px}.screen-top b{font-weight:400;color:#eee190;margin-left:14px}.payboard{display:grid;grid-template-columns:1fr 150px 1fr;gap:20px;margin:10px 0 12px;align-items:center}.payout-row{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#f6d874;min-height:23px;padding:2px 5px;font-size:14px;line-height:1.3;border-radius:2px}.payout-row:nth-child(2n){color:#a4ebee}.payout-row strong{font:700 17px var(--mono)}.payout-row span small{display:none}.payout-row.active{background:#ffd96a;color:#191e4e;text-shadow:none;box-shadow:0 0 14px #f5d87977}.payout-column:last-child .payout-row:last-child{color:#c4baec}.payboard-seal{text-align:center;border:2px solid #b28c41;border-radius:50%;height:116px;display:flex;flex-direction:column;justify-content:center;color:var(--gold);position:relative;box-shadow:0 0 0 4px #0e1249,0 0 0 5px #6b6138}.payboard-seal>span{position:absolute;left:10px;top:35px;font-size:30px;color:#b79755}.payboard-seal strong{font:italic 900 38px var(--mono);text-shadow:2px 2px #8e682d}.payboard-seal small{font:9px var(--mono);letter-spacing:.5px;margin:0 0 6px}.payboard-seal em{font:10px var(--mono);letter-spacing:3px;color:#bb9d64}.meter-row{display:grid;grid-template-columns:1.2fr .7fr 1.2fr;gap:12px;padding:9px 0;border-top:2px solid #5b5989;border-bottom:2px solid #5b5989}.meter{display:flex;justify-content:space-between;align-items:center;background:#040725;border:1px solid #5d608e;box-shadow:inset 0 2px 9px #0009;padding:8px 12px;gap:8px}.meter>span{color:#a9bce2;font:11px var(--mono);letter-spacing:.5px}.meter b{display:block;font:14px 'Noto Sans TC',sans-serif;letter-spacing:3px;margin-top:2px;color:#c4d2ee}.meter strong{font:700 32px var(--mono);color:#f6e69f;text-shadow:0 0 10px #ffe78055;font-variant-numeric:tabular-nums}.bet-meter strong{color:#a5eff2}.win-meter strong{color:#ffb1af}.message{display:flex;justify-content:center;align-items:center;gap:25px;min-height:69px;text-align:center;color:#fff296}.message strong{font-size:20px;letter-spacing:3px;text-shadow:0 0 9px #ffe78044}.message small{display:block;color:#9eacdc;font-size:12px;margin-top:4px;letter-spacing:1px}.message-star{font-size:17px;color:#d6b44f}.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}.card-slot{position:relative;min-width:0}.playing-card{display:block;position:relative;width:100%;aspect-ratio:0.72;background:#faf8ed;color:#172344;border-radius:6px;border:1px solid #c1c5cb;box-shadow:2px 4px 0 #03051f80,inset 0 0 0 3px #fff8;overflow:hidden;padding:0;transform:translateY(0);transition:transform .13s,box-shadow .13s}.playing-card.red-suit{color:#c62835}.playing-card.is-discarded{transform:translateY(-5px);box-shadow:0 0 0 3px #f8d765,0 0 17px #e7c24788}.playing-card:not(:disabled):hover{transform:translateY(-5px)}.card-corner{position:absolute;top:6px;left:7px;display:flex;flex-direction:column;align-items:center;font:700 27px/.9 Georgia,serif;z-index:2}.card-corner span{font:24px/1.1 Georgia,serif}.card-corner.bottom{top:auto;left:auto;right:7px;bottom:6px;transform:rotate(180deg)}.pips{position:absolute;inset:17% 22%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7,1fr);align-items:center;justify-items:center;font:30px/.75 Georgia,serif}.pip.bottom-pip{transform:rotate(180deg)}.ace-pip{position:absolute;inset:0;display:grid;place-items:center;font:84px Georgia,serif}.ace-pip:after{content:'GOLDEN POKER';position:absolute;bottom:20%;font:7px var(--mono);letter-spacing:1px}.face-art{position:absolute;inset:15% 22%;width:56%;height:70%;border:1px solid currentColor;background:#e9ddb4}.hold-indicator{text-align:center;font:700 12px var(--mono);letter-spacing:3px;color:#656c9d;height:22px;padding-top:7px}.is-discarded+.hold-indicator{color:#ffe778;text-shadow:0 0 6px #ffdc5680}.card-back{background:repeating-linear-gradient(45deg,#922b3e 0 3px,#bb4556 3px 5px);border:5px solid #e4e5d9;box-shadow:inset 0 0 0 2px #f2c99c,2px 4px 0 #03051f80}.card-back:before{content:'♠';position:absolute;inset:12%;border:2px solid #e7bd92;display:grid;place-items:center;font-size:65px;color:#f3d6ac;background:#81273a;border-radius:50%}.card-back:after{content:'7PK';position:absolute;bottom:15%;left:0;right:0;text-align:center;color:#f0c39a;font:700 15px var(--mono);letter-spacing:3px}.screen-bottom{display:flex;justify-content:space-between;margin-top:9px;font:11px var(--mono);color:#8995c0;gap:6px}.control-deck{background:linear-gradient(#35352e,#24251f);padding:17px 52px 24px;border-top:2px solid #525246;box-shadow:inset 0 1px #74736044}.hold-controls{display:grid;grid-template-columns:repeat(5,1fr);gap:24px}.arcade-button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;border:2px solid #141611;border-radius:7px;min-height:74px;color:#21231b;background:linear-gradient(#e7dfbb,#b5ac80);box-shadow:0 5px 0 #141610,0 7px 7px #0008,inset 0 1px 2px #fff9,inset 0 -3px 0 #0003;transition:filter .12s,transform .08s,box-shadow .08s;padding:8px 4px;user-select:none;-webkit-user-select:none}.arcade-button small{font:10px var(--mono);letter-spacing:1px;opacity:.7}.arcade-button strong{font-weight:900;font-size:20px;letter-spacing:2px;line-height:1.5}.arcade-button kbd{position:absolute;right:5px;bottom:4px;font:9px var(--mono);opacity:.55}.arcade-button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #141610,inset 0 1px 4px #0004}.arcade-button:hover:not(:disabled){filter:brightness(1.15)}.arcade-button:disabled{filter:saturate(.4) brightness(.55)}.hold-button{min-height:56px;background:linear-gradient(#f6d96a,#c49b31);color:#47320d}.hold-button strong{font-size:18px}.hold-button.is-held{background:linear-gradient(#fff2a5,#edc74b);box-shadow:0 5px 0 #6d4c14,0 0 16px #f3c75666,inset 0 2px 3px #fff8}.deck-divider{display:flex;justify-content:space-between;font:10px var(--mono);letter-spacing:2px;color:#9c9b85;padding:14px 0 12px}.deck-divider span:last-child{font-family:inherit;font-size:11px;letter-spacing:3px}.action-controls{display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr 1.7fr;gap:13px}.size-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.yellow{background:linear-gradient(#efce57,#b39329)}.green{background:linear-gradient(#8ccba8,#41815c)}.blue{background:linear-gradient(#8ac6e1,#467d9e)}.white{background:linear-gradient(#ebe7d6,#aaa998)}.red{background:linear-gradient(#e9907b,#a74536);color:#3f1a12}.start{background:linear-gradient(#ed7458,#bb3e2a);color:#fff0c8;box-shadow:0 5px 0 #501d14,0 7px 7px #0008,inset 0 2px 3px #ffa98b,inset 0 -3px #7a2b24}.start strong{font-size:25px;letter-spacing:8px}.cabinet-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 28px;background:linear-gradient(#1a1b16,#20211a);border-top:1px solid #4b4c3e;font-size:12px;color:#9d9d86}.cabinet-footer>span:first-child{display:flex;align-items:center;gap:8px}.cabinet-footer i{width:6px;height:6px;display:inline-block;background:#a5d483;border-radius:50%;box-shadow:0 0 6px #c1e76a99}.coin-slot{background:#161711;color:#dbc478;border:2px solid #55533a;border-radius:5px;padding:7px 17px;box-shadow:inset 0 2px 4px #0009;font-size:14px;letter-spacing:2px}.coin-slot:hover:not(:disabled){border-color:#d0bc77}.coin-slot:disabled{opacity:.45}.coin-slot>b{font-family:var(--mono);font-size:19px}.coin-slot>span{margin-right:6px}.coin-slot small{font-size:11px}.serial{text-align:right;font:9px/1.5 var(--mono);letter-spacing:1px}.page-footer{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#8a8d7b;margin-top:19px;letter-spacing:1px}.double-panel{min-height:210px;display:grid;grid-template-columns:1fr 125px 1fr;align-items:center;gap:20px;text-align:center;color:#f7d975}.double-panel h2{font-size:30px;letter-spacing:9px;margin:4px 0}.double-panel p{font-size:14px;line-height:1.8;color:#bfcef0;margin:6px 0}.double-panel small{font:12px var(--mono);letter-spacing:3px}.double-panel>div>span{font-size:12px;color:#b7afd4}.double-info strong{display:block;font:700 36px var(--mono);margin:8px 0}.double-card .playing-card{aspect-ratio:.72}.double-panel>div:first-child>span{font-size:11px}dialog{max-width:600px;width:calc(100% - 30px);max-height:86vh;background:#25271f;border:1px solid #7c744d;border-radius:12px;padding:0;box-shadow:0 20px 100px #000a}dialog::backdrop{background:#050608bb;backdrop-filter:blur(5px)}.dialog-top{position:sticky;top:0;background:#20221a;display:flex;justify-content:space-between;align-items:center;padding:15px 23px;border-bottom:1px solid #4d4e3c;z-index:2;color:#f4d57f}.dialog-top button{background:none;font-size:22px}.dialog-body{padding:4px 26px 24px;font-size:15px;line-height:1.8;color:#c7c9b7}.dialog-body h2{color:#f3e3af;font-size:25px}.dialog-body h3{color:#e2d5a7;font-size:17px;margin-bottom:5px}.dialog-body li{margin:10px 0}.dialog-body ol{padding-left:22px}.settings{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #4d4e3c;padding-top:18px}.settings input{width:110px;accent-color:#f5d879}.settings output{font:14px var(--mono)}.settings button{background:#494c36;border:1px solid #737755;padding:6px 10px;border-radius:4px;font-size:14px}.shortcut{font-size:12px;color:#969a83}.account-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 17px;background:#1a1c16;border-bottom:1px solid #494738;color:#bbbda6;font-size:13px}.account-buttons{display:flex;gap:8px}.account-bar button{background:#353a2b;border:1px solid #5b6248;border-radius:4px;padding:6px 12px;font-size:13px}.account-bar button:disabled{opacity:.5}.account-bar #loginButton{background:#f0eadc;color:#252721;font-weight:700}.account-name{max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-bar #dailyButton{color:#f8db82}.flash-win{animation:glow-win .5s ease-in-out 3}@keyframes glow-win{50%{box-shadow:inset 0 0 45px #d9b55055,0 0 15px #e1c15155}}
+@media(min-width:1450px){.arcade{max-width:1200px}.screen{padding-left:28px;padding-right:28px}.playing-card{max-height:203px}.marquee{min-height:150px}}
+@media(max-width:760px){.arcade{padding:15px 12px}.topbar{margin-bottom:14px}.brand{font-size:14px;letter-spacing:2px}.brand small{font-size:8px}.brand-spade{font-size:30px}.toolbar{gap:5px}.toolbar button{padding:7px 9px}.toolbar button span{display:none}.marquee{min-height:115px;gap:20px}.marquee h1{font-size:40px;letter-spacing:8px}.marquee h1 b{font-size:46px}.marquee h1 b span{font-size:30px}.marquee p{font-size:10px;letter-spacing:1px}.marquee-sub{font-size:10px;letter-spacing:3px}.marquee-suit{font-size:32px}.screen-bezel{padding:15px 16px 17px}.screen{padding:12px 14px 10px;min-height:0;border-radius:24px/15px}.screen-top{font-size:10px}.screen-top b{margin-left:5px}.payboard{grid-template-columns:1fr 85px 1fr;gap:9px;margin:9px 0}.payboard-seal{height:82px}.payboard-seal strong{font-size:29px}.payboard-seal>span{display:none}.payboard-seal small{font-size:6px}.payboard-seal em{font-size:7px;letter-spacing:1px}.payout-row{font-size:12px;min-height:22px;padding:2px}.payout-row strong{font-size:14px}.meter-row{gap:6px}.meter{padding:7px 8px}.meter strong{font-size:26px}.meter>span{font-size:9px}.meter b{font-size:12px;letter-spacing:1px}.message{min-height:66px;gap:12px}.message strong{font-size:17px;letter-spacing:1px}.message small{font-size:11px;letter-spacing:0}.cards{gap:9px}.card-corner{font-size:23px;top:5px;left:5px}.card-corner span{font-size:21px}.card-corner.bottom{bottom:5px;right:5px}.pips{font-size:25px}.ace-pip{font-size:65px}.ace-pip:after{font-size:5px}.control-deck{padding:14px 30px 20px}.hold-controls{gap:15px}.action-controls{gap:8px}.arcade-button strong{font-size:18px}.arcade-button small{font-size:8px;letter-spacing:0}.arcade-button kbd{font-size:7px}.start strong{font-size:22px;letter-spacing:3px}.cabinet-footer{padding:12px 18px}.screen-bottom{font-size:9px}.page-footer{font-size:10px;letter-spacing:0}.double-panel{min-height:185px;grid-template-columns:1fr 105px 1fr;gap:10px}}
+@media(max-width:480px){.arcade{padding:10px 7px 12px}.topbar{padding:0 5px}.brand{font-size:12px}.brand small{font-size:7px;letter-spacing:1px}.toolbar button{font-size:15px;padding:5px 8px}.marquee{min-height:98px;gap:13px}.marquee h1{font-size:33px;letter-spacing:6px}.marquee h1 b{font-size:39px;margin-left:2px}.marquee h1 b span{font-size:27px}.marquee p{font-size:8px}.marquee p span{margin:0 3px}.marquee-sub{font-size:9px;letter-spacing:2px}.marquee-suit{font-size:25px}.screen-bezel{padding:12px 9px 14px}.screen{padding:11px 9px 10px}.screen-top{font-size:8px;letter-spacing:0}.payboard{grid-template-columns:1fr 60px 1fr;gap:6px;margin:8px 0}.payboard-seal{height:64px;border-width:1px}.payboard-seal strong{font-size:23px}.payboard-seal small{font-size:5px;letter-spacing:0}.payboard-seal em{font-size:6px;letter-spacing:0}.payout-row{font-size:11px;min-height:23px}.payout-row strong{font-size:13px}.meter-row{gap:5px;padding:7px 0}.meter{padding:6px 5px;display:block;text-align:center}.meter>span{font-size:9px}.meter b{display:inline;font-size:11px;margin-left:4px}.meter strong{display:block;font-size:27px;margin-top:3px}.message{min-height:66px;gap:9px}.message strong{font-size:15px;letter-spacing:.5px}.message small{font-size:10px}.message-star{font-size:12px}.cards{gap:6px}.playing-card{aspect-ratio:.64;border-radius:4px}.card-corner{font-size:19px;left:4px;top:5px}.card-corner span{font-size:16px}.card-corner.bottom{right:4px;bottom:5px}.pips{font-size:18px;inset:20% 23%}.face-art{inset:20% 25%;width:50%;height:60%}.ace-pip{font-size:40px}.ace-pip:after{font-size:3px;letter-spacing:0;bottom:24%}.hold-indicator{font-size:9px;letter-spacing:1px;height:19px;padding-top:6px}.card-back{border-width:3px}.card-back:before{font-size:36px}.card-back:after{font-size:10px;letter-spacing:1px}.screen-bottom{font-size:8px;margin-top:8px}.screen-bottom>span:nth-child(2){font-family:'Noto Sans TC',sans-serif}.control-deck{padding:12px 18px 17px}.hold-controls{gap:11px}.hold-button{min-height:47px}.hold-button strong{font-size:15px;letter-spacing:1px}.hold-button small{font-size:8px}.deck-divider{font-size:8px;letter-spacing:1px;padding:12px 0 10px}.deck-divider span:last-child{font-size:9px;letter-spacing:1px}.action-controls{grid-template-columns:1fr 1fr 1fr 1.35fr 1.55fr;gap:6px}.arcade-button{min-height:63px;border-radius:5px;padding:6px 2px}.hold-button{min-height:47px}.arcade-button strong{font-size:15px;letter-spacing:0}.arcade-button small{font-size:7px}.arcade-button kbd{display:none}.start strong{font-size:20px;letter-spacing:2px}.size-controls{gap:4px}.cabinet-footer{padding:12px;gap:5px}.cabinet-footer>span:first-child{font-size:10px;gap:4px}.coin-slot{padding:6px 9px;font-size:11px;letter-spacing:0}.coin-slot>b{font-size:16px}.coin-slot small{font-size:9px}.coin-slot>span{margin-right:2px}.serial{font-size:7px;letter-spacing:0}.page-footer{padding:0 5px;font-size:9px;margin-top:14px}.double-panel{grid-template-columns:1fr 78px 1fr;gap:8px;min-height:125px}.double-panel h2{font-size:21px;letter-spacing:4px}.double-panel small{font-size:9px;letter-spacing:1px}.double-panel p{font-size:11px}.double-panel>div:first-child>span{font-size:8px}.double-info strong{font-size:28px}.double-info>span{font-size:10px!important}.account-bar{padding:9px 11px;font-size:11px;gap:5px}.account-buttons{gap:5px}.account-bar button{font-size:11px;padding:6px 8px}.account-name{max-width:35%}.dialog-body{font-size:14px;padding:3px 20px 20px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Immediate visual acknowledgement while the server commits the action. */
+.screen.is-processing .card-back{animation:pending-card 1s ease-in-out infinite}
+@keyframes pending-card{50%{filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){.screen.is-processing .card-back{animation:none}}
+
+.bet-adjust{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:center}.bet-adjust small{font-size:11px;color:#d3c58f}.bet-adjust>div{display:flex;gap:5px}.bet-adjust button{flex:1;min-width:0;min-height:40px;padding:6px 2px;border:1px solid #a18c50;border-radius:5px;background:linear-gradient(#f0df9b,#a08b50);color:#292314;font-weight:900;font-size:16px;box-shadow:0 3px 0 #15130e}.bet-adjust button:active{transform:translateY(2px);box-shadow:0 1px 0 #15130e}.bet-adjust button:disabled{opacity:.4}.bet-adjust>span{font-size:9px;color:#bcb590;line-height:1.3}
+@media(max-width:520px){.bet-adjust button{font-size:14px;min-height:38px}.bet-adjust small{font-size:10px}.bet-adjust>span{font-size:8px}}
+
+/* Card selection is the only hold control; keep selected cards visibly raised. */
+.cards{padding-top:16px}.playing-card.is-discarded,.playing-card.is-discarded:not(:disabled):hover{transform:translateY(-16px);box-shadow:0 0 0 3px #f8d765,0 8px 20px #e7c24766}.playing-card:not(.is-discarded):not(:disabled):hover{transform:translateY(-3px)}
+.action-controls{grid-template-columns:1.15fr 1fr 1.5fr 1.5fr}.deck-divider{padding-top:0}
+@media(max-width:480px){.action-controls{grid-template-columns:1.2fr 1fr 1.5fr 1.3fr}.playing-card.is-discarded,.playing-card.is-discarded:not(:disabled):hover{transform:translateY(-13px)}}
+
+.login-dialog{max-width:420px;padding:30px 26px 22px;text-align:center;background:linear-gradient(145deg,#29291f,#171b18);border:1px solid #b59a57}.login-spade{font-size:52px;color:var(--gold);line-height:1}.login-dialog h2{font-size:24px;color:#ffe3a2;margin:14px 0}.login-dialog p{font-size:14px;line-height:1.7;color:#c1c4ae}.login-benefits{margin:20px 0;color:#f2d68a;font-size:14px}.login-benefits span{margin:0 5px}.google-login{width:100%;min-height:48px;border-radius:6px;background:#fff;color:#242424;font-weight:700;font-size:17px}.google-login:disabled{opacity:.6}.login-dialog #loginStatus{min-height:46px;font-size:12px;margin:14px 0 6px}.later-login{background:none;color:#acb09b;font-size:13px;padding:8px 16px}
+
+.app-version{display:inline-block;font:700 12px var(--mono);letter-spacing:1px;color:#edda9c;margin-top:3px}.is-collecting .win-meter{border-color:#e9a66f;box-shadow:inset 0 0 18px #d88c3b35}.is-collecting .meter:first-child{border-color:#f5d879;box-shadow:inset 0 0 22px #edc55240,0 0 12px #e6cf5755}.is-collecting #credits{color:#fff3b0}.is-collecting #win{color:#ffd39b}
+
+/* Same competition ranking and personal highlight as Small Mary. */
+.leaderboard-scroll{max-height:55vh;overflow:auto}.leaderboard-table{width:100%;border-collapse:collapse;font-size:14px}.leaderboard-table th,.leaderboard-table td{padding:10px 8px;border-bottom:1px solid #ffffff18;text-align:left}.leaderboard-table th{color:#e8ca79;position:sticky;top:0;background:#19191e}.leaderboard-table th:last-child,.leaderboard-table td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.leaderboard-table .is-me{background:#d5ac3320;color:#f7d97d}.leaderboard-player{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}.leaderboard-player img{border-radius:50%;flex:none}.leaderboard-note{font-size:12px;color:#a6a6ae}.toolbar{flex-wrap:wrap}@media(max-width:600px){.topbar{flex-wrap:wrap;gap:12px}.toolbar{justify-content:flex-end;margin-left:auto}.leaderboard-table th,.leaderboard-table td{padding:9px 5px}}
+
+</style><style>
+/* 7PK 獨立綠金配色；與 5PK 深藍 CRT 明確區分。 */
+:root{--gold:#f5d89b;--cyan:#9de2bd;background:#071811;color:#f4ecd7}
+body{background:radial-gradient(ellipse at 50% 5%,#244f3a88,transparent 68%),repeating-linear-gradient(45deg,#ffffff02 0 1px,transparent 1px 4px),#071811}
+.arcade{max-width:1240px}.cabinet{background:#153526;border-color:#a58a4b;box-shadow:0 28px 80px #0009,0 0 0 5px #07130d,0 0 0 7px #3a563c}
+.marquee{background:linear-gradient(180deg,#0b251c,#255039 50%,#0d291e);border-color:#bda56e}.marquee h1 b{color:#a6edc6;text-shadow:2px 3px #24553b,0 0 20px #5bdc8170}.marquee-sub{color:#d1d9b4}.marquee-suit i{color:#dfad76}
+.screen-bezel{background:linear-gradient(135deg,#284735,#0b2117 50%,#34513d)}
+.screen{background:radial-gradient(ellipse at 50% 60%,#1b6546,#0b3829 80%);border-color:#082016;min-height:530px;box-shadow:0 0 0 3px #1a2c1b,inset 0 0 70px #001b1399,0 0 15px #000c}
+.screen-top{color:#bedbc5;border-color:#8ba37b66}.payout-row{color:#ffe4a6}.payout-row:nth-child(2n){color:#bae5cc}.payout-column:last-child .payout-row:last-child{color:#cfe8b3}.payout-row.active{background:#ffe09a;color:#123c29;animation:pay-glow 1.4s ease-in-out infinite}.payboard-seal{box-shadow:0 0 0 4px #163e2b,0 0 0 5px #a58a4b}.payboard-seal strong{color:#ffe1a0}
+.meter-row{border-color:#7d9168}.meter{background:#06271c;border-color:#779374}.meter>span,.meter b{color:#bdd6bd}.bet-meter strong{color:#b7f4cf}.message small{color:#bdd5c3}.screen-bottom{color:#b5cdb4}.hold-indicator{color:#aac6b2}
+.control-deck{background:linear-gradient(#294936,#142c20);border-color:#607958}.cabinet-footer,.account-bar{background:#10271c;border-color:#4e6545}.account-bar button{background:#2a4935;border-color:#6f865b}.toolbar button{background:#1a3526;border-color:#506b4d;color:#d3ddc1}.page-footer{color:#b3c0a8}.deck-divider{color:#c4d2af}
+dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-color:#baa36b}.dialog-top{background:#183425}.dialog-body,.login-dialog p{color:#d4ddc9}.shortcut{color:#b8c8af}
+.game-settings{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:12px 0 4px;font-size:12px;color:#ead7a8}.game-settings label{display:flex;align-items:center;gap:6px}.game-settings input,.game-settings select{font:inherit;color:#f4e8c8;background:#082c1e;border:1px solid #9aa878;border-radius:5px;min-height:34px;padding:4px 7px}.game-settings input{width:78px}.game-settings button{min-height:34px;background:#cbb67a;color:#173a28;border-radius:4px;font-weight:700;padding:3px 8px}.game-settings :disabled{opacity:.5}#formulaInfo{margin-left:auto;font-size:11px;color:#b8d3bb}
+.stage-track{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:1px 0 6px}.stage-track span{text-align:center;font-size:11px;letter-spacing:1px;padding:7px 2px;border:1px solid #73987955;border-radius:4px;color:#a0bda8}.stage-track .current{background:#e4ca8e;color:#173925;border-color:#f7dea4;font-weight:700}.stage-track .done{background:#284f37;color:#d7e4c1}
+.cards{grid-template-columns:repeat(7,minmax(0,1fr));gap:11px;padding-top:6px;padding-bottom:6px}.position-number{display:block;text-align:center;font:700 12px/1.4 'Courier New',monospace;color:#ead4a3;margin-bottom:7px;height:17px}.playing-card{aspect-ratio:.66}.cards .card-corner{font-size:23px;left:5px;top:6px}.cards .card-corner span{font-size:20px}.cards .card-corner.bottom{left:auto;right:5px;top:auto;bottom:6px}.cards .pips{font-size:23px}.cards .ace-pip{font-size:64px}.best-card .playing-card{box-shadow:0 0 0 3px #ffe4a1,0 0 22px #f6d17266}.best-card .hold-indicator{color:#ffe3a0}.unused-card{opacity:.42;transform:translateY(5px)}.card-back{background:repeating-linear-gradient(45deg,#164832 0 3px,#276346 3px 5px)}.card-back:before{background:#164832}.card-back:after{content:'7PK'}.joker{background:linear-gradient(145deg,#f8eed6,#fffaf0 45%,#d9e4d4);display:flex;flex-direction:column;justify-content:center;align-items:center;color:#192b24}.joker-label{font:700 13px Georgia;letter-spacing:2px}.joker-star{font-size:62px;line-height:1.4}.joker-wild{font-size:12px;letter-spacing:3px}
+.action-controls{grid-template-columns:1fr 1fr 1fr 1.2fr 1.5fr}.start{background:linear-gradient(#f3dc97,#b48d3c);color:#29351a;box-shadow:0 5px 0 #6b5020,0 7px 7px #0008,inset 0 2px 3px #fff0ba,inset 0 -3px #8e7135}.double-panel p{color:#c7ddc7}.double-panel>div>span{color:#d7d1b2}
+@keyframes pay-glow{50%{box-shadow:0 0 20px #ffdb8caa}}
+@media(max-width:760px){.cards{gap:7px}.cards .card-corner{font-size:19px}.cards .card-corner span{font-size:17px}.cards .pips{font-size:18px}.cards .ace-pip{font-size:44px}.screen{min-height:0}.game-settings{gap:10px}.joker-star{font-size:40px}.joker-label{font-size:10px;letter-spacing:0}.joker-wild{font-size:10px;letter-spacing:1px}#formulaInfo{width:100%;margin:0;text-align:right}.arcade{padding-top:14px}}
+@media(max-width:520px){.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}.card-slot{flex:0 0 calc((100% - 24px)/4)}.playing-card{aspect-ratio:.7}.cards .card-corner{font-size:20px}.cards .pips{font-size:20px}.cards .ace-pip{font-size:48px}.cards .hold-indicator{font-size:10px;height:21px}.screen{padding:11px 12px 15px}.position-number{font-size:11px;margin-bottom:5px}.stage-track{gap:4px}.stage-track span{font-size:9px;letter-spacing:0}.action-controls{grid-template-columns:repeat(3,1fr);gap:10px}.size-controls{grid-column:1/3}.start{grid-column:3}.arcade-button{min-height:61px}.control-deck{padding:13px 18px 20px}.account-bar{flex-wrap:wrap}.account-name{max-width:100%}.account-buttons{margin-left:auto}.account-bar button{font-size:11px;padding:6px 8px}.game-settings input{width:64px}.game-settings select{max-width:130px}.marquee-suit{display:none}.screen-bottom #bottomHint{display:none}.page-footer{flex-wrap:wrap}.message{min-height:75px}.message small{font-size:11px}.payboard-seal small{font-size:4px}.payboard{grid-template-columns:1fr 60px 1fr;gap:5px}.payout-row{font-size:10px}.payout-row strong{font-size:13px}.meter strong{font-size:25px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style></head>
+<body>
+<main class="arcade">
+  <header class="topbar"><div class="brand"><span class="brand-spade">♠</span><span>經典遊藝場<small>THE ARCADE COLLECTION</small></span></div><div class="toolbar"><button id="soundButton" aria-pressed="true" title="開啟或關閉音效">♪ <span>音效 開</span></button><button id="musicButton" data-state="waiting" aria-pressed="true" aria-label="背景音樂" title="背景音樂：點擊畫面開始">♬ <span>音樂 開</span></button><button id="crtButton" aria-pressed="true">▤ <span>映像管</span></button><button id="helpButton">? <span>玩法</span></button><button id="fullscreenButton" aria-label="切換全螢幕" title="全螢幕">⛶</button></div></header>
+  <section class="cabinet" aria-label="金撲克 7PK 遊戲機">
+    <div class="marquee"><span class="marquee-suit">♣<i>♦</i></span><div><p>★ ★ ★ <span>SUPER GOLDEN POKER</span> ★ ★ ★</p><h1>金<span>撲</span>克 <b>7<span>PK</span></b></h1><div class="marquee-sub">經 典 七 張 ・ 電 子 撲 克</div></div><span class="marquee-suit"><i>♥</i>♠</span></div>
+    <div class="screen-bezel"><span class="screw tl"></span><span class="screw tr"></span><div class="screen crt" id="screen">
+      <div class="screen-top"><span>★ SEVEN CARD STUD ★</span><span>押分 <b>＋10／－10</b></span></div>
+      <div class="payboard"><div id="payoutLeft" class="payout-column"></div><div class="payboard-seal"><span>♠</span><strong>7PK</strong><small>TWO PAIRS OR BETTER</small><em>GOOD LUCK</em></div><div id="payoutRight" class="payout-column"></div></div>
+      <div class="meter-row"><div class="meter"><span>CREDIT <b>積分</b></span><strong id="credits">1,000</strong></div><div class="meter bet-meter"><span>TOTAL BET <b>總押</b></span><strong id="bet">10</strong></div><div class="meter win-meter"><span>WIN <b>得分</b></span><strong id="win">0</strong></div></div>
+      <div class="message" role="status" aria-live="polite"><span class="message-star">★</span><div><strong id="message">歡迎光臨・請按開始發牌</strong><small id="submessage">選擇押分，試試今天的手氣</small></div><span class="message-star">★</span></div>
+      <div id="stageTrack" class="stage-track" aria-label="發牌進度"></div><div class="cards" id="cards" aria-label="七張手牌"></div>
+      <div id="doublePanel" class="double-panel" hidden><div><small>DOUBLE UP</small><h2>比 大 小</h2><p>小：A、2～6<br>大：8～K</p><span>7 平手重猜 ・ 不扣關數</span></div><div id="doubleCard" class="double-card"></div><div class="double-info"><span>本次挑戰</span><strong id="doubleStake">0</strong><p>可隨時按收分<br>每局最多比大小 5 次</p></div></div>
+      <div class="screen-bottom"><span id="roundInfo">局數 0000</span><span id="bottomHint">Space 發牌 · Enter 加注</span><span>54 CARDS</span></div>
+    </div><span class="screw bl"></span><span class="screw br"></span></div>
+    <div class="control-deck"><div class="deck-divider"><span>3 → 5 → 6 → 7 · SEVEN CARD STUD</span><span>金撲克・經典再現</span></div><div class="action-controls"><button id="raiseButton" class="arcade-button yellow"><small>RAISE +ANTE</small><strong>加 注</strong><kbd>ENTER</kbd></button><button id="collectButton" class="arcade-button green"><small>TAKE SCORE</small><strong>收 分</strong><kbd>C</kbd></button><button id="doubleButton" class="arcade-button blue"><small>DOUBLE UP</small><strong>比 倍</strong><kbd>D</kbd></button><div class="size-controls"><button id="smallButton" class="arcade-button white"><small>LOW</small><strong>小</strong></button><button id="bigButton" class="arcade-button red"><small>HIGH</small><strong>大</strong></button></div><button id="startButton" class="arcade-button start"><small>DEAL / CHECK</small><strong>發 牌</strong><kbd>SPACE</kbd></button></div></div>
+    <footer class="cabinet-footer"><span><i></i> 虛擬積分・自由試玩</span><button id="resetButton" class="coin-slot">重設試玩</button><span class="serial">GOLDEN POKER<br><span id="appVersion" class="app-version">v1.0.0</span></span></footer>
+  </section><footer class="page-footer"><span>熟悉的按鍵聲，再玩一局的時光。</span><span id="saveStatus">單機版・本機存檔</span></footer>
+</main>
+<dialog id="loginDialog" class="login-dialog" aria-labelledby="loginTitle"><div class="login-spade" aria-hidden="true">♠</div><h2 id="loginTitle">歡迎來到金撲克 7PK</h2><p>Google 登入後，在這個瀏覽器接續個人牌局。</p><div class="login-benefits">首次 1,000 分 <span>・</span> 每日可領 200 分</div><button id="welcomeLogin" class="google-login" disabled>Google 登入</button><p id="loginStatus" role="status" aria-live="polite">正在確認登入狀態…</p><button id="laterLogin" class="later-login">先玩單機版</button></dialog>
+<dialog id="helpDialog"><div class="dialog-top"><span>遊 戲 說 明</span><button id="closeHelp" aria-label="關閉說明">✕</button></div><div class="dialog-body"><h2>七張牌，三次加注決策。</h2><ol>
+<li><b>底注：</b>初始 1,000 分，底注預設 10 分。按「發牌」扣底注，發出 3 張，第 2 張蓋牌。</li>
+<li><b>三次決策：</b>每次選「加注」扣一份底注，或「不加注」免費繼續。依序補第 4、5 張 → 第 6 張 → 第 7 張；最後翻開第 2 張。</li>
+<li><b>七選五：</b>54 張牌含 2 張百搭鬼牌，系統選出最大五張。至少兩對才贏，獎金＝總押分 × 倍率，不另退底注。金框標出最佳五張。</li>
+<li><b>收分或比倍：</b>先按「比倍」，再猜大（8～K）或小（A、2～6）。7 平手重猜，不扣關數；鬼牌不參與。猜對翻倍，猜錯本次獎金歸零，最多 5 關。可隨時收分。</li></ol>
+<h3>帶牌公式</h3><p>每局開始前可切換純隨機／公式。公式模式隨機選一帶或二帶：1 帶 5、2 帶 6、3 帶 7，第 4 張隨機。A=1、K=13；點數乘 2 對 13 取餘數，0 視為 K；二帶做兩次。花色依黑桃→紅心→方塊→梅花轉換，撞牌則順延到可用牌。主牌為鬼牌時，紅／黑鬼分別按黑桃 A／K 推演。這是本作自訂公式，非原廠演算法；公式模式可推測關聯，不適用公平競賽。</p>
+<h3>牌型與賭神彩蛋</h3><p>正式牌型大小優先於倍率：同花大順 &gt; 五梅 &gt; 同花順 &gt; 四條 &gt; 葫蘆 &gt; 同花 &gt; 順子 &gt; 三條 &gt; 兩對。只有最佳五張為三條、且三張 3 全為自然牌時，顯示「賭神三條3」並給 15 倍；葫蘆與四條不套用彩蛋。A 可組 A2345 或 10JQKA，不跨接 KA234。</p>
+<h3>單機進度</h3><p>初始 1,000 分；每日可領 200 分，以台灣時間換日。進度只保存在此瀏覽器，Google 登入用來區隔帳號，不會雲端同步或驗證積分；清除網站資料會失去進度。訪客與 Google 帳號獨立存檔。只供虛擬積分娛樂。</p><div class="settings"><label for="volume">遊戲音量</label><input id="volume" type="range" min="0" max="100" value="32"><output id="volumeValue">32%</output><button id="testSound">試聽得分音</button></div><p class="shortcut">鍵盤：Space 發牌／不加注 · Enter 加注 · D 比倍 · C 收分 · ← 小 · → 大 · M 音效</p></div></dialog>
+<script type="module">
+const modules={};
+modules["engine"]=(()=>{
+// 金撲克 7PK：純函式狀態機；同一套動作可移至可信任伺服器執行。
+const PAYTABLE=[
+ {id:'royal',name:'同花大順',multiplier:500,rank:9},
+ {id:'five',name:'五梅',multiplier:250,rank:8},
+ {id:'straightFlush',name:'同花順',multiplier:100,rank:7},
+ {id:'four',name:'四條／鐵支',multiplier:40,rank:6},
+ {id:'fullHouse',name:'葫蘆',multiplier:10,rank:5},
+ {id:'flush',name:'同花',multiplier:7,rank:4},
+ {id:'straight',name:'順子',multiplier:5,rank:3},
+ {id:'threeThrees',name:'賭神三條3',multiplier:15,rank:2},
+ {id:'three',name:'三條',multiplier:3,rank:2},
+ {id:'twoPair',name:'兩對',multiplier:2,rank:1}
+];
+const MAX_BET=1000000,MAX_CREDITS=Number.MAX_SAFE_INTEGER-64000000200;
+const STAGES=['STAGE_1','STAGE_2','STAGE_3'];
+const isStage=s=>STAGES.includes(s.phase);
+const cardOK=c=>Number.isInteger(c)&&c>=0&&c<54;
+function compare(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d;}return 0;}
+function rankFive(ranks,flush,pureThrees){
+ const counts=new Map();for(const r of ranks)counts.set(r,(counts.get(r)||0)+1);
+ const groups=[...counts].sort((a,b)=>b[1]-a[1]||b[0]-a[0]);
+ const sorted=[...counts.keys()].sort((a,b)=>b-a);
+ const straight=sorted.length===5?(sorted[0]-sorted[4]===4?sorted[0]:sorted.join(',')==='14,5,4,3,2'?5:0):0;
+ // 鬼牌可補五梅；同花必須五個不同點數，避免同一實體牌重複。
+ flush=flush&&counts.size===5;
+ let id,vector;
+ if(flush&&straight===14){id='royal';vector=[9,14];}
+ else if(groups[0][1]===5){id='five';vector=[8,groups[0][0]];}
+ else if(flush&&straight){id='straightFlush';vector=[7,straight];}
+ else if(groups[0][1]===4){id='four';vector=[6,...groups.map(x=>x[0])];}
+ else if(groups[0][1]===3&&groups[1][1]===2){id='fullHouse';vector=[5,...groups.map(x=>x[0])];}
+ else if(flush){id='flush';vector=[4,...sorted];}
+ else if(straight){id='straight';vector=[3,straight];}
+ else if(groups[0][1]===3){id=groups[0][0]===3&&pureThrees?'threeThrees':'three';vector=[2,...groups.map(x=>x[0])];}
+ else if(groups[0][1]===2&&groups[1][1]===2){id='twoPair';vector=[1,...groups.map(x=>x[0])];}
+ else {id='none';vector=[groups[0][1]===2?0:-1,...groups.map(x=>x[0])];}
+ return {...(PAYTABLE.find(p=>p.id===id)||{id:'none',name:groups[0][1]===2?'一對・未中獎':'散牌・未中獎',multiplier:0,rank:-1}),vector};
+}
+function evaluateFive(hand){
+ if(hand.length!==5||new Set(hand).size!==5||hand.some(c=>!cardOK(c)))throw new Error('Invalid hand');
+ const natural=hand.filter(c=>c<52),wild=5-natural.length,ranks=natural.map(c=>c%13+2);
+ const flush=natural.every(c=>Math.floor(c/13)===Math.floor(natural[0]/13));
+ const pureThrees=natural.filter(c=>c%13===1).length===3;
+ let best=null;
+ // 每個鬼牌只枚舉 13 個點數；花色能否成同花由自然牌決定。
+ // 最多 13² 次，不必暴力枚舉 52² 種花色替身。
+ function visit(remaining,assigned){if(remaining){for(let r=2;r<=14;r++)visit(remaining-1,[...assigned,r]);return;}
+   const result=rankFive([...ranks,...assigned],flush,pureThrees);
+   if(!best||compare(result.vector,best.vector)>0)best={...result,jokerRanks:assigned};
+ }visit(wild,[]);return best;
+}
+function evaluate(hand){
+ if(hand.length!==7||new Set(hand).size!==7||hand.some(c=>!cardOK(c)))throw new Error('Invalid seven-card hand');
+ let best=null;
+ // 7 選 5 共 21 組。按正式牌型階級與踢腳點數比較，不按獎金比較。
+ for(let a=0;a<7;a++)for(let b=a+1;b<7;b++){
+   const indices=[0,1,2,3,4,5,6].filter(i=>i!==a&&i!==b),cards=indices.map(i=>hand[i]);
+   const result=evaluateFive(cards),natural=cards.filter(c=>c<52).length;
+   const order=best?compare(result.vector,best.vector):1;
+   if(order>0||(order===0&&natural>best.natural))best={...result,indices,cards,natural};
+ }return best;
+}
+function randomInt(n){const a=new Uint32Array(1),limit=Math.floor(4294967296/n)*n;do{crypto.getRandomValues(a);}while(a[0]>=limit);return a[0]%n;}
+function shuffledDeck(){const deck=Array.from({length:54},(_,i)=>i);for(let i=53;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;}
+function formulaTarget(card,times){
+ // A=1、J=11、Q=12、K=13；0 餘數視為 K。鬼牌先映射 A／K。
+ let rank=card<52?(card%13===12?1:card%13+2):(card===52?1:13),suit=card<52?Math.floor(card/13):0;
+ const nextSuit=[1,3,0,2]; // 黑桃 → 紅心 → 方塊 → 梅花 → 黑桃
+ for(let i=0;i<times;i++){rank=(rank*2)%13||13;suit=nextSuit[suit];}
+ return suit*13+(rank===1?12:rank-2);
+}
+function formulaDeck(deck,times){
+ const hand=deck.slice(0,4),used=new Set(hand);
+ for(let i=0;i<3;i++){let c=formulaTarget(hand[i],times);while(used.has(c))c=(c+1)%52;hand.push(c);used.add(c);}
+ return [...hand,...deck.filter(c=>!used.has(c))];
+}
+function freshState(){return {version:1,game:'7pk',revision:0,credits:1000,bet:10,totalBet:0,phase:'BET_INIT',mode:'random',formula:null,hand:[],deck:[],win:0,result:null,rounds:0,doubles:0,doubleCard:null,doubleOutcome:null,lastDaily:''};}
+const taiwanDate=(now=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
+function validSaved(s){
+ if(!s||s.version!==1||s.game!=='7pk'||!['BET_INIT',...STAGES,'SHOWDOWN','DOUBLE'].includes(s.phase)||!['random','formula'].includes(s.mode))return false;
+ if(!['revision','credits','totalBet','win','rounds','doubles'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0)||s.credits>MAX_CREDITS||s.doubles>5||!Number.isSafeInteger(s.bet)||s.bet<1||s.bet>MAX_BET)return false;
+ if(!Array.isArray(s.hand)||!Array.isArray(s.deck))return false;
+ const all=[...s.hand,...s.deck];if(all.some(c=>!cardOK(c))||new Set(all).size!==all.length)return false;
+ const n={STAGE_1:3,STAGE_2:5,STAGE_3:6,SHOWDOWN:7,DOUBLE:7}[s.phase];
+ if(n&&(s.hand.length!==n||all.length!==54||s.totalBet<s.bet||s.totalBet>s.bet*4||s.totalBet%s.bet!==0))return false;
+ if(s.phase==='BET_INIT'&&s.hand.length!==0)return false;
+ if(isStage(s)&&s.win!==0)return false;
+ if(s.phase==='DOUBLE'&&s.win<=0)return false;
+ return typeof s.lastDaily==='string';
+}
+function reduceAction(s,action,payload={},random={}){
+ if(!validSaved(s))throw new Error('存檔格式異常，請使用重設試玩。');
+ if(action==='reset')return {...freshState(),mode:s.mode};
+ if(action==='daily'){
+   if(!(s.phase==='BET_INIT'||(s.phase==='SHOWDOWN'&&s.win===0)))throw new Error('請先完成本局。');
+   const today=taiwanDate(random.now);if(s.lastDaily===today)throw new Error('今天已經領過。');
+   if(s.credits>MAX_CREDITS-200)throw new Error('積分已達上限。');
+   return {...s,credits:s.credits+200,lastDaily:today};
+ }
+ if(action==='deal'){
+   if(!(s.phase==='BET_INIT'||(s.phase==='SHOWDOWN'&&s.win===0)))throw new Error('請先完成本局並收分。');
+   const bet=payload.bet??s.bet,mode=payload.mode??s.mode;
+   if(!Number.isSafeInteger(bet)||bet<1||bet>MAX_BET||bet>s.credits||!['random','formula'].includes(mode))throw new Error('底注或餘額不正確。');
+   let deck=random.deck?[...random.deck]:shuffledDeck();
+   if(deck.length!==54||new Set(deck).size!==54||deck.some(c=>!cardOK(c)))throw new Error('Invalid deck');
+   const formula=mode==='formula'?(random.formula??randomInt(2)+1):null;
+   if(formula!==null&&![1,2].includes(formula))throw new Error('Invalid formula');
+   if(formula)deck=formulaDeck(deck,formula);
+   return {...s,credits:s.credits-bet,bet,totalBet:bet,mode,formula,hand:deck.slice(0,3),deck:deck.slice(3),phase:'STAGE_1',win:0,result:null,doubles:0,doubleCard:null,doubleOutcome:null};
+ }
+ if(action==='advance'){
+   if(!isStage(s)||typeof payload.raise!=='boolean')throw new Error('目前不能發下一階段。');
+   const amount=payload.raise?s.bet:0;if(amount>s.credits)throw new Error('積分不足，可選不加注繼續。');
+   const count=s.phase==='STAGE_1'?2:1,hand=[...s.hand,...s.deck.slice(0,count)],totalBet=s.totalBet+amount;
+   const phase=s.phase==='STAGE_1'?'STAGE_2':s.phase==='STAGE_2'?'STAGE_3':'SHOWDOWN';
+   const result=phase==='SHOWDOWN'?evaluate(hand):null;
+   return {...s,credits:s.credits-amount,totalBet,hand,deck:s.deck.slice(count),phase,result,win:result?totalBet*result.multiplier:0,rounds:s.rounds+(result?1:0)};
+ }
+ if(action==='collect'){
+   if(!['SHOWDOWN','DOUBLE'].includes(s.phase)||s.win<=0)throw new Error('目前沒有可收取的得分。');
+   if(s.credits+s.win>MAX_CREDITS)throw new Error('積分已達上限，請重設試玩。');
+   return {...s,credits:s.credits+s.win,win:0,phase:'SHOWDOWN',doubleCard:null,doubleOutcome:null};
+ }
+ if(action==='double'){
+   if(s.phase!=='SHOWDOWN'||s.win<=0||s.doubles>=5)throw new Error('目前不能比倍。');
+   return {...s,phase:'DOUBLE',doubleCard:null,doubleOutcome:null};
+ }
+ if(action==='guess'){
+   if(s.phase!=='DOUBLE'||s.doubles>=5||!['big','small'].includes(payload.choice))throw new Error('請先按比倍，再猜大小。');
+   const card=random.card??randomInt(52);if(!Number.isInteger(card)||card<0||card>=52)throw new Error('Invalid double card');
+   const rank=card%13+2;if(rank===7)return {...s,doubleCard:card,doubleOutcome:'tie'}; // 7 平手，不扣關數
+   const success=payload.choice===(rank>=8&&rank<=13?'big':'small');
+   return {...s,win:success?s.win*2:0,phase:'SHOWDOWN',doubles:s.doubles+1,doubleCard:card,doubleOutcome:success?'win':'lose'};
+ }
+ throw new Error('不支援的操作。');
+}
+// UI 只收到可顯示狀態；未翻暗牌與剩餘牌堆不傳給畫面。
+// 單機仍可被使用者修改，這不是防作弊保證。
+function publicState(s){const {deck,...view}=s;return {...structuredClone(view),hand:s.hand.map((c,i)=>isStage(s)&&i===1?null:c)};}
+
+return {PAYTABLE,MAX_BET,STAGES,isStage,compare,evaluateFive,evaluate,randomInt,shuffledDeck,formulaTarget,formulaDeck,freshState,taiwanDate,validSaved,reduceAction,publicState};})();
+modules["game-service"]=(()=>{
+const {freshState,reduceAction,validSaved,publicState}=modules["engine"];
+class LocalPreviewService {
+ constructor(){this.state=freshState();this.enabled=true;this.persistent=false;}
+ async load(){return publicState(this.state);}
+ subscribe(){return ()=>{};}
+ async execute(action,payload,revision){if(revision!==this.state.revision)throw new Error('牌局已更新，請重試。');this.state={...reduceAction(this.state,action,payload),revision:revision+1};return publicState(this.state);}
+ dispose(){}
+}
+class LocalGameService {
+ constructor(uid,{indexedDB=globalThis.indexedDB}={}){
+   this.uid=uid;this.enabled=true;this.persistent=true;this.listeners=new Set();this.closed=false;
+   this.ready=new Promise((resolve,reject)=>{const r=indexedDB.open('golden-poker-7pk-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('accounts');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(new Error('瀏覽器無法儲存進度，請允許網站儲存空間。'));});
+   this.channel=typeof BroadcastChannel==='function'?new BroadcastChannel('golden-poker-7pk'):null;
+   if(this.channel)this.channel.onmessage=e=>{if(e.data===this.uid&&!this.closed)this.load().then(s=>this.listeners.forEach(f=>f(s))).catch(()=>{});};
+ }
+ async transact(action,payload,revision){
+   const db=await this.ready;if(this.closed)throw new Error('帳號已切換。');
+   return new Promise((resolve,reject)=>{
+     const tx=db.transaction('accounts','readwrite'),store=tx.objectStore('accounts'),r=store.get(this.uid);let result,failure;
+     r.onsuccess=()=>{try{
+       const current=r.result||freshState();
+       if(!validSaved(current)&&action!=='reset')throw new Error('存檔格式異常，請重設試玩。');
+       if(action&&action!=='reset'&&current.revision!==revision)throw new Error('另一個分頁已更新牌局，請重新整理後繼續。');
+       const next=action?{...(action==='reset'?freshState():reduceAction(current,action,payload)),revision:(Number.isSafeInteger(current.revision)?current.revision:0)+1}:current;
+       store.put(next,this.uid);result=publicState(next);
+     }catch(e){failure=e;tx.abort();}};
+     tx.oncomplete=()=>{if(action)this.channel?.postMessage(this.uid);resolve(result);};
+     tx.onabort=()=>reject(failure||new Error('儲存失敗，這次操作未扣分。'));tx.onerror=()=>{};
+   });
+ }
+ load(){return this.transact();}
+ execute(action,payload,revision){return this.transact(action,payload,revision);}
+ subscribe(fn){this.listeners.add(fn);return ()=>this.listeners.delete(fn);}
+ dispose(){this.closed=true;this.channel?.close();this.listeners.clear();void this.ready.then(db=>db.close());}
+}
+
+return {LocalPreviewService,LocalGameService};})();
+modules["secure-service"]=(()=>{
+// 未啟用的雲端接頭。伺服器必須驗證 Firebase ID token、牌局版本及去重 ID。
+// 雲端錯誤絕不回退單機計分，也不傳送本機餘額、牌組或結果。
+const actions={deal:['bet','mode'],advance:['raise'],collect:[],double:[],guess:['choice'],daily:[],load:[]};
+function makeCommand(action,payload,revision,requestId){
+ if(!Object.hasOwn(actions,action))throw new Error('Unsupported cloud action');
+ if(!Number.isSafeInteger(revision)||revision<0||typeof requestId!=='string'||!requestId)throw new Error('Invalid command');
+ const clean={};for(const key of actions[action])if(Object.hasOwn(payload,key))clean[key]=payload[key];
+ return {game:'7pk',rulesVersion:1,action,payload:clean,revision,requestId};
+}
+class CloudGameService {
+ constructor(user,{endpoint,fetcher=globalThis.fetch,storage=globalThis.sessionStorage}={}){
+   if(!endpoint||!/^https:\/\//.test(endpoint))throw new Error('尚未設定 7PK 雲端驗證服務。');
+   this.user=user;this.endpoint=endpoint;this.fetcher=fetcher;this.storage=storage;this.enabled=true;this.persistent=true;this.key='7pk-cloud-pending:'+user.uid;this.closed=false;
+   this.pending=JSON.parse(storage.getItem(this.key)||'null');
+ }
+ async load(){return this.execute('load',{},0);}
+ subscribe(){return ()=>{};}
+ async execute(action,payload={},revision=0){
+   if(this.closed)throw new Error('帳號已切換。');
+   const command=this.pending||makeCommand(action,payload,revision,crypto.randomUUID());
+   this.storage.setItem(this.key,JSON.stringify(command));this.pending=command;
+   const token=await this.user.getIdToken();
+   const response=await this.fetcher(this.endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},credentials:'omit',body:JSON.stringify(command),signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw new Error('雲端尚未確認操作，請重試同一筆操作。');
+   const data=await response.json();
+   if(data.requestId!==command.requestId||data.state?.game!=='7pk'||!Number.isSafeInteger(data.state?.revision)||data.state.revision<command.revision||'deck' in data.state)throw new Error('無效的雲端回覆。');
+   this.storage.removeItem(this.key);this.pending=null;return data.state;
+ }
+ dispose(){this.closed=true;}
+}
+
+return {makeCommand,CloudGameService};})();
+modules["service-config"]=(()=>{
+const serviceConfig=Object.freeze({mode:'local',endpoint:null});
+
+return {serviceConfig};})();
+modules["sound"]=(()=>{
+// Original synthesized arcade sounds; no sampled ROM or commercial recording.
+class ArcadeSound {
+  constructor(){this.context=null;this.enabled=true;this.musicEnabled=true;this.volume=0.32;this.musicTimer=null;this.musicVoices=new Set();this.musicStep=0;this.musicStatus='waiting';this.onMusicState=()=>{};}
+  async unlock(){if(!this.enabled&&!this.musicEnabled)return;try{if(!this.context){this.context=new (window.AudioContext||window.webkitAudioContext)();this.context.onstatechange=()=>this.syncMusic();}if(this.context.state==='suspended')await this.context.resume();this.syncMusic();}catch{this.setMusicStatus('waiting');}}
+  setMusicStatus(status){if(this.musicStatus!==status){this.musicStatus=status;this.onMusicState(status);}}
+  stopMusic(status='paused'){
+    if(this.musicTimer!==null)clearInterval(this.musicTimer);this.musicTimer=null;
+    for(const osc of this.musicVoices){try{osc.stop();}catch{}}
+    this.musicVoices.clear();this.setMusicStatus(status);
+  }
+  syncMusic(){
+    if(!this.musicEnabled){this.stopMusic('off');return;}
+    if(document.hidden){this.stopMusic('paused');return;}
+    if(!this.context||this.context.state!=='running'){this.stopMusic('waiting');return;}
+    if(this.musicTimer!==null)return;
+    this.musicNext=this.context.currentTime+.04;
+    const schedule=()=>{
+      if(!this.musicEnabled||document.hidden||this.context.state!=='running'){this.syncMusic();return;}
+      const now=this.context.currentTime;
+      if(this.musicNext<now-.2)this.musicNext=now+.04;
+      while(this.musicNext<now+.18){this.musicBeat(this.musicStep++%128,this.musicNext);this.musicNext+=.15;}
+    };
+    schedule();this.musicTimer=setInterval(schedule,80);this.setMusicStatus('playing');
+  }
+  musicNote(midi,time,duration,type,volume){
+    if(!this.musicEnabled||!this.context||this.context.state!=='running')return;
+    const ctx=this.context,osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(440*2**((midi-69)/12),time);
+    gain.gain.setValueAtTime(0,time);gain.gain.linearRampToValueAtTime(volume*this.volume,time+.012);gain.gain.exponentialRampToValueAtTime(.00001,time+duration);
+    osc.connect(gain);gain.connect(ctx.destination);this.musicVoices.add(osc);
+    osc.onended=()=>{this.musicVoices.delete(osc);osc.disconnect();gain.disconnect();};osc.start(time);osc.stop(time+duration+.025);
+  }
+  musicBeat(step,time){
+    // Original 100-BPM chiptune: soft bass, broken chords and a sparse lead.
+    const chords=[[45,57,60,64],[41,53,57,60],[38,50,53,57],[40,52,56,59]];
+    const leads=[[76,72,71,69,72,76,79,76],[72,69,65,69,72,76,74,72],[74,69,65,62,65,69,72,74],[71,68,64,68,71,74,76,68]];
+    const bar=Math.floor(step/16),beat=step%16,chord=chords[bar%4];
+    if(beat%4===0)this.musicNote(chord[0]+(beat===8?12:0),time,.25,'triangle',.075);
+    if(beat%2===0)this.musicNote(chord[1+(beat/2)%3],time,.13,'triangle',.035);
+    if(beat%2===0&&!(bar>=4&&beat===14))this.musicNote(leads[bar%4][beat/2]+(bar>=4?-12:0),time,.22,'square',.018);
+  }
+  tone(freq,start,duration,type='square',volume=0.1,endFreq){
+    if(!this.enabled||!this.context||this.context.state!=='running')return;
+    const ctx=this.context,t=ctx.currentTime+start,osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(freq,t);if(endFreq)osc.frequency.exponentialRampToValueAtTime(endFreq,t+duration);
+    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume*this.volume,t+0.004);gain.gain.exponentialRampToValueAtTime(0.0001,t+duration);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+duration+0.02);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  }
+  play(name){
+    if(name==='coin'){this.tone(988,0,.11);this.tone(1976,.1,.28,'square',.09);}
+    if(name==='button')this.tone(440,0,.055,'square',.08);
+    if(name==='hold'){this.tone(880,0,.06);this.tone(1320,.05,.07);}
+    if(name==='release')this.tone(660,0,.08,'square',.08,330);
+    if(name==='card'){this.tone(160,0,.045,'sawtooth',.07,60);this.tone(1250,.035,.045,'square',.055);}
+    if(name==='lose'){this.tone(220,0,.13,'triangle',.17);this.tone(165,.12,.25,'triangle',.17);}
+    if(name==='win'||name==='jackpot'){
+      const notes=name==='jackpot'?[523,659,784,1047,784,1047,1319,1568]:[523,659,784,1047,784,1047];
+      notes.forEach((f,i)=>{this.tone(f,i*.11,.16,'square',.09);this.tone(f/2,i*.11,.14,'triangle',.12);});
+    }
+    if(name==='count')this.tone(1568,0,.035,'square',.045);
+    if(name==='collect'){[784,1047,1319,1568].forEach((f,i)=>this.tone(f,i*.06,.12,'square',.08));}
+    if(name==='double'){[392,523,659,784].forEach((f,i)=>this.tone(f,i*.09,.1,'square',.07));}
+  }
+}
+
+return {ArcadeSound};})();
+modules["cards"]=(()=>{
+const SUITS=['♠','♥','♣','♦'];const NAMES=['黑桃','紅心','梅花','方塊'];
+const POS={2:[[0,1],[6,1]],3:[[0,1],[3,1],[6,1]],4:[[0,0],[0,2],[6,0],[6,2]],5:[[0,0],[0,2],[3,1],[6,0],[6,2]],6:[[0,0],[0,2],[3,0],[3,2],[6,0],[6,2]],7:[[0,0],[0,2],[2,1],[3,0],[3,2],[6,0],[6,2]],8:[[0,0],[0,2],[2,1],[3,0],[3,2],[4,1],[6,0],[6,2]],9:[[0,0],[0,2],[2,0],[2,2],[3,1],[4,0],[4,2],[6,0],[6,2]],10:[[0,0],[0,2],[1,1],[2,0],[2,2],[4,0],[4,2],[5,1],[6,0],[6,2]]};
+function faceArt(rank,suit){
+  const crown=rank===13?'M18 25 L12 9 L26 16 L34 5 L43 16 L54 9 L49 25 Z':rank===12?'M19 25 L18 12 L28 19 L34 8 L41 19 L49 12 L49 25 Z':'M15 25 Q18 5 38 13 L54 24 Z';
+  const half=`<path d="M8 72 L15 51 L27 45 L45 45 L60 59 L60 84 L8 84Z" fill="#b1373e" stroke="#172344" stroke-width="2"/><path d="M14 69 L48 49 L55 56 L19 80Z" fill="#e6bd56" stroke="#172344"/><path d="M26 25 H47 V40 L40 48 H30 L24 40Z" fill="#f3e5c5" stroke="#172344" stroke-width="2"/><path d="${crown}" fill="#e2b644" stroke="#172344" stroke-width="2"/><path d="M28 32 H33 M42 32 H46 M38 32 L36 39 H40 M32 43 H40" fill="none" stroke="#172344" stroke-width="2"/><path d="M13 55 V15 M10 18 L13 11 L16 18" stroke="#e5c268" stroke-width="3"/><text x="47" y="73" font-size="17" fill="#f7df99">${suit}</text>`;
+  return `<svg class="face-art" viewBox="0 0 68 160" aria-hidden="true"><rect width="68" height="160" fill="#e8d5a3"/>${half}<g transform="translate(68 160) rotate(180)">${half}</g><path d="M5 80 H63" stroke="#172344" stroke-width="2"/></svg>`;
+}
+function cardMarkup(card,{back=false,discard=false,enabled=false,index=null}={}){
+  if(back)return '<div class="playing-card card-back" role="img" aria-label="蓋牌"></div>';
+  if(card>=52)return `<div class="playing-card joker ${card===52?'red-suit':''}" role="img" aria-label="${card===52?'紅':'黑'}鬼牌"><span class="joker-label">JOKER</span><span class="joker-star">★</span><span class="joker-wild">百 搭</span></div>`;
+  const rank=card%13+2,s=Math.floor(card/13),label=rank===14?'A':rank===13?'K':rank===12?'Q':rank===11?'J':String(rank),suit=SUITS[s];
+  const center=rank===14?`<div class="ace-pip">${suit}</div>`:rank>10?faceArt(rank,suit):`<div class="pips">${POS[rank].map(([r,c])=>`<span class="pip ${r>3?'bottom-pip':''}" style="grid-row:${r+1};grid-column:${c+1}">${suit}</span>`).join('')}</div>`;
+  return `<button class="playing-card ${s===1||s===3?'red-suit':''} ${discard?'is-discarded':''}" ${index===null?'':`data-card="${index}"`} ${enabled?'':'disabled'} aria-label="${NAMES[s]}${label}${discard?'，將換掉':''}" aria-pressed="${discard}"><span class="card-corner">${label}<span>${suit}</span></span>${center}<span class="card-corner bottom">${label}<span>${suit}</span></span></button>`;
+}
+
+return {cardMarkup};})();
+modules["collection"]=(()=>{
+// Display-only transfer. Cloud confirmation remains authoritative.
+function collectionTiming(amount) {
+  const speed=amount<=50?1:amount<=150?2:amount<=300?3:amount<=500?4:5;
+  return {speed,duration:amount>0?Math.max(480,Math.min(3200,amount*32/speed)):0};
+}
+
+function animateCollection({amount,credits,onStep,signal,
+  requestFrame=requestAnimationFrame,cancelFrame=cancelAnimationFrame}) {
+  return new Promise(resolve=>{
+    let remaining=amount,frame,started,tailTime,finished=false;
+    const {duration}=collectionTiming(amount),tail=Math.min(5,amount),body=amount-tail;
+    const bodyDuration=duration-tail*32;
+    const finish=()=>{if(finished)return;finished=true;if(frame!==undefined)cancelFrame(frame);signal?.removeEventListener('abort',finish);resolve();};
+    if(signal?.aborted){finish();return;}
+    onStep({win:remaining,credits});
+    if(!remaining){finish();return;}
+    signal?.addEventListener('abort',finish,{once:true});
+    const tick=time=>{
+      if(finished)return;
+      started??=time;const elapsed=Math.max(0,time-started);let next=remaining;
+      if(elapsed>=duration)next=0;
+      else if(body&&tailTime===undefined){
+        const transferred=Math.min(body,Math.floor(body*Math.min(1,elapsed/bodyDuration)));
+        next=amount-transferred;if(transferred===body)tailTime=time;
+      }else{
+        tailTime??=started+bodyDuration;
+        if(time-tailTime>=32){tailTime=time;next=remaining-1;}
+      }
+      if(next<remaining){remaining=next;onStep({win:remaining,credits:credits+(amount-remaining)});}
+      if(!remaining){finish();return;}frame=requestFrame(tick);
+    };
+    frame=requestFrame(tick);
+  });
+}
+
+// Start feedback immediately, wait for both, cancel visual work on rejection.
+async function withCollectionFeedback({confirm,animate,controller=new AbortController(),onWaiting=()=>{}}){
+  let confirmed=false;
+  const animation=Promise.resolve().then(()=>animate(controller.signal)).then(()=>{if(!confirmed&&!controller.signal.aborted)onWaiting();});
+  try{
+    const confirmation=Promise.resolve().then(confirm).then(value=>{confirmed=true;return value;});
+    const [value]=await Promise.all([confirmation,animation]);return value;
+  }catch(error){controller.abort();await animation.catch(()=>{});throw error;}
+}
+
+return {collectionTiming,animateCollection,withCollectionFeedback};})();
+modules["ui"]=(()=>{
+const {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateFive}=modules["engine"];
+const {LocalGameService}=modules["game-service"];
+const {CloudGameService}=modules["secure-service"];
+const {serviceConfig}=modules["service-config"];
+const {ArcadeSound}=modules["sound"];
+const {cardMarkup}=modules["cards"];
+const {animateCollection,collectionTiming,withCollectionFeedback}=modules["collection"];
+const $=id=>document.getElementById(id),number=n=>n.toLocaleString('en-US');
+const sound=new ArcadeSound(),standalone=document.documentElement.dataset.standalone==='true';
+let state=freshState(),service=null,user=null,busy=false,session=0,unsubscribe=null,notice=null,masked=new Set(),collection=null,collectionController=null,authAPI=null,auth=null,loginPending=false;
+let preferences={};try{preferences=JSON.parse(localStorage.getItem('7pk-preferences')||'{}');}catch{}
+sound.enabled=preferences.sound!==false;sound.musicEnabled=preferences.music!==false;sound.volume=Number.isFinite(preferences.volume)?Math.max(0,Math.min(1,preferences.volume)):.32;
+if(preferences.crt===false)$('screen').classList.remove('crt');
+const account=document.createElement('div');account.className='account-bar';account.innerHTML='<span class="account-name" id="accountName">正在開啟單機牌桌…</span><div class="account-buttons"><button id="dailyButton" disabled>每日 ＋200</button><button id="loginButton" disabled>Google 登入</button><button id="logoutButton" hidden>登出</button></div>';
+document.querySelector('.marquee').after(account);
+const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>底注 <button id="betDown" aria-label="減少底注">−10</button><input id="anteInput" aria-label="底注" type="number" min="1" max="1000000" step="1" value="10"><button id="betUp" aria-label="增加底注">＋10</button></label><label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="random">純隨機</option><option value="formula">傳統帶牌公式</option></select></label><span id="formulaInfo">1,000 起始分・單機版</span>';
+document.querySelector('.screen-top').after(setup);
+document.querySelector('.screen-top>span:last-child').innerHTML='兩對起獎 · 雙鬼百搭';
+document.querySelector('.cabinet-footer>span:first-child').innerHTML='<i></i> 單機試玩・虛擬積分';
+const ready=()=>state.phase==='BET_INIT'||(state.phase==='SHOWDOWN'&&state.win===0);
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,reduced()?0:ms));
+function savePreferences(){try{localStorage.setItem('7pk-preferences',JSON.stringify({sound:sound.enabled,music:sound.musicEnabled,volume:sound.volume,crt:$('screen').classList.contains('crt')}));}catch{}}
+sound.onMusicState=status=>{$('musicButton').dataset.state=status;};
+function renderSound(){for(const [id,enabled,label] of [['soundButton',sound.enabled,'音效'],['musicButton',sound.musicEnabled,'音樂']]){$(id).setAttribute('aria-pressed',String(enabled));$(id).querySelector('span').textContent=label+' '+(enabled?'開':'關');}$('volume').value=Math.round(sound.volume*100);$('volumeValue').value=Math.round(sound.volume*100)+'%';$('crtButton').setAttribute('aria-pressed',String($('screen').classList.contains('crt')));sound.syncMusic();}
+function message(){
+ if(notice)return notice;if(!service)return ['正在開啟牌桌','請稍候'];
+ if(collection)return ['得分入袋中',`收分速度 ×${collection.speed}`];
+ if(busy)return ['正在發牌…','本局操作處理中'];
+ if(state.phase==='DOUBLE')return [state.doubleOutcome==='tie'?'開出 7・平手重猜':'請猜大或小',`小 A、2～6 · 大 8～K · 已過 ${state.doubles}/5 關`];
+ if(isStage(state))return [`第 ${state.phase.slice(-1)} 次決策・加注或繼續`,state.credits>=state.bet?`加注 ＋${number(state.bet)} 分，或不加注繼續 · 第 2 張結算翻開`:'餘額不足加注，仍可按「不加注」繼續'];
+ if(state.win>0)return [state.doubleOutcome==='win'?'猜中了！得分翻倍':`${state.result.name}！`,state.doubles>=5?'已完成五關，請收分':'按收分入袋，或按比倍挑戰'];
+ if(state.doubleOutcome==='lose')return ['比倍未猜中・獎金歸零','按發牌開始下一局'];
+ if(state.phase==='SHOWDOWN')return [state.result?.multiplier? '本局已收分':'未達兩對・再接再厲','最佳五張已標示，按發牌開始下一局'];
+ return ['金撲克 7PK・請按發牌','3 → 5 → 6 → 7 張・三次加注決策'];
+}
+function renderMeters(){$('credits').textContent=number(collection?.credits??state.credits);$('win').textContent=number(collection?.win??state.win);$('bet').textContent=number(state.totalBet);$('doubleStake').textContent=number(state.win);}
+function render(){
+ const live=!!service&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null;
+ renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
+ // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
+ let currentResult=state.result;
+ if(stage){const open=state.hand.filter(c=>c!==null);if(open.length===5)currentResult=evaluateFive(open);}
+ for(const [id,rows] of [['payoutLeft',PAYTABLE.slice(0,5)],['payoutRight',PAYTABLE.slice(5)]])$(id).innerHTML=rows.map(p=>`<div class="payout-row ${!busy&&currentResult?.id===p.id?'active':''}"><span>${p.name}</span><strong>${p.multiplier}<small>×</small></strong></div>`).join('');
+ const best=new Set(state.result?.indices||[]);
+ $('cards').innerHTML=Array.from({length:7},(_,i)=>{const card=state.hand[i],back=card==null||masked.has(i),settled=!!state.result&&!busy;return `<div class="card-slot ${settled?(best.has(i)?'best-card':'unused-card'):''}"><span class="position-number">${i+1}${i===1&&stage?' · 暗牌':''}</span>${cardMarkup(card??0,{back})}<div class="hold-indicator">${settled?(best.has(i)?'最佳':'未採用'):i<state.hand.length?(i===1&&stage?'結算翻開':'已發'):'待發'}</div></div>`;}).join('');
+ $('cards').hidden=showDouble;$('doublePanel').hidden=!showDouble;$('doubleCard').innerHTML=cardMarkup(state.doubleCard??0,{back:state.doubleCard===null||masked.has('guess')});
+ const step={BET_INIT:0,STAGE_1:1,STAGE_2:2,STAGE_3:3,SHOWDOWN:4,DOUBLE:4}[state.phase];
+ $('stageTrack').innerHTML=['3 張 · 暗 1','5 張 · 暗 1','6 張 · 暗 1','7 張 · 對獎'].map((label,i)=>`<span class="${step===i+1?'current':step>i+1?'done':''}">${label}</span>`).join('');
+ $('raiseButton').disabled=!live||!stage||state.credits<state.bet;$('raiseButton').querySelector('small').textContent='加 '+number(state.bet)+' 分';
+ $('startButton').disabled=!live||(!stage&&!ready())||(!stage&&state.credits<=0);$('startButton').querySelector('strong').textContent=stage?'不加注':'發 牌';
+ $('collectButton').disabled=!live||state.win<=0;$('doubleButton').disabled=!live||state.phase!=='SHOWDOWN'||state.win<=0||state.doubles>=5;
+ $('smallButton').disabled=$('bigButton').disabled=!live||state.phase!=='DOUBLE';
+ $('anteInput').disabled=$('dealMode').disabled=$('betUp').disabled=$('betDown').disabled=!canDeal;
+ $('dailyButton').disabled=!canDeal||state.lastDaily===taiwanDate();$('dailyButton').textContent=state.lastDaily===taiwanDate()?'今日已領':'每日 ＋200';
+ $('resetButton').disabled=busy||serviceConfig.mode!=='local';$('logoutButton').hidden=!user;$('logoutButton').disabled=busy;$('loginButton').hidden=!!user||standalone;
+ $('accountName').textContent=user?user.displayName||'Google 玩家':'訪客・單機試玩';
+ $('formulaInfo').textContent=state.formula?`本局${state.formula===1?'一帶':'二帶'} · 1→5 / 2→6 / 3→7`:'純隨機 · 54 張牌';
+ $('roundInfo').textContent='局數 '+String(state.rounds).padStart(4,'0');$('bottomHint').textContent='Space 發牌／不加注 · Enter 加注';
+ $('saveStatus').textContent=serviceConfig.mode==='cloud'?'雲端驗證模式':service?.persistent?'單機版・此瀏覽器自動存檔':'正在開啟本機存檔';
+ $('screen').classList.toggle('is-collecting',!!collection);
+}
+async function selectSession(nextUser){
+ const token=++session;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;state=freshState();notice=null;busy=true;render();
+ try{
+   const next=serviceConfig.mode==='cloud'?new CloudGameService(nextUser,{endpoint:serviceConfig.endpoint}):new LocalGameService(nextUser?.uid||'guest');
+   const saved=await next.load();if(token!==session){next.dispose();return;}service=next;state=saved;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=state.mode;
+   unsubscribe=service.subscribe(s=>{if(!busy&&s.revision>state.revision){state=s;notice=['另一個分頁已更新進度','已載入最新牌局'];render();}});
+ }catch(e){notice=['無法開啟存檔',e.message];}
+ finally{if(token===session){busy=false;render();}}
+}
+async function execute(action,payload={}){
+ if(busy||!service)return;const token=session,old=state;busy=true;notice=null;void sound.unlock();sound.play('button');
+ if(action==='guess')masked.add('guess');render();
+ try{
+   const confirm=()=>service.execute(action,payload,old.revision);let next;
+   if(action==='collect'){
+     collectionController=new AbortController();collection={win:old.win,credits:old.credits,speed:collectionTiming(old.win).speed};
+     next=await withCollectionFeedback({confirm,controller:collectionController,animate:signal=>{
+       if(document.hidden||reduced()||signal.aborted)return;
+       let last=0;return animateCollection({amount:old.win,credits:old.credits,signal,onStep:v=>{if(token!==session)return;collection={...collection,...v};renderMeters();if(performance.now()-last>60){sound.play('count');last=performance.now();}}});
+     },onWaiting:()=>{}});collection=null;collectionController=null;
+   }else next=await confirm();
+   if(token!==session)return;state=next;
+   if(action==='deal'||action==='advance'){
+     const indices=action==='deal'?[0,1,2]:Array.from({length:state.hand.length-old.hand.length},(_,i)=>i+old.hand.length);
+     if(action==='advance'&&state.phase==='SHOWDOWN')indices.unshift(1);
+     masked=new Set(indices);render();for(const i of indices){await wait(110);if(token!==session)return;masked.delete(i);sound.play('card');render();}
+   }
+   if(action==='guess'){await wait(300);sound.play(state.doubleOutcome==='win'?'win':state.doubleOutcome==='tie'?'button':'lose');}
+   if(action==='advance'&&state.result)sound.play(state.win?(state.result.multiplier>=40?'jackpot':'win'):'lose');
+   if(action==='collect'){sound.play('collect');notice=[`已收分 ＋${number(old.win)}`,'已保存在此瀏覽器，繼續下一局'];}
+   if(action==='daily'){sound.play('coin');notice=['每日獎勵 ＋200 分','台灣時間 00:00 換日'];}
+   if(action==='reset'){$('anteInput').value=10;$('dealMode').value='random';notice=['已重設為 1,000 分','新牌桌準備好了'];}
+   if(ready())$('anteInput').value=Math.min(state.bet,state.credits)||10;
+ }catch(e){notice=['操作未完成',e.message];try{state=await service.load();}catch{}}
+ finally{if(token===session){busy=false;masked.clear();collection=null;collectionController=null;render();}}
+}
+function start(){if($('startButton').disabled)return;if(isStage(state))void execute('advance',{raise:false});else void execute('deal',{bet:Number($('anteInput').value),mode:$('dealMode').value});}
+$('startButton').onclick=start;$('raiseButton').onclick=()=>execute('advance',{raise:true});$('collectButton').onclick=()=>execute('collect');$('doubleButton').onclick=()=>execute('double');$('smallButton').onclick=()=>execute('guess',{choice:'small'});$('bigButton').onclick=()=>execute('guess',{choice:'big'});$('dailyButton').onclick=()=>execute('daily');
+for(const [id,delta] of [['betDown',-10],['betUp',10]])$(id).onclick=()=>{$('anteInput').value=Math.max(1,Math.min(MAX_BET,state.credits,Number($('anteInput').value)+delta));};
+$('resetButton').onclick=()=>{if(confirm('重設這個帳號的本機試玩進度為 1,000 分？目前牌局和得分會清除。'))void execute('reset');};
+$('soundButton').onclick=async()=>{sound.enabled=!sound.enabled;await sound.unlock();savePreferences();renderSound();};$('musicButton').onclick=async()=>{sound.musicEnabled=!sound.musicEnabled;await sound.unlock();savePreferences();renderSound();};
+$('crtButton').onclick=()=>{$('screen').classList.toggle('crt');savePreferences();renderSound();};$('volume').oninput=e=>{sound.volume=Number(e.target.value)/100;savePreferences();renderSound();};$('testSound').onclick=async()=>{await sound.unlock();sound.play('win');};
+$('helpButton').onclick=()=>$('helpDialog').showModal();$('closeHelp').onclick=()=>$('helpDialog').close();
+$('fullscreenButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{notice=['無法切換全螢幕','可繼續遊玩'];render();}};
+$('laterLogin').onclick=()=>$('loginDialog').close();$('loginButton').onclick=()=>$('loginDialog').showModal();
+$('welcomeLogin').onclick=()=>{
+ if(!auth||loginPending)return;if(/Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)){$('loginStatus').textContent='請在 Chrome／Safari 開啟後登入。';return;}
+ const provider=new authAPI.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});loginPending=true;$('welcomeLogin').disabled=true;$('loginStatus').textContent='請在 Google 視窗選擇帳號。';
+ authAPI.signInWithPopup(auth,provider).catch(e=>{$('loginStatus').textContent=e.code==='auth/popup-blocked'?'請允許開啟登入視窗。':e.code==='auth/popup-closed-by-user'?'登入已取消，可再試一次。':e.message;}).finally(()=>{loginPending=false;$('welcomeLogin').disabled=false;});
+};
+$('logoutButton').onclick=async()=>{try{await authAPI.signOut(auth);}catch(e){notice=['登出未完成',e.message];render();}};
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
+ const key=e.key.toLowerCase(),id={enter:'raiseButton',d:'doubleButton',c:'collectButton',arrowleft:'smallButton',arrowright:'bigButton',m:'soundButton'}[key];
+ if(key===' '){e.preventDefault();start();}else if(id){e.preventDefault();$(id).click();}
+});
+document.addEventListener('pointerdown',()=>{void sound.unlock();});document.addEventListener('keydown',()=>{void sound.unlock();},{once:true});
+document.addEventListener('visibilitychange',()=>{sound.syncMusic();if(document.hidden)collectionController?.abort();else render();});window.addEventListener('pagehide',()=>{collectionController?.abort();sound.stopMusic();});
+async function boot(){
+ renderSound();await selectSession(null);if(standalone)return;
+ try{
+   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js')]);
+   authAPI=api;auth=api.getAuth(initializeApp(firebaseConfig));auth.languageCode='zh-TW';$('loginButton').disabled=$('welcomeLogin').disabled=false;
+   api.onAuthStateChanged(auth,async u=>{if(u){$('loginDialog').close();await selectSession(u);}else{if(user)await selectSession(null);$('loginStatus').textContent='Google 帳號分開保存本機進度；也可先單機試玩。';if(!$('loginDialog').open)$('loginDialog').showModal();}});
+ }catch{$('loginButton').disabled=true;$('loginButton').textContent='登入暫不可用';$('loginStatus').textContent='無法連接 Google，仍可直接單機試玩。';}
+}
+void boot();
+
+return {};})();
+
+</script>
+</body></html>

@@ -1,0 +1,77 @@
+# 金撲克 7PK
+
+台灣懷舊街機風格、深綠絨布金框。由 5PK 的牌面、音效與收分動畫延伸，遊戲規則獨立，沒有現金或獎品兌換。
+
+- 遊戲：https://vincenttuan.github.io/golden-poker-7pk/
+- 單檔離線版：[下載 HTML](https://vincenttuan.github.io/golden-poker-7pk/golden-poker-7pk-standalone.html)，儲存後直接用 Chrome／Edge 開啟。
+- GitHub：https://github.com/vincenttuan/golden-poker-7pk
+- 獨立 Firebase：`golden-7pk-vincenttuan`，Web App `1:831862483112:web:0615da69d3da87c7773a9d`。
+
+## 規則
+
+初始 **1,000 分**、底注預設 10 分。54 張含兩鬼百搭；可於開局前選純隨機或本作自訂帶牌公式。
+
+1. 發牌扣底注，發 3 張，第 2 張蓋牌。
+2. 選加一份底注或免費繼續，補第 4、5 張。
+3. 再選一次，補第 6 張。
+4. 最後選一次，翻第 2 張並發第 7 張，七選五結算。
+
+共三次加注決策、四個發牌階段。總押分最多四份底注，餘額不足仍可不加注繼續。每局無換牌。
+
+|牌型|倍率|
+|---|---:|
+|同花大順|500|
+|五梅|250|
+|同花順|100|
+|四條|40|
+|葫蘆|10|
+|同花|7|
+|順子|5|
+|三條|3|
+|賭神三條3|15|
+|兩對|2|
+
+依正式牌型階級和踢腳點數選最大五張，**不是選最高倍率**。只有最佳牌型是三條且三張 3 為自然牌時有彩蛋；葫蘆、四條不套用。總押分乘倍率為獎金，不另外退底注。
+
+贏分可收分，或先按比倍再猜大小：小=A、2～6，大=8～K；7 平手重猜、不扣關數，比倍不含鬼牌。猜對翻倍、猜錯獎金歸零，最多五關。每日可領 200 分，台灣時間 00:00 換日；可重設本機試玩為 1,000 分。
+
+## 帶牌公式
+
+1→5、2→6、3→7，第 4 張隨機。每局隨機一帶／二帶。A=1、K=13，`(點數 * 2) % 13` 的 0 視為 K；二帶連做兩次。黑桃→紅心→方塊→梅花循環。撞牌則按實體編碼往後找下一張未用牌。鬼牌主牌 52、53 分別映射黑桃 A、K。
+
+這是明確定義的模擬公式，不宣稱是任何原廠 ROM 或機台真實公式。因為可推測牌位關聯，未來雲端公平競賽應禁用或分開處理。
+
+## 本機與單檔
+
+```sh
+npm test
+npm run build
+npm run serve
+```
+
+本機網址 `http://localhost:5177`。無 npm 相依套件；使用 Node.js 22 以上。`dist/golden-poker-7pk-standalone.html` 包含完整 HTML、CSS、JS、原創 SVG 牌面及合成音效，直接開檔即可玩；不要求網路、後端或登入，無外部字型。使用現代 Chrome／Edge 以支援 IndexedDB、Web Crypto 及 Web Audio。
+
+線上版維持 5PK 的置中 Google 登入視窗、點擊才開帳號選擇、登入成功自動關閉、登出和內嵌瀏覽器提示；也能直接選單機試玩。Firebase 僅負責登入，進度只存此瀏覽器 IndexedDB，按 Google UID／訪客分開，無跨裝置同步。Google 登入需網路與授權網域；單檔 file:// 版不啟動 Firebase 登入。
+
+快捷鍵：Space 發牌／不加注、Enter 加注、D 比倍、C 收分、←／→ 小／大、M 音效。輸入框、對話框和按鈕有焦點時保留原生鍵盤行為。
+
+## 架構與未來雲端驗證
+
+- `dist/engine.js`：純狀態機及七選五演算法，遍歷 21 組；每組最多 13² 種鬼牌點數，依自然牌檢查同花可能性，支援五梅及 A2345。
+- `dist/game-service.js`：IndexedDB 原子交易、牌局 revision 防重複扣分、分頁更新、顯示狀態去除牌堆及暗牌。
+- `dist/secure-service.js`：預留 HTTPS + Firebase ID token 接頭、動作白名單、requestId、revision、逾時同 ID 重試；不傳餘額／牌堆／中獎結果。
+- `dist/service-config.js`：目前固定 `local`。雲端後端尚未部署；切換前須落實 [安全架構](SECURITY-ARCHITECTURE.md)。
+- `dist/ui.js`：畫面、登入、動畫、快捷鍵。
+- `scripts/build-single.mjs`：由同份模組產出完整單檔，不需手動維護第二套規則。
+
+本機存檔可被使用者修改，**未具伺服器防作弊保證**。未來應新建可信任積分或標記試玩積分，不能直接將本機分數視為驗證分數。這版不建立公開排行榜，不將未驗證積分上傳到其他遊戲。
+
+## 部署
+
+GitHub Actions 在 main 推送後測試、重新產生單檔，僅發布 `dist/`。
+
+```sh
+npx -y firebase-tools@latest deploy --only auth --project golden-7pk-vincenttuan --non-interactive
+```
+
+Firebase Google 登入授權 `vincenttuan.github.io` 與 `localhost`，回呼使用獨立 Firebase 自有網域。未開啟付費方案、Firestore、Realtime Database 或計分後端。

@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {LocalPreviewService} from '../dist/game-service.js';import {makeCommand,CloudGameService} from '../dist/secure-service.js';
+test('local service checks revision and never exposes hidden cards or future deck',async()=>{const s=new LocalPreviewService();let state=await s.load();state=await s.execute('deal',{bet:10},0);assert.equal(state.hand[1],null);assert.ok(!('deck' in state));await assert.rejects(s.execute('advance',{raise:true},0));assert.equal((await s.load()).credits,990);});
+test('cloud commands exclude client score/deck/UID and disallow local reset',()=>{const cmd=makeCommand('deal',{bet:20,mode:'random',credits:999999,win:900,deck:[1],uid:'other'},2,'request-1');assert.deepEqual(cmd.payload,{bet:20,mode:'random'});assert.throws(()=>makeCommand('reset',{},0,'r'));assert.throws(()=>new CloudGameService({uid:'a'},{}));});
+test('cloud timeout retry preserves request ID; never falls back to a local award',async()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};let calls=0,bodies=[];
+ const fetcher=async(url,o)=>{bodies.push(JSON.parse(o.body));assert.equal(o.headers.Authorization,'Bearer test-token');if(++calls===1)throw new Error('network failure');return {ok:true,json:async()=>({requestId:bodies[0].requestId,state:{game:'7pk',revision:2,credits:980,hand:[1,null,2]}})};};
+ const a=new CloudGameService({uid:'test',getIdToken:async()=>'test-token'},{endpoint:'https://example.test/7pk',fetcher,storage});await assert.rejects(a.execute('advance',{raise:true},1));assert.ok(a.pending);
+ const b=new CloudGameService({uid:'test',getIdToken:async()=>'test-token'},{endpoint:'https://example.test/7pk',fetcher,storage});const result=await b.execute('load',{},0);assert.equal(result.credits,980);assert.deepEqual(bodies[0],bodies[1]);assert.equal(map.size,0);
+});
