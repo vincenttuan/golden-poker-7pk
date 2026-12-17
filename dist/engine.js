@@ -80,9 +80,20 @@ export function formulaTarget(card,times){
  return suit*13+(rank===1?12:rank-2);
 }
 export function formulaDeck(deck,times){
- const hand=deck.slice(0,4),used=new Set(hand);
- for(let i=0;i<3;i++){let c=formulaTarget(hand[i],times);while(used.has(c))c=(c+1)%52;hand.push(c);used.add(c);}
- return [...hand,...deck.filter(c=>!used.has(c))];
+ if(![1,2].includes(times)||deck.length!==54||new Set(deck).size!==54||deck.some(c=>!cardOK(c)))throw new Error('Invalid formula deck');
+ // 先依洗牌順序挑三張主牌，同時預留它們精確帶出的牌。
+ // 若主牌或目標與已選牌衝突，跳過這張主牌；不改變口訣目標的點數／花色。
+ const sources=[],targets=[],used=new Set();
+ for(const card of deck){
+   const target=formulaTarget(card,times);
+   if(card===target||used.has(card)||used.has(target))continue;
+   sources.push(card);targets.push(target);used.add(card);used.add(target);
+   if(sources.length===3)break;
+ }
+ if(sources.length!==3)throw new Error('Unable to reserve formula cards');
+ // 第 4 格只從未佔用的隨機牌堆取牌，不能搶走第 5～7 格的預留牌。
+ const electronic=deck.find(card=>!used.has(card));used.add(electronic);
+ return [...sources,electronic,...targets,...deck.filter(card=>!used.has(card))];
 }
 export function freshState(){return {version:1,game:'7pk',revision:0,credits:1000,bet:10,totalBet:0,phase:'BET_INIT',mode:'formula',formula:null,hand:[],deck:[],win:0,result:null,rounds:0,doubles:0,doubleCard:null,doubleOutcome:null,lastDaily:''};}
 export const taiwanDate=(now=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
@@ -116,7 +127,7 @@ export function reduceAction(s,action,payload={},random={}){
    const formula=mode==='formula'?(random.formula??randomInt(2)+1):null;
    if(formula!==null&&![1,2].includes(formula))throw new Error('Invalid formula');
    if(formula)deck=formulaDeck(deck,formula);
-   return {...s,credits:s.credits-bet,bet,totalBet:bet,mode,formula,hand:deck.slice(0,3),deck:deck.slice(3),phase:'STAGE_1',win:0,result:null,doubles:0,doubleCard:null,doubleOutcome:null};
+   return {...s,credits:s.credits-bet,bet,totalBet:bet,mode,formula,formulaRules:formula?2:null,hand:deck.slice(0,3),deck:deck.slice(3),phase:'STAGE_1',win:0,result:null,doubles:0,doubleCard:null,doubleOutcome:null};
  }
  if(action==='advance'){
    if(!isStage(s)||typeof payload.raise!=='boolean')throw new Error('目前不能發下一階段。');

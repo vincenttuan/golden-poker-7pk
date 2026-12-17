@@ -46,8 +46,8 @@ test('short bankroll can finish without a raise; no overdraw, duplicate deal, fr
 test('formula uses documented ranks and suits and avoids collision across full 54-card deck',()=>{
  assert.equal(formulaTarget(c(1),1),c(2,1));assert.equal(formulaTarget(c(1),2),c(4,3));assert.equal(formulaTarget(c(13),1),c(13,1));
  assert.equal(formulaTarget(52,1),c(2,1));assert.equal(formulaTarget(53,1),c(13,1));
- const collision=deck([c(1),c(2,1),c(4,3),c(5,2)]);const related=formulaDeck(collision,1);assert.notEqual(related[4],collision[1]);
- for(let i=0;i<300;i++){const d=shuffledDeck();for(const mode of [1,2]){const f=formulaDeck(d,mode);assert.equal(f.length,54);assert.equal(new Set(f).size,54);assert.deepEqual(f.slice(0,4),d.slice(0,4));}}
+ const collision=deck([c(1),c(2,1),c(4,3),c(5,2)]);const related=formulaDeck(collision,1);assert.equal(related[4],collision[1]);assert.ok(!related.slice(0,4).includes(related[4]));
+ for(let i=0;i<300;i++){const d=shuffledDeck();for(const mode of [1,2]){const f=formulaDeck(d,mode);assert.equal(f.length,54);assert.equal(new Set(f).size,54);assert.equal(f[0],d[0]);for(let j=0;j<3;j++)assert.equal(f[j+4],formulaTarget(f[j],mode));}}
 });
 test('direct guess from winnings; seven ties enter DOUBLE and five wins need no extra action',()=>{
  let s=finish([8,9,10,11,12,20,30]);const win=s.win;

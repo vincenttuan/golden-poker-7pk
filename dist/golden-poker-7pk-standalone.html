@@ -84,9 +84,9 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
               <li><b>開局看 1、3</b><span>先算第 5、7 格會來誰。</span></li>
               <li><b>第 5 格對答案</b><span>先對「一帶（算一次）」；沒對上，再對「二帶（再算一次）」。</span></li>
               <li><b>第 6 格偷看牌</b><span>看第 6 格數字倒推第 2 格暗牌的可能點數。</span></li>
-            </ol><p class="cheat-caution">口訣有例外：K 算一次、兩次都是 K；撞牌會順延，所以沒對中不一定是二帶，逆算也不保證唯一。</p></section>
+            </ol><p class="cheat-caution">新版先預留帶出牌，三組對應精確符合本局帶法。K 算一次、兩次都是 K，需連花色一起判別；鬼牌映射可能讓逆算有多個候選。</p></section>
           </div>
-          <p class="cheat-rules">花色：黑桃 ♠ → 紅心 ♥ → 方塊 ♦ → 梅花 ♣ → 黑桃 ♠；二帶連做兩次。紅鬼按黑桃 A、黑鬼按黑桃 K 推演。目標牌已用過就順延，確保同副牌不重複。</p>
+          <p class="cheat-rules">口訣表列的是一帶：算一次，例如 2→4；二帶連算兩次，例如 2→4→8。每局隨機決定帶法，三組共用，牌桌會標示本局一帶／二帶。<br>花色：黑桃 ♠ → 紅心 ♥ → 方塊 ♦ → 梅花 ♣ → 黑桃 ♠；二帶連做兩次。紅鬼按黑桃 A、黑鬼按黑桃 K 推演。先挑不衝突的主牌並預留第 5～7 格；第 4 格從其餘牌隨機取出，確保口訣吻合且同副牌不重複。</p>
           <section class="cheat-live" aria-labelledby="cheatLiveTitle"><h3 id="cheatLiveTitle">本局即時提示</h3><div id="cheatSheetHints" role="status" aria-live="polite"></div></section>
         </div>
       </aside>
@@ -98,7 +98,7 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
       <div class="screen-bottom"><span id="roundInfo">局數 0000</span><span id="bottomHint">Space 發牌 · Enter 加注</span><span>54 CARDS</span></div>
     </div><span class="screw bl"></span><span class="screw br"></span></div>
     <div class="control-deck"><div class="deck-divider"><span>3 → 5 → 6 → 7 · SEVEN CARD STUD</span><span>金撲克・經典再現</span></div><div class="action-controls"><div class="bet-adjust" role="group" aria-label="調整押分"><label class="ante-label" for="anteInput">底注 <input id="anteInput" aria-label="底注" type="number" min="1" max="1000000" step="1" value="10"></label><div id="betSteps"><button id="betDown" aria-label="押分減少 10">−10</button><button id="betUp" aria-label="押分增加 10">＋10</button></div><button id="raiseButton" hidden>加注 ＋10</button><span id="betHint">下一局沿用底注</span></div><button id="collectButton" class="arcade-button green"><small>TAKE SCORE</small><strong>收 分</strong><kbd>C</kbd></button><div class="size-controls"><button id="smallButton" class="arcade-button white"><small>LOW</small><strong>小</strong></button><button id="bigButton" class="arcade-button red"><small>HIGH</small><strong>大</strong></button></div><button id="startButton" class="arcade-button start"><small>DEAL / CHECK</small><strong>發 牌</strong><kbd>SPACE</kbd></button></div></div>
-    <footer class="cabinet-footer"><span><i></i> 虛擬積分・自由試玩</span><button id="resetButton" class="coin-slot">重設試玩</button><span class="serial">GOLDEN POKER<br><span id="appVersion" class="app-version">v1.2.0</span></span></footer>
+    <footer class="cabinet-footer"><span><i></i> 虛擬積分・自由試玩</span><button id="resetButton" class="coin-slot">重設試玩</button><span class="serial">GOLDEN POKER<br><span id="appVersion" class="app-version">v1.3.0</span></span></footer>
   </section><footer class="page-footer"><span>熟悉的按鍵聲，再玩一局的時光。</span><span id="saveStatus">單機版・本機存檔</span></footer>
 </main>
 <dialog id="loginDialog" class="login-dialog" aria-labelledby="loginTitle"><div class="login-spade" aria-hidden="true">♠</div><h2 id="loginTitle">歡迎來到金撲克 7PK</h2><p>Google 登入後，在這個瀏覽器接續個人牌局。</p><div class="login-benefits">首次 1,000 分 <span>・</span> 每日可領 200 分</div><button id="welcomeLogin" class="google-login" disabled>Google 登入</button><p id="loginStatus" role="status" aria-live="polite">正在確認登入狀態…</p><button id="laterLogin" class="later-login">先玩單機版</button></dialog>
@@ -108,7 +108,7 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
 <li><b>三次決策：</b>每次選「加注」扣一份底注，或「不加注」免費繼續。依序補第 4、5 張 → 第 6 張 → 第 7 張；最後翻開第 2 張。</li>
 <li><b>七選五：</b>54 張牌含 2 張百搭鬼牌，系統選出最大五張。至少兩對才贏，獎金＝總押分 × 倍率，不另退底注。金框標出最佳五張。</li>
 <li><b>收分或比倍：</b>贏分後直接按大（8～K）或小（A、2～6）進行比倍。7 平手重猜，不扣關數；鬼牌不參與。猜對翻倍，猜錯本次獎金歸零，最多 5 關。可隨時收分。</li></ol>
-<h3>帶牌公式</h3><p>每局開始前可切換純隨機／公式。公式模式隨機選一帶或二帶：1 帶 5、2 帶 6、3 帶 7，第 4 張隨機。A=1、K=13；點數乘 2 對 13 取餘數，0 視為 K；二帶做兩次。花色依黑桃→紅心→方塊→梅花轉換，撞牌則順延到可用牌。主牌為鬼牌時，紅／黑鬼分別按黑桃 A／K 推演。這是本作自訂公式，非原廠演算法；公式模式可推測關聯，不適用公平競賽。</p>
+<h3>帶牌公式</h3><p>每局開始前可切換純隨機／公式。公式模式隨機選一帶或二帶：1 帶 5、2 帶 6、3 帶 7，第 4 張隨機。A=1、K=13；點數乘 2 對 13 取餘數，0 視為 K；二帶做兩次。花色依黑桃→紅心→方塊→梅花轉換。先預留三張帶出牌，主牌遇到衝突就跳過重新選牌；第 4 格避開預留牌，確保三組對應精確符合本局帶法。主牌為鬼牌時，紅／黑鬼分別按黑桃 A／K 推演。這是本作自訂公式，非原廠演算法；公式模式可推測關聯，不適用公平競賽。</p>
 <h3>牌型與賭神彩蛋</h3><p>正式牌型大小優先於倍率：同花大順 &gt; 五梅 &gt; 同花順 &gt; 四條 &gt; 葫蘆 &gt; 同花 &gt; 順子 &gt; 三條 &gt; 兩對。只有最佳五張為三條、且三張 3 全為自然牌時，顯示「賭神三條3」並給 15 倍；葫蘆與四條不套用彩蛋。A 可組 A2345 或 10JQKA，不跨接 KA234。</p>
 <h3>單機進度</h3><p>初始 1,000 分；每日可領 200 分，以台灣時間換日。進度只保存在此瀏覽器，Google 登入用來區隔帳號，不會雲端同步或驗證積分；清除網站資料會失去進度。訪客與 Google 帳號獨立存檔。只供虛擬積分娛樂。</p><div class="settings"><label for="volume">遊戲音量</label><input id="volume" type="range" min="0" max="100" value="32"><output id="volumeValue">32%</output><button id="testSound">試聽得分音</button></div><p class="shortcut">鍵盤：Space 發牌／不加注 · Enter 加注 · C 收分 · ← 小 · → 大 · M 音效 · H 帶牌口訣</p></div></dialog>
 <script type="module">
@@ -196,9 +196,20 @@ function formulaTarget(card,times){
  return suit*13+(rank===1?12:rank-2);
 }
 function formulaDeck(deck,times){
- const hand=deck.slice(0,4),used=new Set(hand);
- for(let i=0;i<3;i++){let c=formulaTarget(hand[i],times);while(used.has(c))c=(c+1)%52;hand.push(c);used.add(c);}
- return [...hand,...deck.filter(c=>!used.has(c))];
+ if(![1,2].includes(times)||deck.length!==54||new Set(deck).size!==54||deck.some(c=>!cardOK(c)))throw new Error('Invalid formula deck');
+ // 先依洗牌順序挑三張主牌，同時預留它們精確帶出的牌。
+ // 若主牌或目標與已選牌衝突，跳過這張主牌；不改變口訣目標的點數／花色。
+ const sources=[],targets=[],used=new Set();
+ for(const card of deck){
+   const target=formulaTarget(card,times);
+   if(card===target||used.has(card)||used.has(target))continue;
+   sources.push(card);targets.push(target);used.add(card);used.add(target);
+   if(sources.length===3)break;
+ }
+ if(sources.length!==3)throw new Error('Unable to reserve formula cards');
+ // 第 4 格只從未佔用的隨機牌堆取牌，不能搶走第 5～7 格的預留牌。
+ const electronic=deck.find(card=>!used.has(card));used.add(electronic);
+ return [...sources,electronic,...targets,...deck.filter(card=>!used.has(card))];
 }
 function freshState(){return {version:1,game:'7pk',revision:0,credits:1000,bet:10,totalBet:0,phase:'BET_INIT',mode:'formula',formula:null,hand:[],deck:[],win:0,result:null,rounds:0,doubles:0,doubleCard:null,doubleOutcome:null,lastDaily:''};}
 const taiwanDate=(now=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
@@ -232,7 +243,7 @@ function reduceAction(s,action,payload={},random={}){
    const formula=mode==='formula'?(random.formula??randomInt(2)+1):null;
    if(formula!==null&&![1,2].includes(formula))throw new Error('Invalid formula');
    if(formula)deck=formulaDeck(deck,formula);
-   return {...s,credits:s.credits-bet,bet,totalBet:bet,mode,formula,hand:deck.slice(0,3),deck:deck.slice(3),phase:'STAGE_1',win:0,result:null,doubles:0,doubleCard:null,doubleOutcome:null};
+   return {...s,credits:s.credits-bet,bet,totalBet:bet,mode,formula,formulaRules:formula?2:null,hand:deck.slice(0,3),deck:deck.slice(3),phase:'STAGE_1',win:0,result:null,doubles:0,doubleCard:null,doubleOutcome:null};
  }
  if(action==='advance'){
    if(!isStage(s)||typeof payload.raise!=='boolean')throw new Error('目前不能發下一階段。');
@@ -553,22 +564,23 @@ function cardName(card){
   return ['黑桃♠','紅心♥','梅花♣','方塊♦'][Math.floor(card/13)]+({11:'J',12:'Q',13:'K',14:'A'}[rank]||rank);
 }
 // 僅從公開的第 1、3、5、6 格推算；絕不讀取第 2 格暗牌或剩餘牌堆。
-// 公式目標不是保證發牌結果：撞到已用牌時，原引擎會順延。
-function formulaHints({hand=[],mode='formula',formula=null}={}){
+// 新版會預留公式目標；舊存檔仍可能有順延，不能把舊牌局當作新版保證。
+function formulaHints({hand=[],mode='formula',formula=null,exact=false}={}){
   if(mode!=='formula')return ['目前為純隨機模式，口訣不適用；可在下一局發牌前切換傳統帶牌公式。'];
   const lines=[],steps=[1,2].includes(formula)?[formula]:[1,2];
+  if(hand.length&&!exact)lines.push('這是舊版保留的牌局，可能因撞牌順延而偏離口訣；完成後新開的傳統牌局會精確配牌。');
   for(const [source,target] of [[0,4],[2,6]]){
     const card=hand[source];if(!Number.isInteger(card)||card<0||card>53)continue;
     const predictions=steps.map(n=>`${n===1?'一帶':'二帶'}【${cardName(formulaTarget(card,n))}】`).join('／');
-    lines.push(`第 ${source+1} 格【${cardName(card)}】→ 第 ${target+1} 格公式目標：${predictions}（撞牌會順延）。`);
+    lines.push(`第 ${source+1} 格【${cardName(card)}】→ 第 ${target+1} 格公式目標：${predictions}${exact?'（目標牌已預留）':'（舊版撞牌可能順延）'}。`);
   }
   if(Number.isInteger(hand[4])&&Number.isInteger(hand[0])&&steps.length===1){
     const matches=formulaTarget(hand[0],steps[0])===hand[4];
-    lines.push(`第 5 格已開【${cardName(hand[4])}】：${matches?'符合本局公式目標':'與公式目標不同，可能是防重複順延；不能據此判定另一種帶法'}。`);
+    lines.push(`第 5 格已開【${cardName(hand[4])}】：${matches?'符合本局公式目標':exact?'與本局公式不符，牌局資料異常':'舊版可能因防重複順延；不能據此判定另一種帶法'}。`);
   }
   if(Number.isInteger(hand[5])&&steps.length===1){
     const candidates=Array.from({length:54},(_,i)=>i).filter(c=>formulaTarget(c,steps[0])===hand[5]);
-    lines.push(`第 6 格【${cardName(hand[5])}】逆算第 2 格候選：${candidates.map(cardName).join('、')}。僅為未計撞牌的候選，並非揭露暗牌。`);
+    lines.push(`第 6 格【${cardName(hand[5])}】逆算第 2 格候選：${candidates.map(cardName).join('、')}。${exact?'鬼牌映射可能產生多個候選':'舊版候選未計撞牌順延'}，並非揭露暗牌。`);
   }
   if(!lines.length)lines.push('發牌後，這裡會依已公開的第 1、3 格顯示公式目標；第 6 格翻開後可練習逆算候選。');
   return lines;
@@ -637,7 +649,7 @@ function message(){
 function renderMeters(){$('credits').textContent=number(collection?.credits??state.credits);$('win').textContent=number(collection?.win??state.win);$('bet').textContent=number(state.totalBet);$('doubleStake').textContent=number(state.win);}
 function render(){
  const live=!!service&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
- cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula});
+ cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula,exact:state.formulaRules===2});
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
  let currentResult=state.result;
@@ -725,7 +737,7 @@ document.addEventListener('visibilitychange',()=>{sound.syncMusic();syncRanking(
 async function boot(){
  renderSound();await selectSession(null);if(standalone){$('leaderboardStatus').textContent='離線單檔版不連接排行榜，請在網站以 Google 登入查看。';return;}
  try{
-   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.2.0')]);
+   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.3.0')]);
    authAPI=api;const app=initializeApp(firebaseConfig);auth=api.getAuth(app);auth.languageCode='zh-TW';$('loginButton').disabled=$('welcomeLogin').disabled=false;
    // 排行榜獨立載入，失敗不影響登入或單機遊戲。
    void import('https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js').then(dbAPI=>{rankingSync=new TrialLeaderboardSync(dbAPI,dbAPI.getDatabase(app));rankingSync.session(user);syncRanking();publishRanking();}).catch(()=>leaderboard.update(null,'排行榜連線失敗，單機遊戲仍可繼續。'));

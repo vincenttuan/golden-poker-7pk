@@ -18,8 +18,15 @@ test('hidden card and deck cannot influence predictions; inverse hints include a
 });
 test('collision and random mode never claim certain future cards or infer a different formula',()=>{
   const lines=formulaHints({hand:[37,null,0,11,12],formula:1}).join('\n');
-  assert.match(lines,/不能據此判定另一種帶法/);assert.match(lines,/撞牌會順延/);
+  assert.match(lines,/不能據此判定另一種帶法/);assert.match(lines,/舊版撞牌可能順延/);
   assert.match(formulaHints({mode:'random',hand:[37,null,0],formula:1}).join(''),/口訣不適用/);
   assert.match(formulaHints({hand:[]}).join(''),/發牌後/);
-  assert.equal(formulaHints({hand:[null,null,null],formula:2}).length,1);
+  assert.equal(formulaHints({hand:[null,null,null],formula:2,exact:true}).length,1);
+});
+test('exact decks advertise reservation while legacy mismatches and corrupt exact data are distinguished',()=>{
+  const hand=[37,null,0,44,11];
+  const exact=formulaHints({hand,formula:1,exact:true}).join('\n');
+  assert.match(exact,/目標牌已預留/);assert.match(exact,/符合本局公式目標/);assert.doesNotMatch(exact,/順延/);
+  assert.match(formulaHints({hand,formula:1}).join('\n'),/舊版保留/);
+  assert.match(formulaHints({hand:[37,null,0,11,12],formula:1,exact:true}).join('\n'),/牌局資料異常/);
 });

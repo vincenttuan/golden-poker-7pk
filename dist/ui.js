@@ -1,12 +1,12 @@
-import {setupCheatSheet} from './cheat-sheet.js?v=1.2.0';
-import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=1.2.0';
-import {LocalGameService} from './game-service.js?v=1.2.0';
-import {CloudGameService} from './secure-service.js?v=1.2.0';
-import {serviceConfig} from './service-config.js?v=1.2.0';
-import {ArcadeSound} from './sound.js?v=1.2.0';
-import {cardMarkup} from './cards.js?v=1.2.0';
-import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=1.2.0';
-import {setupLeaderboard,TrialLeaderboardSync} from './leaderboard.js?v=1.2.0';
+import {setupCheatSheet} from './cheat-sheet.js?v=1.3.0';
+import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=1.3.0';
+import {LocalGameService} from './game-service.js?v=1.3.0';
+import {CloudGameService} from './secure-service.js?v=1.3.0';
+import {serviceConfig} from './service-config.js?v=1.3.0';
+import {ArcadeSound} from './sound.js?v=1.3.0';
+import {cardMarkup} from './cards.js?v=1.3.0';
+import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=1.3.0';
+import {setupLeaderboard,TrialLeaderboardSync} from './leaderboard.js?v=1.3.0';
 const $=id=>document.getElementById(id),number=n=>n.toLocaleString('en-US');
 const sound=new ArcadeSound(),standalone=document.documentElement.dataset.standalone==='true';
 let state=freshState(),service=null,user=null,busy=false,session=0,unsubscribe=null,notice=null,masked=new Set(),collection=null,collectionController=null,authAPI=null,auth=null,loginPending=false;
@@ -45,7 +45,7 @@ function message(){
 function renderMeters(){$('credits').textContent=number(collection?.credits??state.credits);$('win').textContent=number(collection?.win??state.win);$('bet').textContent=number(state.totalBet);$('doubleStake').textContent=number(state.win);}
 function render(){
  const live=!!service&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
- cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula});
+ cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula,exact:state.formulaRules===2});
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
  let currentResult=state.result;
@@ -133,7 +133,7 @@ document.addEventListener('visibilitychange',()=>{sound.syncMusic();syncRanking(
 async function boot(){
  renderSound();await selectSession(null);if(standalone){$('leaderboardStatus').textContent='離線單檔版不連接排行榜，請在網站以 Google 登入查看。';return;}
  try{
-   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.2.0')]);
+   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.3.0')]);
    authAPI=api;const app=initializeApp(firebaseConfig);auth=api.getAuth(app);auth.languageCode='zh-TW';$('loginButton').disabled=$('welcomeLogin').disabled=false;
    // 排行榜獨立載入，失敗不影響登入或單機遊戲。
    void import('https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js').then(dbAPI=>{rankingSync=new TrialLeaderboardSync(dbAPI,dbAPI.getDatabase(app));rankingSync.session(user);syncRanking();publishRanking();}).catch(()=>leaderboard.update(null,'排行榜連線失敗，單機遊戲仍可繼續。'));
