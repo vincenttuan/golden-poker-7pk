@@ -1,11 +1,11 @@
-import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=1.1.0';
-import {LocalGameService} from './game-service.js?v=1.1.0';
-import {CloudGameService} from './secure-service.js?v=1.1.0';
-import {serviceConfig} from './service-config.js?v=1.1.0';
-import {ArcadeSound} from './sound.js?v=1.1.0';
-import {cardMarkup} from './cards.js?v=1.1.0';
-import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=1.1.0';
-import {setupLeaderboard,TrialLeaderboardSync} from './leaderboard.js?v=1.1.0';
+import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=1.1.1';
+import {LocalGameService} from './game-service.js?v=1.1.1';
+import {CloudGameService} from './secure-service.js?v=1.1.1';
+import {serviceConfig} from './service-config.js?v=1.1.1';
+import {ArcadeSound} from './sound.js?v=1.1.1';
+import {cardMarkup} from './cards.js?v=1.1.1';
+import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=1.1.1';
+import {setupLeaderboard,TrialLeaderboardSync} from './leaderboard.js?v=1.1.1';
 const $=id=>document.getElementById(id),number=n=>n.toLocaleString('en-US');
 const sound=new ArcadeSound(),standalone=document.documentElement.dataset.standalone==='true';
 let state=freshState(),service=null,user=null,busy=false,session=0,unsubscribe=null,notice=null,masked=new Set(),collection=null,collectionController=null,authAPI=null,auth=null,loginPending=false;
@@ -18,7 +18,7 @@ sound.enabled=preferences.sound!==false;sound.musicEnabled=preferences.music!==f
 if(preferences.crt===false)$('screen').classList.remove('crt');
 const account=document.createElement('div');account.className='account-bar';account.innerHTML='<span class="account-name" id="accountName">正在開啟單機牌桌…</span><div class="account-buttons"><button id="dailyButton" disabled>每日 ＋200</button><button id="loginButton" disabled>Google 登入</button><button id="logoutButton" hidden>登出</button></div>';
 document.querySelector('.marquee').after(account);
-const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="random">純隨機</option><option value="formula">傳統帶牌公式</option></select></label><span id="formulaInfo">1,000 起始分・單機版</span>';
+const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">1,000 起始分・單機版</span>';
 document.querySelector('.screen-top').after(setup);
 document.querySelector('.screen-top>span:last-child').innerHTML='兩對起獎 · 雙鬼百搭';
 document.querySelector('.cabinet-footer>span:first-child').innerHTML='<i></i> 單機試玩・虛擬積分';
@@ -61,7 +61,7 @@ function render(){
  $('dailyButton').disabled=!canDeal||state.lastDaily===taiwanDate();$('dailyButton').textContent=state.lastDaily===taiwanDate()?'今日已領':'每日 ＋200';
  $('resetButton').disabled=busy||serviceConfig.mode!=='local';$('logoutButton').hidden=!user;$('logoutButton').disabled=busy;$('loginButton').hidden=!!user||standalone;
  $('accountName').textContent=user?user.displayName||'Google 玩家':'訪客・單機試玩';
- $('formulaInfo').textContent=state.formula?`本局${state.formula===1?'一帶':'二帶'} · 1→5 / 2→6 / 3→7`:'純隨機 · 54 張牌';
+ $('formulaInfo').textContent=ready()?($('dealMode').value==='formula'?'傳統帶牌公式（本作自訂） · 每局隨機一帶／二帶':'純隨機 · 54 張牌'):state.formula?`本局${state.formula===1?'一帶':'二帶'} · 1→5 / 2→6 / 3→7`:'純隨機 · 54 張牌';
  $('roundInfo').textContent='局數 '+String(state.rounds).padStart(4,'0');$('bottomHint').textContent='Space 發牌／不加注 · Enter 加注';
  $('saveStatus').textContent=serviceConfig.mode==='cloud'?'雲端驗證模式':service?.persistent?'單機版・此瀏覽器自動存檔':'正在開啟本機存檔';
  $('screen').classList.toggle('is-collecting',!!collection);
@@ -70,7 +70,7 @@ async function selectSession(nextUser){
  const token=++session;stateLoaded=false;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;rankingSync?.session(user);leaderboard.session(user);syncRanking();state=freshState();notice=null;busy=true;render();
  try{
    const next=serviceConfig.mode==='cloud'?new CloudGameService(nextUser,{endpoint:serviceConfig.endpoint}):new LocalGameService(nextUser?.uid||'guest');
-   service=next;const saved=await next.load();if(token!==session){next.dispose();return;}state=saved;stateLoaded=true;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=state.mode;
+   service=next;const saved=await next.load();if(token!==session){next.dispose();return;}state=saved;stateLoaded=true;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=ready()?freshState().mode:state.mode;
    publishRanking();unsubscribe=service.subscribe(s=>{if(!busy&&s.revision>state.revision){state=s;publishRanking();notice=['另一個分頁已更新進度','已載入最新牌局'];render();}});
  }catch(e){notice=['無法開啟存檔',e.message];}
  finally{if(token===session){busy=false;render();}}
@@ -97,11 +97,12 @@ async function execute(action,payload={}){
    if(action==='advance'&&state.result)sound.play(state.win?(state.result.multiplier>=40?'jackpot':'win'):'lose');
    if(action==='collect'){sound.play('collect');notice=[`已收分 ＋${number(old.win)}`,'已保存在此瀏覽器，繼續下一局'];}
    if(action==='daily'){sound.play('coin');notice=['每日獎勵 ＋200 分','台灣時間 00:00 換日'];}
-   if(action==='reset'){$('anteInput').value=10;$('dealMode').value='random';notice=['已重設為 1,000 分','新牌桌準備好了'];}
+   if(action==='reset'){$('anteInput').value=10;$('dealMode').value=state.mode;notice=['已重設為 1,000 分','新牌桌準備好了'];}
    if(ready())$('anteInput').value=Math.min(state.bet,state.credits)||10;
  }catch(e){notice=['操作未完成',e.message];try{state=await service.load();}catch{}}
  finally{if(token===session){busy=false;masked.clear();collection=null;collectionController=null;render();}}
 }
+$('dealMode').onchange=()=>render();
 function start(){if($('startButton').disabled)return;if(isStage(state))void execute('advance',{raise:false});else void execute('deal',{bet:Number($('anteInput').value),mode:$('dealMode').value});}
 $('startButton').onclick=start;$('raiseButton').onclick=()=>execute('advance',{raise:true});$('collectButton').onclick=()=>execute('collect');$('smallButton').onclick=()=>execute('guess',{choice:'small'});$('bigButton').onclick=()=>execute('guess',{choice:'big'});$('dailyButton').onclick=()=>execute('daily');
 for(const [id,delta] of [['betDown',-10],['betUp',10]])$(id).onclick=()=>{$('anteInput').value=Math.max(1,Math.min(MAX_BET,state.credits,Number($('anteInput').value)+delta));};
@@ -127,7 +128,7 @@ document.addEventListener('visibilitychange',()=>{sound.syncMusic();syncRanking(
 async function boot(){
  renderSound();await selectSession(null);if(standalone){$('leaderboardStatus').textContent='離線單檔版不連接排行榜，請在網站以 Google 登入查看。';return;}
  try{
-   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.1.0')]);
+   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.1.1')]);
    authAPI=api;const app=initializeApp(firebaseConfig);auth=api.getAuth(app);auth.languageCode='zh-TW';$('loginButton').disabled=$('welcomeLogin').disabled=false;
    // 排行榜獨立載入，失敗不影響登入或單機遊戲。
    void import('https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js').then(dbAPI=>{rankingSync=new TrialLeaderboardSync(dbAPI,dbAPI.getDatabase(app));rankingSync.session(user);syncRanking();publishRanking();}).catch(()=>leaderboard.update(null,'排行榜連線失敗，單機遊戲仍可繼續。'));

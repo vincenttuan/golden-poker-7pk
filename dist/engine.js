@@ -84,7 +84,7 @@ export function formulaDeck(deck,times){
  for(let i=0;i<3;i++){let c=formulaTarget(hand[i],times);while(used.has(c))c=(c+1)%52;hand.push(c);used.add(c);}
  return [...hand,...deck.filter(c=>!used.has(c))];
 }
-export function freshState(){return {version:1,game:'7pk',revision:0,credits:1000,bet:10,totalBet:0,phase:'BET_INIT',mode:'random',formula:null,hand:[],deck:[],win:0,result:null,rounds:0,doubles:0,doubleCard:null,doubleOutcome:null,lastDaily:''};}
+export function freshState(){return {version:1,game:'7pk',revision:0,credits:1000,bet:10,totalBet:0,phase:'BET_INIT',mode:'formula',formula:null,hand:[],deck:[],win:0,result:null,rounds:0,doubles:0,doubleCard:null,doubleOutcome:null,lastDaily:''};}
 export const taiwanDate=(now=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
 export function validSaved(s){
  if(!s||s.version!==1||s.game!=='7pk'||!['BET_INIT',...STAGES,'SHOWDOWN','DOUBLE'].includes(s.phase)||!['random','formula'].includes(s.mode))return false;
@@ -100,7 +100,7 @@ export function validSaved(s){
 }
 export function reduceAction(s,action,payload={},random={}){
  if(!validSaved(s))throw new Error('存檔格式異常，請使用重設試玩。');
- if(action==='reset')return {...freshState(),mode:s.mode};
+ if(action==='reset')return freshState();
  if(action==='daily'){
    if(!(s.phase==='BET_INIT'||(s.phase==='SHOWDOWN'&&s.win===0)))throw new Error('請先完成本局。');
    const today=taiwanDate(random.now);if(s.lastDaily===today)throw new Error('今天已經領過。');

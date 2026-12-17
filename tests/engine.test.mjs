@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {evaluateFive,evaluate,evaluateVisible,freshState,reduceAction,validSaved,publicState,formulaDeck,formulaTarget,shuffledDeck,MAX_BET} from '../dist/engine.js';
 const c=(rank,suit=0)=>suit*13+(rank===1?12:rank-2);
 const deck=hand=>[...hand,...Array.from({length:54},(_,i)=>i).filter(c=>!hand.includes(c))];
-const finish=(hand,raises=[false,false,false])=>{let s=reduceAction(freshState(),'deal',{bet:10},{deck:deck(hand)});for(const raise of raises)s=reduceAction(s,'advance',{raise});return s;};
+const finish=(hand,raises=[false,false,false])=>{let s=reduceAction(freshState(),'deal',{bet:10,mode:'random'},{deck:deck(hand)});for(const raise of raises)s=reduceAction(s,'advance',{raise});return s;};
 test('live paytable uses only revealed cards, including four-card two pairs',()=>{
  assert.equal(evaluateVisible([c(2),null,c(2,1)]),null);
  assert.equal(evaluateVisible([c(2),null,c(2,1),c(5),c(5,1)]).id,'twoPair');
@@ -32,7 +32,7 @@ test('two jokers are distinct physical cards; invalid and duplicate cards reject
  assert.throws(()=>evaluate([0,1,2,3,4,52,52]));assert.throws(()=>evaluateFive([0,1,2,3,54]));
 });
 test('1000 initial; exactly 3 decisions, 3→5→6→7, total stakes and public hidden card',()=>{
- let s=freshState();assert.equal(s.credits,1000);s=reduceAction(s,'deal',{bet:10},{deck:deck([8,9,10,11,12,20,30])});
+ let s=freshState();assert.equal(s.credits,1000);s=reduceAction(s,'deal',{bet:10,mode:'random'},{deck:deck([8,9,10,11,12,20,30])});
  assert.equal(s.phase,'STAGE_1');assert.equal(s.hand.length,3);assert.equal(s.credits,990);assert.equal(publicState(s).hand[1],null);assert.equal('deck' in publicState(s),false);
  for(const [n,phase] of [[5,'STAGE_2'],[6,'STAGE_3'],[7,'SHOWDOWN']]){s=reduceAction(s,'advance',{raise:true});assert.equal(s.hand.length,n);assert.equal(s.phase,phase);assert.ok(validSaved(s));}
  assert.equal(s.totalBet,40);assert.equal(s.credits,960);assert.equal(s.win,20000);assert.notEqual(publicState(s).hand[1],null);assert.throws(()=>reduceAction(s,'advance',{raise:true}));
