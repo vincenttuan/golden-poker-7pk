@@ -22,9 +22,9 @@ function publishRanking(){if(user&&service&&stateLoaded&&rankingSync)rankingSync
 let preferences={};try{preferences=JSON.parse(localStorage.getItem('7pk-preferences')||'{}');}catch{}
 sound.enabled=preferences.sound!==false;sound.musicEnabled=preferences.music!==false;sound.volume=Number.isFinite(preferences.volume)?Math.max(0,Math.min(1,preferences.volume)):.32;
 if(preferences.crt===false)$('screen').classList.remove('crt');
-const account=document.createElement('div');account.className='account-bar';account.innerHTML='<span class="account-name" id="accountName">正在開啟單機牌桌…</span><div class="account-buttons"><button id="retryButton" hidden>確認上次操作</button><button id="dailyButton" disabled>每日 ＋150</button><button id="loginButton" disabled>Google 登入</button><button id="logoutButton" hidden>三款一起登出</button></div>';
+const account=document.createElement('div');account.className='account-bar';account.innerHTML='<span class="account-name" id="accountName">正在開啟牌桌…</span><div class="account-buttons"><button id="retryButton" hidden>確認上次操作</button><button id="dailyButton" disabled>每日 ＋150</button><button id="loginButton" disabled>Google 登入</button><button id="logoutButton" hidden>三款一起登出</button></div>';
 document.querySelector('.marquee').after(account);
-const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">500 起始分・單機版</span>';
+const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">正在確認牌局…</span>';
 document.querySelector('.screen-top').after(setup);
 document.querySelector('.screen-rule').innerHTML='兩對起獎 · 雙鬼百搭';
 document.querySelector('.cabinet-footer>span:first-child').innerHTML=cloudMode?'<i></i> 雲端驗證・虛擬積分':'<i></i> 單機試玩・虛擬積分';
@@ -46,7 +46,7 @@ function message(){
  if(state.phase==='SHOWDOWN')return [state.result?.multiplier? '本局已收分':'未達兩對・再接再厲','最佳五張已標示，按發牌開始下一局'];
  return ['金撲克 7PK・請按發牌','3 → 5 → 6 → 7 張・三次加注決策'];
 }
-function renderMeters(){$('credits').textContent=number(collection?.credits??state.credits);$('win').textContent=number(collection?.win??state.win);$('bet').textContent=number(state.totalBet);$('doubleStake').textContent=number(state.win);}
+function renderMeters(){const confirmed=!cloudMode||stateLoaded;$('credits').textContent=confirmed?number(collection?.credits??state.credits):'—';$('win').textContent=confirmed?number(collection?.win??state.win):'—';$('bet').textContent=confirmed?number(state.totalBet):'—';$('doubleStake').textContent=confirmed?number(state.win):'—';}
 function render(){
  const live=!!service&&stateLoaded&&service.enabled&&service.connected!==false&&!service.pending&&!loginPending&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
  cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula,exact:state.formulaRules===2});
@@ -70,7 +70,7 @@ function render(){
  $('logoutButton').hidden=!user;$('logoutButton').disabled=busy||loginPending;$('loginButton').hidden=!!user||standalone;
  $('accountName').textContent=user?user.displayName||'Google 玩家':cloudMode?'尚未登入':'離線練習';
  $('formulaInfo').textContent=ready()?($('dealMode').value==='formula'?'傳統帶牌公式（本作自訂） · 每局隨機一帶／二帶':'純隨機 · 54 張牌'):state.formula?`本局${state.formula===1?'一帶':'二帶'} · 1→5 / 2→6 / 3→7`:'純隨機 · 54 張牌';
- $('roundInfo').textContent='局數 '+String(state.rounds).padStart(4,'0');$('bottomHint').textContent='Space 發牌／不加注 · Enter 加注';
+ $('roundInfo').textContent='局數 '+(cloudMode&&!stateLoaded?'—':String(state.rounds).padStart(4,'0'));$('bottomHint').textContent='Space 發牌／不加注 · Enter 加注';
  $('retryButton').hidden=!bootFailed&&!(cloudMode&&user&&(!stateLoaded||service?.pending||service?.connected===false));$('retryButton').disabled=busy;
  $('retryButton').textContent=bootFailed?'重新載入':service?.pending?'確認上次操作':'重新連線';
  $('saveStatus').textContent=cloudMode?(user&&service?.connected===false?'雲端重新連線中':'雲端驗證模式'):service?.persistent?'單機版・此瀏覽器自動存檔':'正在開啟本機存檔';
