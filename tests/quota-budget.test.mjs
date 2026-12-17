@@ -44,6 +44,10 @@ function fixture({cacheEnabled=true}={}){
  h.account=()=>h.records.get('/accounts/alice').value;
  return h;
 }
+test('health identifies quota backend without external or property calls',()=>{
+ const h=fixture();assert.equal(h.c.doGet().quotaVersion,1);assert.equal(h.calls.length,0);assert.equal(h.propertyReads,0);
+});
+
 test('exact URLFetch budget: cold create 9, warm action 6, replay/load 2, expired load 5',()=>{
  const h=fixture();assert.equal(h.measure(h.command()).count,9);
  const deal=h.command('deal');let m=h.measure(deal);assert.equal(m.count,6);assert.equal(m.result.ok,true);
