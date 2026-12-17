@@ -8,6 +8,7 @@
     "serve": "node scripts/serve.mjs",
     "build": "node scripts/build-single.mjs",
     "build:backend": "node scripts/build-apps-script.mjs",
+    "build:wallet": "node scripts/build-wallet.mjs",
     "test:rules": "node tests/security-rules.mjs"
   }
 }

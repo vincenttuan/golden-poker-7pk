@@ -37,8 +37,9 @@ function highScorePolicy(){
   const p=PropertiesService.getScriptProperties();
   if(p.getProperty('HIGH_SCORE_CONTROL_ENABLED')!=='true')return null;
   const threshold=Number(p.getProperty('HIGH_SCORE_THRESHOLD')),lossPercent=Number(p.getProperty('HIGH_SCORE_LOSS_PERCENT'));
-  if(!Number.isSafeInteger(threshold)||threshold<1||!Number.isInteger(lossPercent)||lossPercent<0||lossPercent>100)throw new GameError('unavailable','後端發牌設定需要檢查。');
-  return {threshold,lossPercent};
+  const configuredEnd=p.getProperty('HIGH_SCORE_RAMP_END'),rampEnd=configuredEnd==null?threshold*2:Number(configuredEnd);
+  if(!Number.isSafeInteger(threshold)||threshold<1||!Number.isSafeInteger(rampEnd)||rampEnd<=threshold||!Number.isInteger(lossPercent)||lossPercent<0||lossPercent>100)throw new GameError('unavailable','後端發牌設定需要檢查。');
+  return {threshold,rampEnd,lossPercent};
 }
 function doPost(event){
   try{
@@ -52,7 +53,7 @@ function doPost(event){
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
     let selectedDeal,card,committedRecord;
-    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=chooseServerDeal({credits:s.credits,mode:p.mode,policy:highScorePolicy(),deck:serverDeck,formula:()=>serverRandom(2)+1,roll:()=>serverRandom(100)})),card:()=>card??(card=serverRandom(52))};
+    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=chooseServerDeal({credits:s.credits,mode:p.mode,policy:highScorePolicy(),deck:serverDeck,formula:()=>serverRandom(2)+1,roll:max=>serverRandom(max)})),card:()=>card??(card=serverRandom(52))};
     const state=applyCommand(store,uid,command,env);
     // The private account commits first, so realtime game acknowledgement does
     // not wait for the ranking projection. A projection failure never rolls back a hand.
@@ -88,7 +89,7 @@ function initializeMonitoring(){
 }
 function verifyMonitoringRuntime(){
   const policy=highScorePolicy();if(!policy)throw new Error('Server controls not configured');
-  let record=initializeRecord(Date.now());record.game.credits=policy.threshold+100;
+  let record=initializeRecord(Date.now());record.game.credits=policy.rampEnd;
   record.monitor=initializeMonitor(record,Date.now(),false);
   const command={game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'formula'},revision:0,requestId:Utilities.getUuid()};
   let now=Date.now();
@@ -98,10 +99,41 @@ function verifyMonitoringRuntime(){
   if(record.game.win!==0||projection.audit.headRevision!==4||projection.summary.sources.unexplained!==0||view.dealControl!==undefined||view.monitor!==undefined)throw new Error('Monitoring runtime check failed');
   console.log(JSON.stringify({verified:true,monitorAudit:true,privateDealControl:true,formulaPreserved:record.game.hand[4]===formulaTarget(record.game.hand[0],2),playerDataModified:false}));
 }
+function verifyGradualDealRuntime(){
+  const policy=highScorePolicy();if(!policy)throw new Error('Server controls not configured');
+  const middle=policy.threshold+Math.floor((policy.rampEnd-policy.threshold)/2);
+  const start=dealControlRate(policy.threshold,policy),mid=dealControlRate(middle,policy),end=dealControlRate(policy.rampEnd,policy);
+  if(start!==0||mid<=0||mid>=end||end!==policy.lossPercent*100)throw new Error('Gradual rate check failed');
+  verifyMonitoringRuntime();
+  console.log(JSON.stringify({verified:true,gradualCurve:true,thresholdUnchanged:true,capped:true,playerDataModified:false}));
+}
 function setupBackend(){
   const p=PropertiesService.getScriptProperties();
   if(!p.getProperty('DRAW_SECRET'))p.setProperty('DRAW_SECRET',Utilities.getUuid()+Utilities.getUuid());
   databaseRequest('/serviceStatus');console.log('後端初始化完成。');
+}
+function verifyTransferAccountingRuntime(){
+  // 純合成帳戶驗證；不讀寫任何玩家帳戶，也不建立獎勵或轉帳請求。
+  const now=Date.now(),base=initializeRecord(now);
+  base.monitor=initializeMonitor(base,now,false);
+  const credited={...base,game:{...base.game,credits:600,revision:1},revision:1,updatedAt:now,
+    arcadeTransfers:{incoming:{'synthetic-receipt':{amount:100}}}};
+  credited.monitor=recordMonitorTransition(base,credited,{action:'transfer-in',requestId:'synthetic-in'},now);
+  const debited={...credited,game:{...credited.game,credits:550,revision:2},revision:2};
+  debited.monitor=recordMonitorTransition(credited,debited,{action:'transfer-out',requestId:'synthetic-out'},now);
+  const next=planAction(debited,{game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'random'},revision:2,requestId:Utilities.getUuid()},
+    {now:now+1000,deck:()=>Array.from({length:54},(_,i)=>i),formula:()=>1}).record;
+  const summary=monitorProjection(next,{uid:'runtime-only',displayName:'Runtime'}).summary;
+  if(next.game.credits!==540||summary.sources.transferIn!==100||summary.sources.transferOut!==50||summary.sources.unexplained!==0||
+    next.arcadeTransfers.incoming['synthetic-receipt'].amount!==100||safeView(next).arcadeTransfers!==undefined)
+    throw new Error('Transfer accounting runtime failed');
+  console.log(JSON.stringify({verified:true,arcadeWalletVersion:1,transferAccounting:true,permanentReceiptPreserved:true,playerDataModified:false}));
+}
+function enableArcadeWalletCompatibility(){
+  verifyTransferAccountingRuntime();
+  // 僅擁有者於新部署完成後執行：標記相容性，不開啟前端轉帳入口。
+  databaseRequest('/serviceStatus','patch',{arcadeWalletVersion:1});
+  console.log('Arcade wallet compatibility ready');
 }
 function enableBackend(){
   // Editor execution returns a /dev URL from getService().getUrl(). Only use

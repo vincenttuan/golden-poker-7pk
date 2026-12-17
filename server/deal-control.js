@@ -1,11 +1,19 @@
 import {evaluate,formulaDeck} from '../dist/engine.js';
 
 // 數值由 Apps Script 私有屬性注入，不接受玩家提交的設定。
+export function dealControlRate(credits,policy){
+  if(!policy||credits<=policy.threshold)return 0;
+  // 門檻到上限之間線性增加；以萬分比計算，避免整數百分比造成明顯跳級。
+  const span=policy.rampEnd-policy.threshold,progress=Math.min(span,credits-policy.threshold);
+  // 先用整數比例運算，避免浮點誤差在級距邊界多跳或少跳一個萬分點。
+  return Number(BigInt(progress)*BigInt(policy.lossPercent*100)/BigInt(span));
+}
 export function chooseServerDeal({credits,mode,policy,deck,formula,roll}){
   const times=formula();
   const active=!!policy&&credits>policy.threshold;
-  const controlledLoss=active&&roll()<policy.lossPercent;
-  const control={id:active?'high-score':'standard',active,...(policy?{threshold:policy.threshold,lossPercent:policy.lossPercent}:{}),controlledLoss};
+  const basisPoints=dealControlRate(credits,policy);
+  const controlledLoss=basisPoints>0&&roll(10000)<basisPoints;
+  const control={id:active?'high-score':'standard',active,...(policy?{threshold:policy.threshold,rampEnd:policy.rampEnd,lossPercent:policy.lossPercent,effectiveLossPercent:basisPoints/100}:{}),controlledLoss};
   for(let attempt=0;attempt<128;attempt++){
     const candidate=deck();
     // 檢查實際採用的帶牌結果，再將原洗牌交給引擎；不可重複套用口訣。

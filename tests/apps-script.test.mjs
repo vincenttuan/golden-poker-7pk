@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import {createHmac,randomUUID} from 'node:crypto';
+import {plan as planWallet} from '../server/arcade-wallet.js';
 const source=readFileSync(new URL('../apps-script/Code.gs',import.meta.url),'utf8');
 function runtime({failMonitor=false}={}){
  const records=new Map(),calls=[],properties=new Map([['DRAW_SECRET','test-secret'],['GAME_ENABLED','true']]);
@@ -21,6 +22,38 @@ function runtime({failMonitor=false}={}){
 const token=(extra={})=>'e30.'+Buffer.from(JSON.stringify({aud:'golden-7pk-vincenttuan',iss:'https://securetoken.google.com/golden-7pk-vincenttuan',sub:'alice',exp:Date.now()/1000+3600,auth_time:Date.now()/1000-60,iat:Date.now()/1000,firebase:{sign_in_provider:'google.com'},...extra})).toString('base64url')+'.test';
 const command=action=>({game:'7pk',rulesVersion:1,action,revision:0,payload:action==='deal'?{bet:10,mode:'formula'}:{},requestId:randomUUID()});
 function post(r,c,idToken=token()){r.c.event={postData:{contents:JSON.stringify({idToken,command:c})}};return vm.runInContext('doPost(event)',r.c);}
+
+test('server policy defaults to a gradual ramp, validates private settings, and excludes them from player output',()=>{
+ const r=runtime();
+ r.properties.set('HIGH_SCORE_CONTROL_ENABLED','true');r.properties.set('HIGH_SCORE_THRESHOLD','1000');r.properties.set('HIGH_SCORE_LOSS_PERCENT','80');
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(highScorePolicy())',r.c)),{threshold:1000,rampEnd:2000,lossPercent:80});
+ vm.runInContext('verifyGradualDealRuntime()',r.c);assert.equal(r.records.size,0);
+ for(const invalid of ['1000','999','0','NaN','2000.5']){r.properties.set('HIGH_SCORE_RAMP_END',invalid);assert.throws(()=>vm.runInContext('highScorePolicy()',r.c),e=>e.code==='unavailable');}
+ r.properties.set('HIGH_SCORE_RAMP_END','3000');assert.equal(vm.runInContext('dealControlRate(2000,highScorePolicy())',r.c),4000);
+ const result=post(r,command('load'));assert.equal(result.ok,true);
+ for(const key of ['rampEnd','effectiveLossPercent','lossPercent','threshold'])assert.ok(!JSON.stringify(result).includes(key));
+});
+
+test('ordinary Apps Script gameplay retains central transfer receipt and balanced transfer sources',()=>{
+ const r=runtime();post(r,command('load'));
+ const path='/accounts/alice.json',snapshot=r.records.get(path),requestId=randomUUID(),now=Date.now();
+ const transfer={id:`small-mary:bob:${requestId}`,requestId,sourceGame:'small-mary',sourceUid:'bob',sourceName:'Bob',targetGame:'golden-poker-7pk',targetUid:'alice',targetName:'Alice',recipientMode:'other',amount:100,sourceRevision:0,at:now};
+ const received=planWallet(snapshot.value,transfer,'incoming',now);
+ r.records.set(path,{value:received.record,revision:snapshot.revision+1});
+ const c=command('deal');c.revision=1;const response=post(r,c);
+ assert.equal(response.ok,true);assert.equal(response.state.credits,590);
+ const record=r.records.get(path).value;
+ assert.equal(record.monitor.sources.transferIn,100);assert.equal(record.monitor.sources.unexplained,0);
+ assert.equal(record.arcadeTransfers.incoming[transfer.id].afterCredits,600);
+ assert.equal(r.records.get('/monitorPlayers/alice.json').value.sources.transferIn,100);
+ assert.ok(!JSON.stringify(response).includes('arcadeTransfers'));
+});
+test('owner compatibility runtime checks synthetic balances before writing only the version marker',()=>{
+ const r=runtime();r.records.set('/serviceStatus.json',{value:{gameEnabled:true,monitorEnabled:true},revision:1});
+ vm.runInContext('enableArcadeWalletCompatibility()',r.c);
+ assert.equal(r.records.size,1);
+ assert.deepEqual(r.records.get('/serviceStatus.json').value,{gameEnabled:true,monitorEnabled:true,arcadeWalletVersion:1});
+});
 test('Apps Script authenticates, stores private deck and exposes safe projection',()=>{
  const r=runtime();assert.equal(post(r,command('load')).state.credits,500);
  const c=command('deal'),a=post(r,c),b=post(r,c);assert.equal(a.ok,true);assert.equal(a.state.credits,490);assert.equal(b.state.credits,490);assert.equal(a.state.deck,undefined);

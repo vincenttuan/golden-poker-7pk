@@ -4,18 +4,20 @@ export const MONITOR_HISTORY_LIMIT=32;
 export function initializeMonitor(record,now,legacy=true){
   // 只建立現有餘額基準，絕不補造開始監控以前的交易。
   return {schemaVersion:1,auditSince:now,lastAction:'baseline',
-    sources:{baseline:record.game.credits,spent:0,collected:0,daily:0,gameNet:0,unexplained:0,legacy},
+    sources:{baseline:record.game.credits,spent:0,collected:0,daily:0,transferIn:0,transferOut:0,gameNet:0,unexplained:0,legacy},
     audit:{schemaVersion:1,headRevision:record.revision,oldestRevision:record.revision,events:{}}};
 }
 export function recordMonitorTransition(before,after,command,now){
   const previous=before.monitor||initializeMonitor(before,now,true);
   const a=before.game,b=after.game,delta=b.credits-a.credits;
-  const sources={...previous.sources};
+  const sources={transferIn:0,transferOut:0,...previous.sources};
   if(command.action==='deal'||command.action==='advance')sources.spent-=delta;
   if(command.action==='collect')sources.collected+=delta;
   if(command.action==='daily')sources.daily+=delta;
+  if(command.action==='transfer-in')sources.transferIn+=delta;
+  if(command.action==='transfer-out')sources.transferOut-=delta;
   sources.gameNet=sources.collected-sources.spent;
-  sources.unexplained=b.credits-(sources.baseline+sources.gameNet+sources.daily);
+  sources.unexplained=b.credits-(sources.baseline+sources.gameNet+sources.daily+sources.transferIn-sources.transferOut);
   const settled=command.action==='advance'&&b.phase==='SHOWDOWN';
   const latestResult=settled?{id:b.result.id,name:b.result.name,multiplier:b.result.multiplier,at:now,round:b.rounds}:previous.latestResult;
   const event={revision:after.revision,requestId:command.requestId,at:now,action:command.action,round:b.rounds,
