@@ -161,3 +161,12 @@ test('editor quota smoke is entirely synthetic: no fetch, properties, cache or p
  const h=fixture();h.before=()=>assert.fail('runtime smoke must not call UrlFetch');
  const result=h.c.verifyQuotaRuntime();assert.equal(result.verified,true);assert.equal(h.calls.length,0);assert.equal(h.propertyReads,0);assert.equal(h.propertyWrites,0);assert.equal(h.records.size,0);assert.equal(h.cache.size,0);
 });
+test('isolated editor CAS check uses exactly four calls and only its unique backendChecks path',()=>{
+ const h=fixture(),result=h.c.verifyQuotaCASRuntime();assert.equal(result.verified,true);assert.equal(result.urlFetchAttempts,4);assert.equal(h.calls.length,4);assert.equal(h.records.size,1);
+ assert.ok(h.calls.every(c=>/^\/backendChecks\/quota-/.test(c.path)));assert.deepEqual(h.calls.map(c=>c.method),['get','put','put','get']);assert.equal(h.records.values().next().value.value.state,'committed');
+});
+test('isolated check stops at first quota or missing-ETag error without retry or player mutation',()=>{
+ for(const quota of [true,false]){const h=fixture();if(quota)h.before=()=>{throw new Error(DAILY);};else h.noEtag=true;
+   assert.throws(()=>h.c.verifyQuotaCASRuntime());assert.equal(h.calls.length,1);assert.equal(h.records.size,0);
+ }
+});

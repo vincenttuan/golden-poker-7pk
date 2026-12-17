@@ -426,6 +426,7 @@ function publishLeaderboard(store,user,state){
 const FETCH_QUOTA_KEY='URLFETCH_DAILY_BLOCK_UNTIL_V1';
 const FETCH_QUOTA_PAUSE_MS=300000;
 let fetchQuotaUntil=null;
+let quotaFetchAttempts=0;
 function quotaSignal(remainingMs){return {code:'resource-exhausted',reason:'google-urlfetch-daily',scope:'owner',retryAfterMs:Math.max(1,Math.min(FETCH_QUOTA_PAUSE_MS,remainingMs)),message:'Google 服務每日呼叫額度已用盡，請暫緩操作後再試；積分與待確認操作已保留。'};}
 function quotaDetails(){return quotaSignal(fetchQuotaUntil-Date.now());}
 function isDailyUrlFetchError(error){
@@ -444,7 +445,7 @@ function beginFetchRequest(){
 }
 function quotaAwareFetch(url,options){
   assertFetchQuota();
-  try{return UrlFetchApp.fetch(url,options);}catch(error){
+  try{quotaFetchAttempts++;return UrlFetchApp.fetch(url,options);}catch(error){
     // Google 的短時間節流、HTTP 429 與一般網路例外均不冒充每日額度耗盡。
     if(!isDailyUrlFetchError(error))throw error;
     fetchQuotaUntil=Date.now()+FETCH_QUOTA_PAUSE_MS;
@@ -501,6 +502,26 @@ function verifyQuotaRuntime(){
   if(!planAction(next,command,{now}).duplicate||next.game.credits!==490)throw new Error('Replay safety mismatch');
   const result={verified:true,externalCalls:0,propertiesCalls:0,playerDataModified:false,hmac:true,projectionEquality:true,typedQuota:true,replay:true};
   console.log(JSON.stringify(result));return result;
+}
+
+// 僅在協調的部署窗口由擁有者執行一次；最多 4 次外連，不碰任何玩家路徑。
+function verifyQuotaCASRuntime(){
+  const started=quotaFetchAttempts,path='/backendChecks/quota-'+Utilities.getUuid();
+  try{
+    beginFetchRequest();
+    const before=databaseRequest(path);
+    if(!before.etag||before.value!==null)throw new Error('Isolated check path unavailable');
+    const marker={kind:'quota-cas-check',state:'committed',createdAt:Date.now()};
+    const written=databaseRequest(path,'put',marker,before.etag);
+    if(written.conflict||!written.etag)throw new Error('Conditional PUT failed');
+    const stale=databaseRequest(path,'put',{kind:'quota-cas-check',state:'stale'},before.etag);
+    if(!stale.conflict)throw new Error('Stale ETag was not rejected');
+    const after=databaseRequest(path);
+    if(after.etag!==written.etag||!sameProjection(after.value,marker))throw new Error('Stored marker changed');
+    const result={verified:true,urlFetchAttempts:quotaFetchAttempts-started,isolated:true,playerDataModified:false};
+    if(result.urlFetchAttempts!==4)throw new Error('Unexpected fetch budget');
+    console.log(JSON.stringify(result));return result;
+  }catch(error){console.log(JSON.stringify({verified:false,urlFetchAttempts:quotaFetchAttempts-started,code:error.code||'runtime-check-failed',reason:error.reason||null}));throw error;}
 }
 
 const DATABASE_URL='https://golden-7pk-vincenttuan-default-rtdb.asia-southeast1.firebasedatabase.app';

@@ -2,6 +2,7 @@
 const FETCH_QUOTA_KEY='URLFETCH_DAILY_BLOCK_UNTIL_V1';
 const FETCH_QUOTA_PAUSE_MS=300000;
 let fetchQuotaUntil=null;
+let quotaFetchAttempts=0;
 function quotaSignal(remainingMs){return {code:'resource-exhausted',reason:'google-urlfetch-daily',scope:'owner',retryAfterMs:Math.max(1,Math.min(FETCH_QUOTA_PAUSE_MS,remainingMs)),message:'Google 服務每日呼叫額度已用盡，請暫緩操作後再試；積分與待確認操作已保留。'};}
 function quotaDetails(){return quotaSignal(fetchQuotaUntil-Date.now());}
 function isDailyUrlFetchError(error){
@@ -20,7 +21,7 @@ function beginFetchRequest(){
 }
 function quotaAwareFetch(url,options){
   assertFetchQuota();
-  try{return UrlFetchApp.fetch(url,options);}catch(error){
+  try{quotaFetchAttempts++;return UrlFetchApp.fetch(url,options);}catch(error){
     // Google 的短時間節流、HTTP 429 與一般網路例外均不冒充每日額度耗盡。
     if(!isDailyUrlFetchError(error))throw error;
     fetchQuotaUntil=Date.now()+FETCH_QUOTA_PAUSE_MS;
