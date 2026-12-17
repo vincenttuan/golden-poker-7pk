@@ -1,6 +1,6 @@
 # 7PK 呼叫額度修正（本機完成，尚未部署）
 
-正式網站目前仍是 v2.1.2；這份修改沒有執行正式交易、額度探測、設定更新或部署。
+正式前端 v2.1.3 已獨立發布配額暫緩保護；本文件所述後端候選仍未部署，沒有執行正式交易、額度探測或設定更新。
 
 ## 呼叫預算
 
@@ -40,7 +40,7 @@ Properties 每個正常 POST 只額外讀一次熔斷欄位，不在每個 fetch
 
 ## 後續部署條件
 
-由整合聊天安排最少量隔離驗收；正式額度可用與部署窗口尚待協調，不重複打正式端點。發布時須更新前端版本與 module cache key，再部署前後端；目前保留版本號以免誤稱已上線。原 repo 的轉帳草稿完整保留，這份隔離分支不啟用它。
+由整合聊天安排最少量隔離驗收；正式額度可用與後端部署窗口尚待協調，不重複打正式端點。前端與後端已分開提交，主線 v2.1.3 只包含相容舊後端的保護；本候選分支未合入主線。原 repo 的轉帳草稿完整保留，這份隔離分支不啟用它。
 
 新增編輯器入口 `verifyQuotaRuntime()`：固定測試用 HMAC 向量、投影相等判斷、繁簡英配額判別、typed quota、合成發牌與回執重送驗證。**0 UrlFetch、0 Properties、0 Cache、0 玩家資料讀寫**。它不代表正式 DB 權限或額度已恢復。
 
@@ -48,8 +48,9 @@ Properties 每個正常 POST 只額外讀一次熔斷欄位，不在每個 fetch
 
 1. 執行上述純記憶體入口（0 次），確認 Apps Script 實際 runtime 可解析新 bundle。
 2. 在唯一 `/backendChecks/<uuid>` 隔離位置驗證 GET → 帶 ETag 的 PUT → 舊 ETag PUT 必須 412 → GET 確認新值（**4 次**）。第一個 GET 即遇配額則立即停止。不用玩家 UID、排行榜、帳戶或服務設定，保留小型驗收紀錄即可，不額外刪除。
-3. 對明確已存在的驗收帳戶執行一次真實 `load` POST，確認部署網址、Google 驗證、帳戶唯讀與 quota 回覆相容；不下注、領獎、轉點或重建帳戶。冷快取且投影已一致時 **5 次**，投影需補齊時最多 **8 次**，不把 cached 前端 load 或 doGet 當作此項通過。
 
-合計正常最低 **9 次**外部呼叫，上限預留 **12 次**（無並行衝突）；任何配額錯誤即停止，不排程反覆驗收。無法在零呼叫 smoke 中證明真實網路、Google token 查核與 RTDB CAS 權限，因此不以純本機測試宣稱部署已驗證。
+本輪協調最低方案為 **0＋4 次**；不為驗收額外操作真玩家的 load POST，也不從瀏覽器隱藏狀態擷取 token。正式頁只檢查既有登入與牌局恢復，這些 Firebase 讀取不能算成 Apps Script 交易驗收。未來若已有合成專用帳戶與正規驗收流程，另安排 Google lookup 與 HTTP 往返檢查；目前不宣稱這條完整路徑已在新後端驗收。
+
+任何配額錯誤即停止，不排程反覆驗收；Google token 查核的新前置拒絕路徑已通過本機「格式正確偽造仍必須 lookup、Google 拒絕就不能放行」測試，沒有把未驗證 claims 當成授權。
 
 官方依據：[Google Apps Script 配額（繁中）](https://developers.google.com/apps-script/guides/services/quotas?hl=zh-tw)；[Cache 容量及提前失效規則](https://developers.google.com/apps-script/reference/cache/cache)。三款由同一 owner 執行，共用一般帳戶 URL Fetch 20,000/user/day；Properties 50,000/user/day，額度從首次請求後 24 小時重設，並非固定午夜。其他同 owner 的 Apps Script 也會使用同一額度。
