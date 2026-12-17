@@ -21,6 +21,14 @@ try{
  await assertFails(get(query(ref(alice,'leaderboard'),orderByChild('name'),limitToLast(100))));checks++;
  for(const db of clients.slice(1)){await assertFails(get(query(ref(db,'leaderboard'),orderByChild('credits'),limitToLast(100))));checks++;}
  const developer=env.authenticatedContext('dev',{...claims,email:'vincenttuan@gmail.com'}).database();
+ const invalidDevelopers=[env.authenticatedContext('dev',{...claims,email:'vincenttuan@gmail.com',email_verified:false}).database(),env.authenticatedContext('dev',{...claims,email:'vincenttuan@gmail.com',firebase:{sign_in_provider:'password'}}).database()];
+ for(const path of ['monitorPlayers','monitorPlayers/alice','auditEvents/alice','auditEvents/alice/events','monitorAlerts']){
+  await assertSucceeds(get(ref(developer,path)));checks++;
+  for(const db of [...clients,...invalidDevelopers]){await assertFails(get(ref(db,path)));checks++;}
+  for(const db of [developer,...clients])for(const value of [null,{credits:999999}]){await assertFails(set(ref(db,path),value));checks++;}
+ }
+ for(const path of ['auditEvents','accounts','accounts/alice','accounts/alice/game','backendChecks']){await assertFails(get(ref(developer,path)));checks++;}
+ for(const path of ['accounts/alice/public/credits','leaderboard/alice/credits','serviceStatus/monitorEnabled']){await assertFails(set(ref(developer,path),99999));checks++;}
  const presence={session:'synthetic-presence-session',visibility:'visible',at:{'.sv':'timestamp'}};
  await assertSucceeds(set(ref(alice,'presence/alice/0'),presence));checks++;
  await assertSucceeds(get(ref(developer,'presence')));checks++;

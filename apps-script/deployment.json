@@ -5,7 +5,7 @@
   "enabled": true,
   "url": "https://script.google.com/macros/s/AKfycbyhchrDBV_voNHPzo6mpjOOJLI4hOGWZ56m5yRFSi-2IHz9GEMTaxB93zfM-RE9k9FW/exec",
   "deploymentId": "AKfycbyhchrDBV_voNHPzo6mpjOOJLI4hOGWZ56m5yRFSi-2IHz9GEMTaxB93zfM-RE9k9FW",
-  "appsScriptVersion": 1,
+  "appsScriptVersion": 3,
   "runtimeVerified": true,
   "runtimeChecks": [
     "initial 500",
@@ -14,6 +14,11 @@
     "hidden deck",
     "ETag rejects stale writes",
     "duplicate-safe receipts",
-    "exact formula"
-  ]
+    "exact formula",
+    "monitor audit",
+    "private server controls",
+    "no player data modified by runtime checks"
+  ],
+  "monitorSchemaVersion": 1,
+  "monitorHistoryLimit": 32
 }

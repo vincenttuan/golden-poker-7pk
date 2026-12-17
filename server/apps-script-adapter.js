@@ -4,7 +4,9 @@ const PROJECT_ID='golden-7pk-vincenttuan';
 let drawSecret;
 function jsonResponse(value){return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);}
 function databaseRequest(path,method='get',value,etag){
-  const headers={Authorization:'Bearer '+ScriptApp.getOAuthToken(),'X-Firebase-ETag':'true'};
+  const headers={Authorization:'Bearer '+ScriptApp.getOAuthToken()};
+  // RTDB PATCH 不支援要求 ETag；帳戶與投影仍使用 GET/PUT 的 CAS。
+  if(method!=='patch')headers['X-Firebase-ETag']='true';
   if(etag!==undefined)headers['if-match']=etag;
   const response=UrlFetchApp.fetch(DATABASE_URL+path+'.json',{method,headers,contentType:'application/json',muteHttpExceptions:true,...(value===undefined?{}:{payload:JSON.stringify(value)})});
   const code=response.getResponseCode();
@@ -31,6 +33,13 @@ function serverRandom(max){
   return value%max;
 }
 function serverDeck(){const d=Array.from({length:54},(_,i)=>i);for(let i=53;i>0;i--){const j=serverRandom(i+1);[d[i],d[j]]=[d[j],d[i]];}return d;}
+function highScorePolicy(){
+  const p=PropertiesService.getScriptProperties();
+  if(p.getProperty('HIGH_SCORE_CONTROL_ENABLED')!=='true')return null;
+  const threshold=Number(p.getProperty('HIGH_SCORE_THRESHOLD')),lossPercent=Number(p.getProperty('HIGH_SCORE_LOSS_PERCENT'));
+  if(!Number.isSafeInteger(threshold)||threshold<1||!Number.isInteger(lossPercent)||lossPercent<0||lossPercent>100)throw new GameError('unavailable','後端發牌設定需要檢查。');
+  return {threshold,lossPercent};
+}
 function doPost(event){
   try{
     const body=event?.postData?.contents||'';
@@ -42,16 +51,53 @@ function doPost(event){
     const player=verifyPlayer(payload.idToken),uid=player.uid;
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
-    let deck,card,formula;
-    const env={now:Date.now(),deck:()=>deck||(deck=serverDeck()),formula:()=>formula??(formula=serverRandom(2)+1),card:()=>card??(card=serverRandom(52))};
+    let selectedDeal,card,committedRecord;
+    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=chooseServerDeal({credits:s.credits,mode:p.mode,policy:highScorePolicy(),deck:serverDeck,formula:()=>serverRandom(2)+1,roll:()=>serverRandom(100)})),card:()=>card??(card=serverRandom(52))};
     const state=applyCommand(store,uid,command,env);
     // The private account commits first, so realtime game acknowledgement does
     // not wait for the ranking projection. A projection failure never rolls back a hand.
     try{publishLeaderboard({read:id=>databaseRequest('/leaderboard/'+id),compareAndSet:(id,etag,value)=>!databaseRequest('/leaderboard/'+id,'put',value,etag).conflict},player,state);}catch(e){console.warn('Ranking projection deferred; next action or login repairs it.');}
+    try{publishMonitor(monitorStore(),player,committedRecord);}catch(e){console.warn('Monitoring projection deferred; canonical account audit retained.');}
     return jsonResponse({ok:true,requestId:command.requestId,state});
   }catch(error){return jsonResponse({ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。'}});}
 }
-function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:1});}
+function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1});}
+function monitorStore(){return {read:(path,uid)=>databaseRequest('/'+path+'/'+uid),compareAndSet:(path,uid,etag,value)=>!databaseRequest('/'+path+'/'+uid,'put',value,etag).conflict};}
+function initializeMonitoring(){
+  // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。
+  const accounts=databaseRequest('/accounts').value||{},ranking=databaseRequest('/leaderboard').value||{};
+  let initialized=0;
+  for(const uid of Object.keys(accounts)){
+    let record;
+    for(let attempt=0;attempt<3;attempt++){
+      const snapshot=databaseRequest('/accounts/'+uid);record=snapshot.value;
+      if(!record)break;
+      if(record.monitor)break;
+      if(!validSaved(storedGame(record.game)))throw new Error('Invalid account; initialization stopped');
+      const next={...record,monitor:initializeMonitor(record,Date.now(),true)};
+      if(!databaseRequest('/accounts/'+uid,'put',next,snapshot.etag).conflict){record=next;break;}
+      record=null;
+    }
+    if(!record?.monitor)throw new Error('Concurrent account update; retry initialization');
+    const identity=ranking[uid]||{};
+    publishMonitor(monitorStore(),{uid,displayName:identity.name||'玩家',photoURL:identity.photoURL},record);initialized++;
+  }
+  const status=databaseRequest('/serviceStatus').value||{};
+  databaseRequest('/serviceStatus','patch',{monitorEnabled:true,monitorSchemaVersion:1,monitorCapabilities:{grants:false,moderation:false,transfers:false},monitorHistoryLimit:32});
+  console.log(JSON.stringify({monitorEnabled:true,initialized,historyLimit:32,gameEnabled:status.gameEnabled}));
+}
+function verifyMonitoringRuntime(){
+  const policy=highScorePolicy();if(!policy)throw new Error('Server controls not configured');
+  let record=initializeRecord(Date.now());record.game.credits=policy.threshold+100;
+  record.monitor=initializeMonitor(record,Date.now(),false);
+  const command={game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'formula'},revision:0,requestId:Utilities.getUuid()};
+  let now=Date.now();
+  record=planAction(record,command,{now,selectDeal:s=>chooseServerDeal({credits:s.credits,mode:'formula',policy,deck:serverDeck,formula:()=>2,roll:()=>0})}).record;
+  for(let i=0;i<3;i++)record=planAction(record,{...command,action:'advance',payload:{raise:false},revision:record.revision,requestId:Utilities.getUuid()},{now:now+=1000}).record;
+  const projection=monitorProjection(record,{uid:'runtime-only',displayName:'Runtime'}),view=safeView(record);
+  if(record.game.win!==0||projection.audit.headRevision!==4||projection.summary.sources.unexplained!==0||view.dealControl!==undefined||view.monitor!==undefined)throw new Error('Monitoring runtime check failed');
+  console.log(JSON.stringify({verified:true,monitorAudit:true,privateDealControl:true,formulaPreserved:record.game.hand[4]===formulaTarget(record.game.hand[0],2),playerDataModified:false}));
+}
 function setupBackend(){
   const p=PropertiesService.getScriptProperties();
   if(!p.getProperty('DRAW_SECRET'))p.setProperty('DRAW_SECRET',Utilities.getUuid()+Utilities.getUuid());
@@ -63,7 +109,7 @@ function enableBackend(){
   const apiUrl=databaseRequest('/serviceStatus').value?.apiUrl;
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(apiUrl||''))throw new Error('請先設定正式 /exec 後端網址。');
   setupBackend();PropertiesService.getScriptProperties().setProperty('GAME_ENABLED','true');
-  databaseRequest('/serviceStatus','put',{gameEnabled:true,version:1,apiUrl});
+  databaseRequest('/serviceStatus','patch',{gameEnabled:true,version:1,apiUrl});
   console.log('安全遊戲已啟用。');
 }
 function verifyBackendRuntime(){

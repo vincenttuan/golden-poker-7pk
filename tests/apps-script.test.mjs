@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import {createHmac,randomUUID} from 'node:crypto';
 const source=readFileSync(new URL('../apps-script/Code.gs',import.meta.url),'utf8');
-function runtime(){
+function runtime({failMonitor=false}={}){
  const records=new Map(),calls=[],properties=new Map([['DRAW_SECRET','test-secret'],['GAME_ENABLED','true']]);
  const c=vm.createContext({console,Date,Intl,Uint32Array,JSON,Map,Set,ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})},
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>properties.get(k),setProperty:(k,v)=>properties.set(k,v)})},
@@ -8,9 +8,11 @@ function runtime(){
  Utilities:{getUuid:randomUUID,computeHmacSha256Signature:(s,key)=>Array.from(createHmac('sha256',key).update(s).digest()),base64DecodeWebSafe:s=>Buffer.from(s,'base64url'),newBlob:b=>({getDataAsString:()=>b.toString()})},
  UrlFetchApp:{fetch:(url,o)=>{
   calls.push({url,options:o});let code=200,value,etag;
+  if(o.method==='patch')assert.equal(o.headers['X-Firebase-ETag'],undefined,'RTDB rejects ETag headers on PATCH');
   if(url.includes('accounts:lookup')){value={users:[{localId:'alice',displayName:'Alice',photoUrl:'https://lh3.googleusercontent.com/a/test',emailVerified:true,providerUserInfo:[{providerId:'google.com'}]}]};}
   else{const key=new URL(url).pathname,old=records.get(key);etag=String(old?.revision||0);
-   if(o.method==='put'){if(o.headers['if-match']!==etag){code=412;value=old?.value||null;}else{value=JSON.parse(o.payload);records.set(key,{value,revision:Number(etag)+1});etag=String(Number(etag)+1);}}
+   if(failMonitor&&/\/(monitorPlayers|auditEvents)\//.test(key))throw new Error('Simulated projection outage');
+   if(o.method==='put'||o.method==='patch'){if(o.headers['if-match']!==undefined&&o.headers['if-match']!==etag){code=412;value=old?.value||null;}else{value=JSON.parse(o.payload);if(o.method==='patch')value={...old?.value,...value};records.set(key,{value,revision:Number(etag)+1});etag=String(Number(etag)+1);}}
    else value=old?.value||null;
   }
   return {getResponseCode:()=>code,getContentText:()=>JSON.stringify(value),getAllHeaders:()=>({ETag:etag})};
@@ -42,4 +44,30 @@ test('deployed bundle grants 500 once and daily 150 once, including leaderboard'
 test('malformed command rejected before URL fetch; maintenance fails closed',()=>{
  const r=runtime();assert.equal(post(r,{...command('deal'),payload:{credits:99999}}).error.code,'invalid-argument');assert.equal(r.calls.length,0);
  r.properties.set('GAME_ENABLED','false');assert.equal(post(r,command('load')).error.code,'maintenance');assert.equal(r.calls.length,0);
+});
+test('bundle commits audit once, exposes safe developer projections, and never leaks it to players',()=>{
+ const r=runtime();post(r,command('load'));const c=command('daily');const response=post(r,c);post(r,c);
+ const account=r.records.get('/accounts/alice.json').value;
+ const summary=r.records.get('/monitorPlayers/alice.json').value;
+ const audit=r.records.get('/auditEvents/alice.json').value;
+ assert.equal(summary.credits,650);assert.equal(summary.sources.daily,150);assert.equal(summary.sources.legacy,false);
+ assert.equal(audit.headRevision,1);assert.equal(Object.keys(audit.events).length,1);assert.equal(account.monitor.audit.headRevision,1);
+ assert.ok(!JSON.stringify(summary).includes('deck'));assert.equal(response.state.monitor,undefined);
+});
+test('monitor outage preserves canonical audit and does not fail an already committed award',()=>{
+ const r=runtime({failMonitor:true});post(r,command('load'));const c=command('daily');const response=post(r,c);
+ assert.equal(response.ok,true);assert.equal(response.state.credits,650);
+ assert.equal(r.records.get('/accounts/alice.json').value.monitor.audit.headRevision,1);
+ assert.equal(post(r,c).state.credits,650);
+});
+test('owner initialization preserves live game and service flags, with no invented history',()=>{
+ const r=runtime();post(r,command('load'));const account=r.records.get('/accounts/alice.json').value;delete account.monitor;
+ account.game.credits=2407150;const before=JSON.stringify(account.game);
+ r.records.set('/accounts.json',{revision:1,value:{alice:account}});
+ r.records.set('/leaderboard.json',{revision:1,value:{alice:{name:'Alice'}}});
+ r.records.set('/serviceStatus.json',{revision:1,value:{gameEnabled:true,apiUrl:'https://example.test/exec'}});
+ vm.runInContext('initializeMonitoring()',r.c);
+ const after=r.records.get('/accounts/alice.json').value;assert.equal(JSON.stringify(after.game),before);
+ assert.equal(after.monitor.sources.baseline,2407150);assert.deepEqual(after.monitor.audit.events,{});
+ const status=r.records.get('/serviceStatus.json').value;assert.equal(status.gameEnabled,true);assert.equal(status.apiUrl,'https://example.test/exec');assert.equal(status.monitorHistoryLimit,32);assert.equal(status.monitorCapabilities.grants,false);
 });

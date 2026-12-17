@@ -33,3 +33,13 @@ RTDB 不儲存空陣列和 null，讀取會還原必要空欄位；不替缺漏�
 停機時先設 Script Properties GAME_ENABLED=false 與 serviceStatus.gameEnabled=false。不可為恢復遊戲而重開客戶端改分；不要刪除帳號重新補發起始分。
 
 參考：[Firebase REST 條件寫入](https://firebase.google.com/docs/database/rest/save-data#section-conditional-requests)、[Firebase Auth REST](https://firebase.google.com/docs/reference/rest/auth)、[Apps Script 配額](https://developers.google.com/apps-script/guides/services/quotas)。
+# 開發者監控 v1
+
+`accounts/{uid}/monitor` 與帳戶餘額在同一 ETag CAS 中更新，保留最近 32 筆已提交事件及累計來源。既有帳戶以啟用時餘額建立 `sources.baseline`、`sources.legacy=true`；不回填不存在的歷史。未收取 WIN 與 CREDIT 分開記錄。
+
+`monitorPlayers/{uid}` 是不含手牌、牌堆或憑證的摘要；`auditEvents/{uid}` 是固定 32 槽容器。投影先寫 audit 再寫摘要，使用各自 CAS 防止舊請求覆寫。投影失敗不回滾計分，下次動作、載入或擁有者執行 `initializeMonitoring` 可修復；超過保留範圍的事件不保證可追溯。
+
+監控摘要、警示及指定玩家稽核只允許已驗證的開發者 Google 帳號讀取。一般玩家與未登入者拒絕，連開發者瀏覽器也不能寫入上述資料、發分或修改牌局。`presence` 是不可信任的在線訊號，不能據此判定作弊。`legacy_baseline`、`large_credit_change`、`balance_mismatch` 僅供人工查核。
+
+後端發牌控制參數存放於 Apps Script 私有屬性；玩家指令不能指定設定，安全公開投影不回傳控制參數。任何發牌控制只在開局選定，保留帶牌公式與牌張唯一性；中途不換牌。
+

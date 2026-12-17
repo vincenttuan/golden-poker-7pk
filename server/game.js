@@ -1,4 +1,5 @@
 import {MAX_BET,freshState,validSaved,reduceAction,isStage} from '../dist/engine.js';
+import {initializeMonitor,recordMonitorTransition} from './monitor.js';
 
 export class GameError extends Error {constructor(code,message){super(message);this.code=code;}}
 const fail=(code,message)=>{throw new GameError(code,message);};
@@ -38,8 +39,11 @@ export function planAction(record,command,env){
   if(c.revision!==record.revision)fail('conflict','其他分頁已更新進度，請同步後再試。');
   if(record.lastActionAt&&env.now-record.lastActionAt<220)fail('rate-limited','操作太快，請稍候再試。');
   if(record.revision>=Number.MAX_SAFE_INTEGER-1)fail('out-of-range','操作版本已達上限。');
-  const random={now:env.now};
-  if(c.action==='deal'){random.deck=env.deck();random.formula=env.formula();}
+  const random={now:env.now};let selectedDeal;
+  if(c.action==='deal'){
+    selectedDeal=env.selectDeal?env.selectDeal(s,c.payload):{deck:env.deck(),formula:env.formula()};
+    random.deck=selectedDeal.deck;random.formula=selectedDeal.formula;
+  }
   if(c.action==='guess')random.card=env.card();
   let game;try{game={...reduceAction(s,c.action,c.payload,random),revision:record.revision+1};}catch(e){fail('failed-precondition',e.message);}
   if(!validSaved(game))fail('out-of-range','積分或牌局超過可處理範圍。');
@@ -47,7 +51,9 @@ export function planAction(record,command,env){
   receipts[c.requestId]={fingerprint,revision:game.revision};acks[c.requestId]=game.revision;order.push(c.requestId);
   // 回執和牌局一次提交；超過 16 筆的舊請求仍被 revision 阻擋。
   if(order.length>16){const old=order.shift();delete receipts[old];delete acks[old];}
-  const next={...record,game,revision:game.revision,updatedAt:env.now,lastActionAt:env.now,receipts,acks,order};next.public=safeView(next);
+  const next={...record,game,revision:game.revision,updatedAt:env.now,lastActionAt:env.now,receipts,acks,order};
+  if(c.action==='deal'){if(selectedDeal.control)next.dealControl=selectedDeal.control;else delete next.dealControl;}
+  next.monitor=recordMonitorTransition(record,next,c,env.now);next.public=safeView(next);
   return {record:next,duplicate:false};
 }
 export function applyCommand(store,uid,command,env){
@@ -55,10 +61,12 @@ export function applyCommand(store,uid,command,env){
   for(let attempt=0;attempt<3;attempt++){
     const snapshot=store.read(uid);let record=snapshot.value;
     if(!record){if(command.action!=='load')fail('failed-precondition','請先載入帳號。');record=initializeRecord(env.now);}
+    const missingMonitor=!record.monitor;
+    if(missingMonitor)record={...record,monitor:initializeMonitor(record,env.now,!!snapshot.value)};
     const planned=planAction(record,command,env);
-    if(snapshot.value&&planned.duplicate)return safeView(planned.record);
+    if(snapshot.value&&planned.duplicate&&!missingMonitor){env.onRecord?.(planned.record);return safeView(planned.record);}
     if(!snapshot.etag)fail('unavailable','無法確認雲端存檔版本。');
-    if(store.compareAndSet(uid,snapshot.etag,planned.record))return safeView(planned.record);
+    if(store.compareAndSet(uid,snapshot.etag,planned.record)){env.onRecord?.(planned.record);return safeView(planned.record);}
   }
   fail('conflict','同一帳號有其他操作，請同步後再試。');
 }
