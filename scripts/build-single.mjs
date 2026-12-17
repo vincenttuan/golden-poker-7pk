@@ -1,5 +1,5 @@
 import {readFile,writeFile} from 'node:fs/promises';
-const root=new URL('../dist/',import.meta.url),names=['engine','game-service','secure-service','service-config','sound','cards','collection','leaderboard','ui'];
+const root=new URL('../dist/',import.meta.url),names=['engine','game-service','secure-service','service-config','sound','cards','collection','leaderboard','cheat-sheet','ui'];
 let bundle='const modules={};\n';
 for(const name of names){
  let code=await readFile(new URL(name+'.js',root),'utf8');

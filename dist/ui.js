@@ -1,15 +1,18 @@
-import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=1.1.1';
-import {LocalGameService} from './game-service.js?v=1.1.1';
-import {CloudGameService} from './secure-service.js?v=1.1.1';
-import {serviceConfig} from './service-config.js?v=1.1.1';
-import {ArcadeSound} from './sound.js?v=1.1.1';
-import {cardMarkup} from './cards.js?v=1.1.1';
-import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=1.1.1';
-import {setupLeaderboard,TrialLeaderboardSync} from './leaderboard.js?v=1.1.1';
+import {setupCheatSheet} from './cheat-sheet.js?v=1.2.0';
+import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=1.2.0';
+import {LocalGameService} from './game-service.js?v=1.2.0';
+import {CloudGameService} from './secure-service.js?v=1.2.0';
+import {serviceConfig} from './service-config.js?v=1.2.0';
+import {ArcadeSound} from './sound.js?v=1.2.0';
+import {cardMarkup} from './cards.js?v=1.2.0';
+import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=1.2.0';
+import {setupLeaderboard,TrialLeaderboardSync} from './leaderboard.js?v=1.2.0';
 const $=id=>document.getElementById(id),number=n=>n.toLocaleString('en-US');
 const sound=new ArcadeSound(),standalone=document.documentElement.dataset.standalone==='true';
 let state=freshState(),service=null,user=null,busy=false,session=0,unsubscribe=null,notice=null,masked=new Set(),collection=null,collectionController=null,authAPI=null,auth=null,loginPending=false;
 let rankingSync=null,stateLoaded=false;
+const cheatSheet=setupCheatSheet({document});
+$('cheatSheetButton').onclick=()=>cheatSheet.toggle();
 const leaderboard=setupLeaderboard({document,onVisibility:()=>syncRanking()});
 function syncRanking(){rankingSync?.watch(leaderboard.open&&!document.hidden,entries=>leaderboard.update(entries),()=>leaderboard.update(null,'排行榜暫時無法讀取，請稍後重試。'));}
 function publishRanking(){if(user&&service&&stateLoaded&&rankingSync)rankingSync.publish(user,state);}
@@ -20,7 +23,7 @@ const account=document.createElement('div');account.className='account-bar';acco
 document.querySelector('.marquee').after(account);
 const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">1,000 起始分・單機版</span>';
 document.querySelector('.screen-top').after(setup);
-document.querySelector('.screen-top>span:last-child').innerHTML='兩對起獎 · 雙鬼百搭';
+document.querySelector('.screen-rule').innerHTML='兩對起獎 · 雙鬼百搭';
 document.querySelector('.cabinet-footer>span:first-child').innerHTML='<i></i> 單機試玩・虛擬積分';
 const ready=()=>state.phase==='BET_INIT'||(state.phase==='SHOWDOWN'&&state.win===0);
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,6 +45,7 @@ function message(){
 function renderMeters(){$('credits').textContent=number(collection?.credits??state.credits);$('win').textContent=number(collection?.win??state.win);$('bet').textContent=number(state.totalBet);$('doubleStake').textContent=number(state.win);}
 function render(){
  const live=!!service&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
+ cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula});
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
  let currentResult=state.result;
@@ -119,6 +123,7 @@ $('welcomeLogin').onclick=()=>{
 };
 $('logoutButton').onclick=async()=>{try{await authAPI.signOut(auth);}catch(e){notice=['登出未完成',e.message];render();}};
 document.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.isComposing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!document.querySelector('dialog[open]')&&!document.activeElement?.isContentEditable&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();cheatSheet.toggle();return;}
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||$('leaderboardDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
  const key=e.key.toLowerCase(),id={enter:'raiseButton',c:'collectButton',arrowleft:'smallButton',arrowright:'bigButton',m:'soundButton'}[key];
  if(key===' '){e.preventDefault();start();}else if(id){e.preventDefault();$(id).click();}
@@ -128,7 +133,7 @@ document.addEventListener('visibilitychange',()=>{sound.syncMusic();syncRanking(
 async function boot(){
  renderSound();await selectSession(null);if(standalone){$('leaderboardStatus').textContent='離線單檔版不連接排行榜，請在網站以 Google 登入查看。';return;}
  try{
-   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.1.1')]);
+   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.2.0')]);
    authAPI=api;const app=initializeApp(firebaseConfig);auth=api.getAuth(app);auth.languageCode='zh-TW';$('loginButton').disabled=$('welcomeLogin').disabled=false;
    // 排行榜獨立載入，失敗不影響登入或單機遊戲。
    void import('https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js').then(dbAPI=>{rankingSync=new TrialLeaderboardSync(dbAPI,dbAPI.getDatabase(app));rankingSync.session(user);syncRanking();publishRanking();}).catch(()=>leaderboard.update(null,'排行榜連線失敗，單機遊戲仍可繼續。'));

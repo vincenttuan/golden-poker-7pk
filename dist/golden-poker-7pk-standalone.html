@@ -31,6 +31,11 @@
 </style><style>
 /* 7PK 獨立綠金配色；與 5PK 深藍 CRT 明確區分。 */
 :root{--gold:#f5d89b;--cyan:#9de2bd;background:#071811;color:#f4ecd7}
+/* 小抄採正常文件排版；展開只推開內容，不遮擋手牌或加注按鈕。 */
+.screen-top{align-items:center;flex-wrap:wrap;gap:8px}.screen-rule{margin-left:auto}.cheat-toggle{font:700 12px/1.4 'Noto Sans TC',sans-serif;letter-spacing:.4px;color:#25391e;background:linear-gradient(#f7e3a8,#c5a35b);border:1px solid #f4d68b;border-radius:5px;padding:7px 12px;box-shadow:0 0 9px #f5d87944,inset 0 1px #fff7}.cheat-toggle:hover,.cheat-toggle[aria-expanded=true]{background:linear-gradient(#fff0bb,#dbb965);box-shadow:0 0 13px #f5d87977}
+.cheat-sheet{margin:12px 0 15px;background:#092b22ed;border:1px solid #bda66b;border-radius:9px;box-shadow:0 5px 16px #0005,inset 0 0 22px #bfd78908;color:#dfebd7}.cheat-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid #bda66b66}.cheat-heading h2{margin:0;font-size:16px;letter-spacing:2px;color:#ffe3a1}.cheat-heading>span{font-size:11px;color:#c0d4ba}.cheat-content{max-height:350px;overflow:auto;scrollbar-color:#bda66b #102f24;scrollbar-width:thin;padding:12px 14px;line-height:1.65}.cheat-grid{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:16px}.cheat-grid>section{min-width:0}.cheat-sheet h3{font-size:13px;color:#f4d995;margin:0 0 8px}.cheat-sheet h4{font-size:12px;line-height:1.6;color:#f1dbab;margin:0 0 6px}.cheat-sheet h4 span{font:12px var(--mono);color:#bcdac2}.cheat-links>div{display:grid;grid-template-columns:1fr 20px 1fr;align-items:center;gap:2px;margin:0 0 7px;font-size:12px}.cheat-links b{padding:3px;background:#30543b;border:1px solid #acb47a66;border-radius:4px;text-align:center;font-weight:500}.cheat-links>div>span{color:#f6d687;text-align:center}.cheat-links small{grid-column:1/-1;color:#bbcfb9;font-size:10px}.cheat-tables{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cheat-tables>div{background:#ffffff05;border:1px solid #bda66b44;border-radius:5px;padding:8px}.cheat-tables ul{list-style:none;padding:0;margin:0;font-size:12px}.cheat-tables li{padding:2px 0;border-top:1px solid #bda66b22}.cheat-steps{padding-left:20px;margin:0;font-size:12px}.cheat-steps li{margin-bottom:8px}.cheat-steps b,.cheat-steps span{display:block}.cheat-steps b{color:#f5dfa6}.cheat-caution,.cheat-rules{font-size:11px;color:#c5d5bb;margin:8px 0 0}.cheat-rules{padding-top:9px;border-top:1px solid #bda66b55}.cheat-live{margin-top:10px;padding:9px 11px;border-left:3px solid #d7bd78;background:#34634544}.cheat-live h3{margin-bottom:4px}.cheat-live p{font-size:12px;margin:3px 0;overflow-wrap:anywhere}
+@media(max-width:900px){.cheat-grid{grid-template-columns:1fr 1.1fr}.cheat-grid>section:last-child{grid-column:1/-1}.cheat-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.cheat-steps li{margin:0}.cheat-heading{flex-wrap:wrap}.cheat-content{max-height:360px}}
+@media(max-width:520px){.screen-top>.screen-rule{display:none}.cheat-toggle{margin-left:auto;font-size:11px;padding:7px 6px;letter-spacing:0}.cheat-heading{padding:9px 10px}.cheat-heading h2{font-size:14px;letter-spacing:1px}.cheat-content{max-height:42vh;padding:10px}.cheat-grid{grid-template-columns:1fr;gap:12px}.cheat-steps{display:block}.cheat-steps li{margin-bottom:8px}.cheat-links small{font-size:11px}}
 body{background:radial-gradient(ellipse at 50% 5%,#244f3a88,transparent 68%),repeating-linear-gradient(45deg,#ffffff02 0 1px,transparent 1px 4px),#071811}
 .arcade{max-width:1240px}.cabinet{background:#153526;border-color:#a58a4b;box-shadow:0 28px 80px #0009,0 0 0 5px #07130d,0 0 0 7px #3a563c}
 .marquee{background:linear-gradient(180deg,#0b251c,#255039 50%,#0d291e);border-color:#bda56e}.marquee h1 b{color:#a6edc6;text-shadow:2px 3px #24553b,0 0 20px #5bdc8170}.marquee-sub{color:#d1d9b4}.marquee-suit i{color:#dfad76}
@@ -59,7 +64,32 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
   <section class="cabinet" aria-label="金撲克 7PK 遊戲機">
     <div class="marquee"><span class="marquee-suit">♣<i>♦</i></span><div><p>★ ★ ★ <span>SUPER GOLDEN POKER</span> ★ ★ ★</p><h1>金<span>撲</span>克 <b>7<span>PK</span></b></h1><div class="marquee-sub">經 典 七 張 ・ 電 子 撲 克</div></div><span class="marquee-suit"><i>♥</i>♠</span></div>
     <div class="screen-bezel"><span class="screw tl"></span><span class="screw tr"></span><div class="screen crt" id="screen">
-      <div class="screen-top"><span>★ SEVEN CARD STUD ★</span><span>押分 <b>＋10／－10</b></span></div>
+      <div class="screen-top"><span>★ SEVEN CARD STUD ★</span><span class="screen-rule">兩對起獎 · 雙鬼百搭</span><button id="cheatSheetButton" class="cheat-toggle" type="button" aria-controls="cheatSheetPanel" aria-expanded="false" aria-keyshortcuts="H">📖 帶牌口訣 (H)</button></div>
+      <!-- 非模態小抄：置於正常排版，不覆蓋牌面或操作按鈕。 -->
+      <aside id="cheatSheetPanel" class="cheat-sheet" aria-labelledby="cheatSheetTitle" hidden>
+        <header class="cheat-heading"><h2 id="cheatSheetTitle">帶牌口訣與牌位小抄</h2><span>本作自訂公式 · H 隨時收合</span></header>
+        <div class="cheat-content" tabindex="0" role="region" aria-label="帶牌口訣內容，可捲動">
+          <div class="cheat-grid">
+            <section><h3>① 牌位連連看</h3><div class="cheat-links">
+              <div><b>第 1 格</b><span aria-hidden="true">➔</span><b>第 5 格</b><small>開局看第 1 格，算第 5 格</small></div>
+              <div><b>第 2 格（暗牌）</b><span aria-hidden="true">➔</span><b>第 6 格</b><small>開第 6 格時，倒推第 2 格暗牌候選</small></div>
+              <div><b>第 3 格</b><span aria-hidden="true">➔</span><b>第 7 格</b><small>開局看第 3 格，算最後第 7 格</small></div>
+              <div><b>第 4 格</b><span aria-hidden="true">➔</span><b>隨機電子牌</b><small>獨立牌，無帶牌關聯，仍須排除重複</small></div>
+            </div></section>
+            <section><h3>② 專屬帶牌口訣表</h3><div class="cheat-tables">
+              <div><h4>小牌 1～6 帶雙數<br><span>× 2</span></h4><ul><li>1(A) 帶 2</li><li>2 帶 4</li><li>3 帶 6</li><li>4 帶 8</li><li>5 帶 10</li><li>6 帶 皮(Q)</li></ul></div>
+              <div><h4>大牌 7～K 帶單數<br><span>× 2 − 13</span></h4><ul><li>7 帶 1(A)</li><li>8 帶 3</li><li>9 帶 5</li><li>10 帶 7</li><li>勾(J) 帶 9</li><li>皮(Q) 帶 勾(J)</li><li>老K 帶 老K</li></ul></div>
+            </div></section>
+            <section><h3>③ 實戰三步順口溜</h3><ol class="cheat-steps">
+              <li><b>開局看 1、3</b><span>先算第 5、7 格會來誰。</span></li>
+              <li><b>第 5 格對答案</b><span>先對「一帶（算一次）」；沒對上，再對「二帶（再算一次）」。</span></li>
+              <li><b>第 6 格偷看牌</b><span>看第 6 格數字倒推第 2 格暗牌的可能點數。</span></li>
+            </ol><p class="cheat-caution">口訣有例外：K 算一次、兩次都是 K；撞牌會順延，所以沒對中不一定是二帶，逆算也不保證唯一。</p></section>
+          </div>
+          <p class="cheat-rules">花色：黑桃 ♠ → 紅心 ♥ → 方塊 ♦ → 梅花 ♣ → 黑桃 ♠；二帶連做兩次。紅鬼按黑桃 A、黑鬼按黑桃 K 推演。目標牌已用過就順延，確保同副牌不重複。</p>
+          <section class="cheat-live" aria-labelledby="cheatLiveTitle"><h3 id="cheatLiveTitle">本局即時提示</h3><div id="cheatSheetHints" role="status" aria-live="polite"></div></section>
+        </div>
+      </aside>
       <div class="payboard"><div id="payoutLeft" class="payout-column"></div><div class="payboard-seal"><span>♠</span><strong>7PK</strong><small>TWO PAIRS OR BETTER</small><em>GOOD LUCK</em></div><div id="payoutRight" class="payout-column"></div></div>
       <div class="meter-row"><div class="meter"><span>CREDIT <b>積分</b></span><strong id="credits">1,000</strong></div><div class="meter bet-meter"><span>TOTAL BET <b>總押</b></span><strong id="bet">10</strong></div><div class="meter win-meter"><span>WIN <b>得分</b></span><strong id="win">0</strong></div></div>
       <div class="message" role="status" aria-live="polite"><span class="message-star">★</span><div><strong id="message">歡迎光臨・請按開始發牌</strong><small id="submessage">選擇押分，試試今天的手氣</small></div><span class="message-star">★</span></div>
@@ -68,7 +98,7 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
       <div class="screen-bottom"><span id="roundInfo">局數 0000</span><span id="bottomHint">Space 發牌 · Enter 加注</span><span>54 CARDS</span></div>
     </div><span class="screw bl"></span><span class="screw br"></span></div>
     <div class="control-deck"><div class="deck-divider"><span>3 → 5 → 6 → 7 · SEVEN CARD STUD</span><span>金撲克・經典再現</span></div><div class="action-controls"><div class="bet-adjust" role="group" aria-label="調整押分"><label class="ante-label" for="anteInput">底注 <input id="anteInput" aria-label="底注" type="number" min="1" max="1000000" step="1" value="10"></label><div id="betSteps"><button id="betDown" aria-label="押分減少 10">−10</button><button id="betUp" aria-label="押分增加 10">＋10</button></div><button id="raiseButton" hidden>加注 ＋10</button><span id="betHint">下一局沿用底注</span></div><button id="collectButton" class="arcade-button green"><small>TAKE SCORE</small><strong>收 分</strong><kbd>C</kbd></button><div class="size-controls"><button id="smallButton" class="arcade-button white"><small>LOW</small><strong>小</strong></button><button id="bigButton" class="arcade-button red"><small>HIGH</small><strong>大</strong></button></div><button id="startButton" class="arcade-button start"><small>DEAL / CHECK</small><strong>發 牌</strong><kbd>SPACE</kbd></button></div></div>
-    <footer class="cabinet-footer"><span><i></i> 虛擬積分・自由試玩</span><button id="resetButton" class="coin-slot">重設試玩</button><span class="serial">GOLDEN POKER<br><span id="appVersion" class="app-version">v1.1.1</span></span></footer>
+    <footer class="cabinet-footer"><span><i></i> 虛擬積分・自由試玩</span><button id="resetButton" class="coin-slot">重設試玩</button><span class="serial">GOLDEN POKER<br><span id="appVersion" class="app-version">v1.2.0</span></span></footer>
   </section><footer class="page-footer"><span>熟悉的按鍵聲，再玩一局的時光。</span><span id="saveStatus">單機版・本機存檔</span></footer>
 </main>
 <dialog id="loginDialog" class="login-dialog" aria-labelledby="loginTitle"><div class="login-spade" aria-hidden="true">♠</div><h2 id="loginTitle">歡迎來到金撲克 7PK</h2><p>Google 登入後，在這個瀏覽器接續個人牌局。</p><div class="login-benefits">首次 1,000 分 <span>・</span> 每日可領 200 分</div><button id="welcomeLogin" class="google-login" disabled>Google 登入</button><p id="loginStatus" role="status" aria-live="polite">正在確認登入狀態…</p><button id="laterLogin" class="later-login">先玩單機版</button></dialog>
@@ -80,7 +110,7 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
 <li><b>收分或比倍：</b>贏分後直接按大（8～K）或小（A、2～6）進行比倍。7 平手重猜，不扣關數；鬼牌不參與。猜對翻倍，猜錯本次獎金歸零，最多 5 關。可隨時收分。</li></ol>
 <h3>帶牌公式</h3><p>每局開始前可切換純隨機／公式。公式模式隨機選一帶或二帶：1 帶 5、2 帶 6、3 帶 7，第 4 張隨機。A=1、K=13；點數乘 2 對 13 取餘數，0 視為 K；二帶做兩次。花色依黑桃→紅心→方塊→梅花轉換，撞牌則順延到可用牌。主牌為鬼牌時，紅／黑鬼分別按黑桃 A／K 推演。這是本作自訂公式，非原廠演算法；公式模式可推測關聯，不適用公平競賽。</p>
 <h3>牌型與賭神彩蛋</h3><p>正式牌型大小優先於倍率：同花大順 &gt; 五梅 &gt; 同花順 &gt; 四條 &gt; 葫蘆 &gt; 同花 &gt; 順子 &gt; 三條 &gt; 兩對。只有最佳五張為三條、且三張 3 全為自然牌時，顯示「賭神三條3」並給 15 倍；葫蘆與四條不套用彩蛋。A 可組 A2345 或 10JQKA，不跨接 KA234。</p>
-<h3>單機進度</h3><p>初始 1,000 分；每日可領 200 分，以台灣時間換日。進度只保存在此瀏覽器，Google 登入用來區隔帳號，不會雲端同步或驗證積分；清除網站資料會失去進度。訪客與 Google 帳號獨立存檔。只供虛擬積分娛樂。</p><div class="settings"><label for="volume">遊戲音量</label><input id="volume" type="range" min="0" max="100" value="32"><output id="volumeValue">32%</output><button id="testSound">試聽得分音</button></div><p class="shortcut">鍵盤：Space 發牌／不加注 · Enter 加注 · C 收分 · ← 小 · → 大 · M 音效</p></div></dialog>
+<h3>單機進度</h3><p>初始 1,000 分；每日可領 200 分，以台灣時間換日。進度只保存在此瀏覽器，Google 登入用來區隔帳號，不會雲端同步或驗證積分；清除網站資料會失去進度。訪客與 Google 帳號獨立存檔。只供虛擬積分娛樂。</p><div class="settings"><label for="volume">遊戲音量</label><input id="volume" type="range" min="0" max="100" value="32"><output id="volumeValue">32%</output><button id="testSound">試聽得分音</button></div><p class="shortcut">鍵盤：Space 發牌／不加注 · Enter 加注 · C 收分 · ← 小 · → 大 · M 音效 · H 帶牌口訣</p></div></dialog>
 <script type="module">
 const modules={};
 modules["engine"]=(()=>{
@@ -514,7 +544,53 @@ class TrialLeaderboardSync {
 }
 
 return {googleAvatar,leaderboardEntry,rankLeaderboard,setupLeaderboard,TrialLeaderboardSync};})();
+modules["cheat-sheet"]=(()=>{
+const {formulaTarget}=modules["engine"];
+
+function cardName(card){
+  if(card>=52)return card===52?'紅鬼':'黑鬼';
+  const rank=card%13+2;
+  return ['黑桃♠','紅心♥','梅花♣','方塊♦'][Math.floor(card/13)]+({11:'J',12:'Q',13:'K',14:'A'}[rank]||rank);
+}
+// 僅從公開的第 1、3、5、6 格推算；絕不讀取第 2 格暗牌或剩餘牌堆。
+// 公式目標不是保證發牌結果：撞到已用牌時，原引擎會順延。
+function formulaHints({hand=[],mode='formula',formula=null}={}){
+  if(mode!=='formula')return ['目前為純隨機模式，口訣不適用；可在下一局發牌前切換傳統帶牌公式。'];
+  const lines=[],steps=[1,2].includes(formula)?[formula]:[1,2];
+  for(const [source,target] of [[0,4],[2,6]]){
+    const card=hand[source];if(!Number.isInteger(card)||card<0||card>53)continue;
+    const predictions=steps.map(n=>`${n===1?'一帶':'二帶'}【${cardName(formulaTarget(card,n))}】`).join('／');
+    lines.push(`第 ${source+1} 格【${cardName(card)}】→ 第 ${target+1} 格公式目標：${predictions}（撞牌會順延）。`);
+  }
+  if(Number.isInteger(hand[4])&&Number.isInteger(hand[0])&&steps.length===1){
+    const matches=formulaTarget(hand[0],steps[0])===hand[4];
+    lines.push(`第 5 格已開【${cardName(hand[4])}】：${matches?'符合本局公式目標':'與公式目標不同，可能是防重複順延；不能據此判定另一種帶法'}。`);
+  }
+  if(Number.isInteger(hand[5])&&steps.length===1){
+    const candidates=Array.from({length:54},(_,i)=>i).filter(c=>formulaTarget(c,steps[0])===hand[5]);
+    lines.push(`第 6 格【${cardName(hand[5])}】逆算第 2 格候選：${candidates.map(cardName).join('、')}。僅為未計撞牌的候選，並非揭露暗牌。`);
+  }
+  if(!lines.length)lines.push('發牌後，這裡會依已公開的第 1、3 格顯示公式目標；第 6 格翻開後可練習逆算候選。');
+  return lines;
+}
+
+function setupCheatSheet({document}){
+  const button=document.getElementById('cheatSheetButton'),panel=document.getElementById('cheatSheetPanel'),hints=document.getElementById('cheatSheetHints');
+  return {
+    toggle(){
+      panel.hidden=!panel.hidden;
+      button.setAttribute('aria-expanded',String(!panel.hidden));
+      button.textContent=panel.hidden?'📖 帶牌口訣 (H)':'✖ 隱藏口訣 (H)';
+    },
+    update(view){
+      hints.replaceChildren(...formulaHints(view).map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));
+    }
+  };
+}
+
+return {formulaHints,setupCheatSheet};})();
 modules["ui"]=(()=>{
+const {setupCheatSheet}=modules["cheat-sheet"];
 const {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible}=modules["engine"];
 const {LocalGameService}=modules["game-service"];
 const {CloudGameService}=modules["secure-service"];
@@ -527,6 +603,8 @@ const $=id=>document.getElementById(id),number=n=>n.toLocaleString('en-US');
 const sound=new ArcadeSound(),standalone=document.documentElement.dataset.standalone==='true';
 let state=freshState(),service=null,user=null,busy=false,session=0,unsubscribe=null,notice=null,masked=new Set(),collection=null,collectionController=null,authAPI=null,auth=null,loginPending=false;
 let rankingSync=null,stateLoaded=false;
+const cheatSheet=setupCheatSheet({document});
+$('cheatSheetButton').onclick=()=>cheatSheet.toggle();
 const leaderboard=setupLeaderboard({document,onVisibility:()=>syncRanking()});
 function syncRanking(){rankingSync?.watch(leaderboard.open&&!document.hidden,entries=>leaderboard.update(entries),()=>leaderboard.update(null,'排行榜暫時無法讀取，請稍後重試。'));}
 function publishRanking(){if(user&&service&&stateLoaded&&rankingSync)rankingSync.publish(user,state);}
@@ -537,7 +615,7 @@ const account=document.createElement('div');account.className='account-bar';acco
 document.querySelector('.marquee').after(account);
 const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">1,000 起始分・單機版</span>';
 document.querySelector('.screen-top').after(setup);
-document.querySelector('.screen-top>span:last-child').innerHTML='兩對起獎 · 雙鬼百搭';
+document.querySelector('.screen-rule').innerHTML='兩對起獎 · 雙鬼百搭';
 document.querySelector('.cabinet-footer>span:first-child').innerHTML='<i></i> 單機試玩・虛擬積分';
 const ready=()=>state.phase==='BET_INIT'||(state.phase==='SHOWDOWN'&&state.win===0);
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -559,6 +637,7 @@ function message(){
 function renderMeters(){$('credits').textContent=number(collection?.credits??state.credits);$('win').textContent=number(collection?.win??state.win);$('bet').textContent=number(state.totalBet);$('doubleStake').textContent=number(state.win);}
 function render(){
  const live=!!service&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
+ cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula});
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
  let currentResult=state.result;
@@ -636,6 +715,7 @@ $('welcomeLogin').onclick=()=>{
 };
 $('logoutButton').onclick=async()=>{try{await authAPI.signOut(auth);}catch(e){notice=['登出未完成',e.message];render();}};
 document.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.isComposing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!document.querySelector('dialog[open]')&&!document.activeElement?.isContentEditable&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();cheatSheet.toggle();return;}
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||$('leaderboardDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
  const key=e.key.toLowerCase(),id={enter:'raiseButton',c:'collectButton',arrowleft:'smallButton',arrowright:'bigButton',m:'soundButton'}[key];
  if(key===' '){e.preventDefault();start();}else if(id){e.preventDefault();$(id).click();}
@@ -645,7 +725,7 @@ document.addEventListener('visibilitychange',()=>{sound.syncMusic();syncRanking(
 async function boot(){
  renderSound();await selectSession(null);if(standalone){$('leaderboardStatus').textContent='離線單檔版不連接排行榜，請在網站以 Google 登入查看。';return;}
  try{
-   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.1.1')]);
+   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.2.0')]);
    authAPI=api;const app=initializeApp(firebaseConfig);auth=api.getAuth(app);auth.languageCode='zh-TW';$('loginButton').disabled=$('welcomeLogin').disabled=false;
    // 排行榜獨立載入，失敗不影響登入或單機遊戲。
    void import('https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js').then(dbAPI=>{rankingSync=new TrialLeaderboardSync(dbAPI,dbAPI.getDatabase(app));rankingSync.session(user);syncRanking();publishRanking();}).catch(()=>leaderboard.update(null,'排行榜連線失敗，單機遊戲仍可繼續。'));
