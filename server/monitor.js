@@ -1,4 +1,5 @@
 import {leaderboardEntry} from '../dist/leaderboard.js';
+import {sameProjection} from './projection-equality.js';
 
 export const MONITOR_HISTORY_LIMIT=32;
 export function initializeMonitor(record,now,legacy=true){
@@ -53,7 +54,7 @@ export function publishMonitor(store,player,record){
     for(let attempt=0;attempt<3;attempt++){
       const snapshot=store.read(path,player.uid),old=snapshot.value;
       if(old&&old[field]>value[field]){done=true;break;}
-      if(old&&JSON.stringify(old)===JSON.stringify(value)){done=true;break;}
+      if(old&&sameProjection(old,value)){done=true;break;}
       if(!snapshot.etag)throw new Error('Monitoring ETag unavailable');
       if(store.compareAndSet(path,player.uid,snapshot.etag,value)){done=true;break;}
     }

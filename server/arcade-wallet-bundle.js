@@ -239,6 +239,17 @@ class VerifiedLeaderboardSync {
  publish(){}
 }
 
+// RTDB 會省略 null／空容器並重新排列物件鍵；相同投影不應因此重寫。
+function sameProjection(a,b){
+  const normalize=value=>{
+    if(value===null||value===undefined)return null;
+    if(typeof value!=='object')return value;
+    const entries=Object.keys(value).sort().map(k=>[k,normalize(value[k])]).filter(([,v])=>v!==null);
+    return entries.length?Object.fromEntries(entries):null;
+  };
+  return JSON.stringify(normalize(a))===JSON.stringify(normalize(b));
+}
+
 
 const MONITOR_HISTORY_LIMIT=32;
 function initializeMonitor(record,now,legacy=true){
@@ -293,7 +304,7 @@ function publishMonitor(store,player,record){
     for(let attempt=0;attempt<3;attempt++){
       const snapshot=store.read(path,player.uid),old=snapshot.value;
       if(old&&old[field]>value[field]){done=true;break;}
-      if(old&&JSON.stringify(old)===JSON.stringify(value)){done=true;break;}
+      if(old&&sameProjection(old,value)){done=true;break;}
       if(!snapshot.etag)throw new Error('Monitoring ETag unavailable');
       if(store.compareAndSet(path,player.uid,snapshot.etag,value)){done=true;break;}
     }

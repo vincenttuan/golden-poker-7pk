@@ -8,20 +8,26 @@ function databaseRequest(path,method='get',value,etag){
   // RTDB PATCH 不支援要求 ETag；帳戶與投影仍使用 GET/PUT 的 CAS。
   if(method!=='patch')headers['X-Firebase-ETag']='true';
   if(etag!==undefined)headers['if-match']=etag;
-  const response=UrlFetchApp.fetch(DATABASE_URL+path+'.json',{method,headers,contentType:'application/json',muteHttpExceptions:true,...(value===undefined?{}:{payload:JSON.stringify(value)})});
+  const response=quotaAwareFetch(DATABASE_URL+path+'.json',{method,headers,contentType:'application/json',muteHttpExceptions:true,...(value===undefined?{}:{payload:JSON.stringify(value)})});
   const code=response.getResponseCode();
   if(code===412)return {conflict:true};
   if(code!==200)throw new GameError('unavailable','雲端暫時忙碌，請重試同一操作。');
   const h=response.getAllHeaders(),key=Object.keys(h).find(k=>k.toLowerCase()==='etag');
   return {value:JSON.parse(response.getContentText()),etag:key?h[key]:undefined};
 }
-function verifyPlayer(idToken){
+function precheckPlayerToken(idToken){
+  // 未驗證 claims 只用來提前拒絕，絕不據此授權或略過 Google 查核。
   if(typeof idToken!=='string'||idToken.length>10000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(idToken))throw new GameError('unauthenticated','請重新登入 Google。');
-  const response=UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+FIREBASE_API_KEY,{method:'post',contentType:'application/json',payload:JSON.stringify({idToken}),muteHttpExceptions:true});
+  let claims;try{claims=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(idToken.split('.')[1])).getDataAsString());}catch{throw new GameError('unauthenticated','登入格式不正確。');}
+  if(!claims||typeof claims!=='object'||Array.isArray(claims)||claims.aud!==PROJECT_ID||claims.iss!=='https://securetoken.google.com/'+PROJECT_ID||typeof claims.sub!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(claims.sub)||!Number.isFinite(claims.exp)||claims.exp*1000<=Date.now()||!Number.isFinite(claims.auth_time)||claims.auth_time<0||!Number.isFinite(claims.iat)||claims.iat>Date.now()/1000+60||claims.firebase?.sign_in_provider!=='google.com')throw new GameError('unauthenticated','登入來源不正確或已過期。');
+  return claims;
+}
+function verifyPlayer(idToken){
+  const claims=precheckPlayerToken(idToken);
+  const response=quotaAwareFetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+FIREBASE_API_KEY,{method:'post',contentType:'application/json',payload:JSON.stringify({idToken}),muteHttpExceptions:true});
   if(response.getResponseCode()!==200)throw new GameError('unauthenticated','Google 登入已失效，請重新登入。');
   const user=JSON.parse(response.getContentText()).users?.[0];
   if(!user||user.disabled||!user.emailVerified||!user.providerUserInfo?.some(p=>p.providerId==='google.com')||!/^[A-Za-z0-9_-]{1,128}$/.test(user.localId))throw new GameError('unauthenticated','請使用已驗證的 Google 帳號。');
-  const claims=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(idToken.split('.')[1])).getDataAsString());
   if(claims.aud!==PROJECT_ID||claims.iss!=='https://securetoken.google.com/'+PROJECT_ID||claims.sub!==user.localId||!Number.isFinite(claims.exp)||claims.exp*1000<=Date.now()||!Number.isFinite(claims.auth_time)||claims.auth_time<Number(user.validSince||0)||claims.iat>Date.now()/1000+60||claims.firebase?.sign_in_provider!=='google.com')throw new GameError('unauthenticated','登入來源不正確。');
   return {uid:user.localId,displayName:user.displayName,photoURL:user.photoUrl};
 }
@@ -49,6 +55,7 @@ function doPost(event){
     if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).some(k=>!['idToken','command'].includes(k)))throw new GameError('invalid-argument','請求格式錯誤。');
     const command=validateCommand(payload.command);
     if(PropertiesService.getScriptProperties().getProperty('GAME_ENABLED')!=='true')throw new GameError('maintenance','安全升級中，請稍後再試。');
+    beginFetchRequest();
     const player=verifyPlayer(payload.idToken),uid=player.uid;
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
@@ -57,13 +64,13 @@ function doPost(event){
     const state=applyCommand(store,uid,command,env);
     // The private account commits first, so realtime game acknowledgement does
     // not wait for the ranking projection. A projection failure never rolls back a hand.
-    try{publishLeaderboard({read:id=>databaseRequest('/leaderboard/'+id),compareAndSet:(id,etag,value)=>!databaseRequest('/leaderboard/'+id,'put',value,etag).conflict},player,state);}catch(e){console.warn('Ranking projection deferred; next action or login repairs it.');}
+    try{publishLeaderboard(projectionStore('/leaderboard'),player,state);}catch(e){console.warn('Ranking projection deferred; next action repairs it.');}
     try{publishMonitor(monitorStore(),player,committedRecord);}catch(e){console.warn('Monitoring projection deferred; canonical account audit retained.');}
-    return jsonResponse({ok:true,requestId:command.requestId,state});
-  }catch(error){return jsonResponse({ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。'}});}
+    return jsonResponse({ok:true,requestId:command.requestId,state,...(fetchQuotaUntil>Date.now()?{quota:quotaDetails()}:{})});
+  }catch(error){return jsonResponse({ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。',...(error.reason==='google-urlfetch-daily'?{reason:error.reason,scope:error.scope,retryAfterMs:error.retryAfterMs}:{})}});}
 }
 function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1});}
-function monitorStore(){return {read:(path,uid)=>databaseRequest('/'+path+'/'+uid),compareAndSet:(path,uid,etag,value)=>!databaseRequest('/'+path+'/'+uid,'put',value,etag).conflict};}
+function monitorStore(){const stores={auditEvents:projectionStore('/auditEvents'),monitorPlayers:projectionStore('/monitorPlayers')};return {read:(path,uid)=>stores[path].read(uid),compareAndSet:(path,uid,etag,value)=>stores[path].compareAndSet(uid,etag,value)};}
 function initializeMonitoring(){
   // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。
   const accounts=databaseRequest('/accounts').value||{},ranking=databaseRequest('/leaderboard').value||{};

@@ -1,0 +1,163 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';
+import {readFileSync} from 'node:fs';import {createHmac,randomUUID} from 'node:crypto';
+import {sameProjection} from '../server/projection-equality.js';
+const source=readFileSync(new URL('../apps-script/Code.gs',import.meta.url),'utf8');
+const DAILY='Service invoked too many times for one day: urlfetch.';
+function firebaseValue(value){
+ if(value==null)return undefined;
+ if(Array.isArray(value))return value.length?value.map(v=>firebaseValue(v)??null):undefined;
+ if(typeof value!=='object')return value;
+ const entries=Object.keys(value).sort().map(k=>[k,firebaseValue(value[k])]).filter(([,v])=>v!==undefined);
+ return entries.length?Object.fromEntries(entries):undefined;
+}
+function fixture({cacheEnabled=true}={}){
+ const h={now:1800000000000,records:new Map(),cache:new Map(),calls:[],props:new Map([['GAME_ENABLED','true'],['DRAW_SECRET','synthetic-secret']]),propertyReads:0,propertyWrites:0};
+ class Clock extends Date{constructor(...args){super(...(args.length?args:[h.now]));}static now(){return h.now;}}
+ h.write=(path,value)=>h.records.set(path,{etag:String(+(h.records.get(path)?.etag||0)+1),value:firebaseValue(value)});
+ const scriptCache={get:k=>{if(h.cacheFailure)throw new Error('cache unavailable');const v=h.cache.get(k);return v&&v.until>h.now?v.text:null;},put:(k,text,ttl)=>{if(h.cacheFailure)throw new Error('cache unavailable');h.cache.set(k,{text,until:h.now+ttl*1000});},remove:k=>{if(h.cacheFailure)throw new Error('cache unavailable');h.cache.delete(k);}};
+ h.c=vm.createContext({console:{log(){},warn(){}},Date:Clock,Intl,JSON,Map,Set,Uint32Array,
+   ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})},
+   PropertiesService:{getScriptProperties:()=>({getProperty:k=>{h.propertyReads++;return h.props.get(k)||null;},setProperty:(k,v)=>{h.propertyWrites++;h.props.set(k,v);}})},
+   ...(cacheEnabled?{CacheService:{getScriptCache:()=>scriptCache}}:{}),ScriptApp:{getOAuthToken:()=>'synthetic-owner-token'},
+   Utilities:{getUuid:randomUUID,computeHmacSha256Signature:(s,key)=>Array.from(createHmac('sha256',key).update(s).digest()),base64DecodeWebSafe:s=>Buffer.from(s,'base64url'),newBlob:b=>({getDataAsString:()=>b.toString()})},
+   UrlFetchApp:{fetch:(url,options)=>{
+     const path=url.includes('accounts:lookup')?'auth':new URL(url).pathname.replace(/\.json$/,'');
+     const call={path,method:options.method,options};h.calls.push(call);h.before?.(call);
+     if(h.httpCode)return {getResponseCode:()=>h.httpCode,getContentText:()=>JSON.stringify({}),getAllHeaders:()=>({})};
+     let value,etag,code=200;
+     if(path==='auth')value={users:[{localId:'alice',displayName:'Alice',emailVerified:true,providerUserInfo:[{providerId:'google.com'}],...h.authOverrides}]};
+     else{
+       const old=h.records.get(path);etag=old?.etag||'0';value=old?.value||null;
+       if(options.method==='put'){
+         assert.equal(typeof options.headers['if-match'],'string','all account/projection writes remain conditional');
+         if(options.headers['if-match']!==etag)code=412;
+         else{h.write(path,JSON.parse(options.payload));({value,etag}=h.records.get(path));h.afterWrite?.(call);}
+       }
+     }
+     return {getResponseCode:()=>code,getContentText:()=>JSON.stringify(value),getAllHeaders:()=>h.noEtag?{}:{ETag:etag}};
+   }}
+ });vm.runInContext(source,h.c);
+ h.command=(action='load',revision=0)=>({game:'7pk',rulesVersion:1,action,revision,payload:action==='deal'?{bet:10,mode:'random'}:action==='advance'?{raise:false}:{},requestId:randomUUID()});
+ h.token=(extra={})=>'e30.'+Buffer.from(JSON.stringify({aud:'golden-7pk-vincenttuan',iss:'https://securetoken.google.com/golden-7pk-vincenttuan',sub:'alice',exp:h.now/1000+3600,auth_time:h.now/1000-60,iat:h.now/1000,firebase:{sign_in_provider:'google.com'},...extra})).toString('base64url')+'.test';
+ h.post=(command,providedToken)=>{h.now+=1000;return h.c.doPost({postData:{contents:JSON.stringify({idToken:providedToken===undefined?h.token():providedToken,command})}});};
+ h.measure=command=>{h.calls=[];h.propertyReads=0;h.propertyWrites=0;const result=h.post(command);return {result,count:h.calls.length,paths:h.calls.map(c=>c.method+' '+c.path)};};
+ h.account=()=>h.records.get('/accounts/alice').value;
+ return h;
+}
+test('exact URLFetch budget: cold create 9, warm action 6, replay/load 2, expired load 5',()=>{
+ const h=fixture();assert.equal(h.measure(h.command()).count,9);
+ const deal=h.command('deal');let m=h.measure(deal);assert.equal(m.count,6);assert.equal(m.result.ok,true);
+ assert.deepEqual(m.paths,['post auth','get /accounts/alice','put /accounts/alice','put /leaderboard/alice','put /auditEvents/alice','put /monitorPlayers/alice']);
+ assert.equal(h.measure(deal).count,2);assert.equal(h.measure(h.command()).count,2);
+ assert.equal(h.propertyReads,2,'only GAME_ENABLED + circuit property for load');assert.equal(h.propertyWrites,0);
+ h.now+=61000;m=h.measure(h.command());assert.equal(m.count,5);assert.equal(m.result.ok,true);
+});
+test('cache missing, evicted, malformed or unavailable preserves exact cold budget and money',()=>{
+ for(const mode of ['absent','evicted','malformed','unavailable','oversize']){
+   const h=fixture({cacheEnabled:mode!=='absent'});h.post(h.command());
+   if(mode==='evicted')h.cache.clear();
+   if(mode==='malformed')for(const entry of h.cache.values())entry.text='{bad json';
+   if(mode==='unavailable')h.cacheFailure=true;
+   if(mode==='oversize'){h.c.large={revision:99,name:'字'.repeat(40000)};h.c.testStore=h.c.projectionStore('/leaderboard');const snap=h.c.testStore.read('large');h.c.testStore.compareAndSet('large',snap.etag,h.c.large);assert.ok(!h.cache.has('7pk-projection-v1:/leaderboard/large'));h.cache.clear();}
+   const m=h.measure(h.command('deal'));assert.equal(m.result.state.credits,490,mode);assert.equal(m.count,9,mode);
+ }
+});
+test('cache contains only allowed projections, no token, private cards, accounts or canonical receipts',()=>{
+ const h=fixture();h.post(h.command());h.post(h.command('deal'));
+ assert.equal(h.cache.size,3);for(const [key,entry] of h.cache){assert.match(key,/^7pk-projection-v1:\/(leaderboard|auditEvents|monitorPlayers)\/alice$/);assert.ok(entry.until<=h.now+60000);assert.doesNotMatch(entry.text,/"(?:deck|hand|idToken|receipts|acks)"|synthetic-owner-token|synthetic-secret/);}
+ assert.throws(()=>h.c.projectionStore('/accounts'));
+});
+test('cached ETag conflict forces fresh GET even if another request repopulates stale cache',()=>{
+ const h=fixture();h.post(h.command());const key='7pk-projection-v1:/leaderboard/alice',stale=h.cache.get(key);
+ const store=h.c.projectionStore('/leaderboard'),old=store.read('alice');h.write('/leaderboard/alice',{revision:2,credits:600});
+ h.calls=[];assert.equal(store.compareAndSet('alice',old.etag,{revision:3,credits:700}),false);
+ h.cache.set(key,stale);const fresh=store.read('alice');assert.equal(fresh.value.revision,2);
+ assert.equal(store.compareAndSet('alice',fresh.etag,{revision:3,credits:700}),true);
+ assert.deepEqual(h.calls.map(c=>c.method),['put','get','put']);assert.equal(h.records.get('/leaderboard/alice').value.credits,700);
+});
+test('older projection never overwrites a newer revision despite stale cache',()=>{
+ const h=fixture();h.post(h.command());h.write('/leaderboard/alice',{revision:50,credits:900});
+ const m=h.measure(h.command('deal'));assert.equal(m.result.ok,true);assert.equal(m.count,7);
+ assert.equal(h.records.get('/leaderboard/alice').value.revision,50);assert.equal(h.account().game.credits,490);
+});
+test('canonical account always re-GETs after 412; short cache never controls balance',()=>{
+ const h=fixture();h.post(h.command());let conflicted=false;
+ h.before=call=>{if(!conflicted&&call.path==='/accounts/alice'&&call.method==='put'){conflicted=true;h.write(call.path,h.account());}};
+ const m=h.measure(h.command('deal'));assert.equal(m.result.ok,true);assert.equal(m.count,8);
+ assert.equal(m.paths.filter(p=>p==='get /accounts/alice').length,2);assert.equal(h.account().game.credits,490);
+});
+test('daily quota opens bounded fuse: 1 failed lookup then zero fetch during cooldown, no midnight reset assumption',()=>{
+ const h=fixture();h.before=()=>{throw new Error(DAILY);};const cmd=h.command();let m=h.measure(cmd);
+ assert.equal(m.count,1);assert.equal(m.result.error.code,'resource-exhausted');assert.equal(m.result.error.reason,'google-urlfetch-daily');assert.equal(m.result.error.scope,'owner');assert.equal(m.result.error.retryAfterMs,300000);assert.equal(h.propertyWrites,1);
+ m=h.measure(cmd);assert.equal(m.count,0);assert.equal(m.result.error.retryAfterMs,299000);assert.equal(h.propertyWrites,0);assert.equal(h.records.size,0);
+ h.now+=300001;h.before=null;m=h.measure(cmd);assert.equal(m.result.ok,true);assert.equal(m.count,9);
+});
+test('quota during projection returns committed success plus quota and stops remaining fetches',()=>{
+ const h=fixture();h.post(h.command());const cmd=h.command('deal');h.before=call=>{if(call.path==='/leaderboard/alice')throw new Error(DAILY);};
+ let m=h.measure(cmd);assert.equal(m.result.ok,true);assert.equal(m.result.state.credits,490);assert.equal(m.result.quota.reason,'google-urlfetch-daily');assert.equal(m.count,4);
+ assert.equal(Object.keys(h.account().monitor.audit.events).length,1);m=h.measure(cmd);assert.equal(m.count,0);assert.equal(m.result.error.code,'resource-exhausted');
+ h.now+=300001;h.before=null;m=h.measure(cmd);assert.equal(m.result.state.credits,490);assert.equal(m.count,8);assert.equal(Object.keys(h.account().monitor.audit.events).length,1);
+});
+test('quota on ambiguous canonical commit preserves receipt and same-command retry never pays/debits twice',()=>{
+ const h=fixture();h.post(h.command());const cmd=h.command('deal');h.afterWrite=call=>{if(call.path==='/accounts/alice')throw new Error(DAILY);};
+ let m=h.measure(cmd);assert.equal(m.result.ok,false);assert.equal(m.result.error.reason,'google-urlfetch-daily');assert.equal(m.count,3);assert.equal(h.account().game.credits,490);
+ assert.equal(h.measure(cmd).count,0);h.now+=300001;h.afterWrite=null;m=h.measure(cmd);
+ assert.equal(m.result.ok,true);assert.equal(m.result.state.credits,490);assert.equal(m.paths.filter(p=>p==='put /accounts/alice').length,0);
+});
+test('ordinary timeout after commit also repairs projections on identical replay without duplicate debit',()=>{
+ const h=fixture();h.post(h.command());const cmd=h.command('deal');h.afterWrite=call=>{if(call.path==='/accounts/alice')throw new Error('Timed out');};
+ assert.equal(h.measure(cmd).result.error.code,'unavailable');h.afterWrite=null;const m=h.measure(cmd);
+ assert.equal(m.count,5);assert.equal(m.result.state.credits,490);assert.equal(h.account().revision,1);
+});
+test('short-time throttling, HTTP 429 and unrelated service quotas never set owner daily fuse',()=>{
+ for(const failure of ['Service invoked too many times in a short time: urlfetch.','Service invoked too many times for one day: properties.','短時間內叫用下列服務的次數過多：urlfetch。','短时间内调用下列服务的次数过多：urlfetch。','每秒叫用下列服務的次數過多：urlfetch。','單日叫用下列服務的次數過多：properties。','Network unavailable',429]){
+   const h=fixture();if(typeof failure==='number')h.httpCode=failure;else h.before=()=>{throw new Error(failure);};
+   const m=h.measure(h.command());assert.equal(m.result.ok,false);assert.equal(m.result.error.reason,undefined);assert.equal(h.propertyWrites,0);
+   assert.equal(h.measure(h.command()).count,1);
+ }
+});
+test('actual Traditional Chinese, Simplified Chinese and English daily exceptions open the fuse',()=>{
+ for(const failure of ['單日叫用下列服務的次數過多：urlfetch。','单日调用下列服务的次数过多：urlfetch。','一天内调用下列服务的次数过多：urlfetch。','Service invoked too many times: urlfetch.']){
+   const h=fixture();h.before=()=>{throw new Error(failure);};const m=h.measure(h.command());
+   assert.equal(m.result.error.reason,'google-urlfetch-daily',failure);assert.equal(m.count,1);assert.equal(h.measure(h.command()).count,0);
+ }
+});
+test('RTDB omitted empty values and key order compare equal; real changes do not',()=>{
+ assert.ok(sameProjection({a:1,b:null,c:[],d:{},riskFlags:[]},{a:1}));assert.ok(sameProjection({b:2,a:1},{a:1,b:2}));
+ assert.ok(sameProjection({flags:['one','two']},{flags:{0:'one',1:'two'}}));
+ assert.equal(sameProjection({credits:100,revision:1},{credits:101,revision:1}),false);
+ assert.equal(sameProjection({a:[]},{a:[0]}),false);
+});
+test('Properties budget: normal load 2 reads, first random deal 4 reads, no per-fetch property writes',()=>{
+ const h=fixture();h.measure(h.command());assert.equal(h.propertyReads,2);assert.equal(h.propertyWrites,0);
+ const m=h.measure(h.command('deal'));assert.equal(m.count,6);assert.equal(h.propertyReads,4);assert.equal(h.propertyWrites,0);
+ h.measure(h.command());assert.equal(h.propertyReads,2);assert.equal(h.propertyWrites,0);
+});
+test('bounded conflicts: two conflicts at every CAS use 25 attempts; canonical third conflict stops at 7',()=>{
+ for(const always of [false,true]){
+   const h=fixture();h.post(h.command());h.cache.clear();const attempts=new Map();
+   h.before=call=>{if(call.method!=='put')return;const n=(attempts.get(call.path)||0)+1;attempts.set(call.path,n);if(always||n<3)h.write(call.path,h.records.get(call.path)?.value);};
+   const m=h.measure(h.command('deal'));assert.equal(m.count,always?7:25);assert.equal(m.result.ok,!always);
+   assert.equal(h.account().game.credits,always?500:490);if(always)assert.equal(m.result.error.code,'conflict');
+ }
+});
+test('malformed, expired, foreign-project and wrong-provider claims reject with zero URLFetch',()=>{
+ const h=fixture();const invalid=[null,17,'','bad-token','e30.bm90LWpzb24.test',...[
+   {aud:'another-project'},{iss:'another-issuer'},{sub:'bad/uid'},{sub:17},{exp:1},{exp:'9999999999'},{auth_time:null},{auth_time:-1},{iat:null},{iat:h.now/1000+3600},{firebase:{sign_in_provider:'password'}}
+ ].map(extra=>h.token(extra))];
+ for(const token of invalid){h.calls=[];const result=h.post(h.command(),token);assert.equal(result.error.code,'unauthenticated');assert.equal(h.calls.length,0);assert.equal(h.records.size,0);}
+});
+test('forged well-formed claims always reach Google lookup and never grant access when Google rejects',()=>{
+ const h=fixture();h.httpCode=400;const result=h.post(h.command(),h.token());
+ assert.equal(result.error.code,'unauthenticated');assert.equal(h.calls.length,1);assert.equal(h.calls[0].path,'auth');assert.equal(h.records.size,0);
+});
+test('Google UID, disabled, verified-email and revocation checks remain mandatory after precheck',()=>{
+ for(const authOverrides of [{localId:'bob'},{disabled:true},{emailVerified:false},{validSince:'9999999999'}]){
+   const h=fixture();h.authOverrides=authOverrides;const result=h.post(h.command());
+   assert.equal(result.error.code,'unauthenticated');assert.equal(h.calls.length,1);assert.equal(h.records.size,0);
+ }
+});
+test('editor quota smoke is entirely synthetic: no fetch, properties, cache or player writes',()=>{
+ const h=fixture();h.before=()=>assert.fail('runtime smoke must not call UrlFetch');
+ const result=h.c.verifyQuotaRuntime();assert.equal(result.verified,true);assert.equal(h.calls.length,0);assert.equal(h.propertyReads,0);assert.equal(h.propertyWrites,0);assert.equal(h.records.size,0);assert.equal(h.cache.size,0);
+});

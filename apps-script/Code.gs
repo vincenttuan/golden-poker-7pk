@@ -185,6 +185,17 @@ function chooseServerDeal({credits,mode,policy,deck,formula,roll}){
   throw new Error('Unable to prepare server deal');
 }
 
+// RTDB 會省略 null／空容器並重新排列物件鍵；相同投影不應因此重寫。
+function sameProjection(a,b){
+  const normalize=value=>{
+    if(value===null||value===undefined)return null;
+    if(typeof value!=='object')return value;
+    const entries=Object.keys(value).sort().map(k=>[k,normalize(value[k])]).filter(([,v])=>v!==null);
+    return entries.length?Object.fromEntries(entries):null;
+  };
+  return JSON.stringify(normalize(a))===JSON.stringify(normalize(b));
+}
+
 
 const MONITOR_HISTORY_LIMIT=32;
 function initializeMonitor(record,now,legacy=true){
@@ -239,7 +250,7 @@ function publishMonitor(store,player,record){
     for(let attempt=0;attempt<3;attempt++){
       const snapshot=store.read(path,player.uid),old=snapshot.value;
       if(old&&old[field]>value[field]){done=true;break;}
-      if(old&&JSON.stringify(old)===JSON.stringify(value)){done=true;break;}
+      if(old&&sameProjection(old,value)){done=true;break;}
       if(!snapshot.etag)throw new Error('Monitoring ETag unavailable');
       if(store.compareAndSet(path,player.uid,snapshot.etag,value)){done=true;break;}
     }
@@ -404,11 +415,92 @@ function publishLeaderboard(store,user,state){
   for(let attempt=0;attempt<3;attempt++){
     const snapshot=store.read(user.uid),old=snapshot.value;
     if(old&&old.revision>entry.revision)return false;
-    if(old&&JSON.stringify(old)===JSON.stringify(entry))return true;
+    if(old&&sameProjection(old,entry))return true;
     if(!snapshot.etag)throw new Error('Ranking ETag unavailable');
     if(store.compareAndSet(user.uid,snapshot.etag,entry))return true;
   }
   throw new Error('Ranking update conflict');
+}
+
+// 熔斷只表示暫緩再試，不推測 Google 的每日額度何時重設。
+const FETCH_QUOTA_KEY='URLFETCH_DAILY_BLOCK_UNTIL_V1';
+const FETCH_QUOTA_PAUSE_MS=300000;
+let fetchQuotaUntil=null;
+function quotaSignal(remainingMs){return {code:'resource-exhausted',reason:'google-urlfetch-daily',scope:'owner',retryAfterMs:Math.max(1,Math.min(FETCH_QUOTA_PAUSE_MS,remainingMs)),message:'Google 服務每日呼叫額度已用盡，請暫緩操作後再試；積分與待確認操作已保留。'};}
+function quotaDetails(){return quotaSignal(fetchQuotaUntil-Date.now());}
+function isDailyUrlFetchError(error){
+  const message=String(error?.message||error);
+  const daily=/Service invoked too many times(?: for one day)?:\s*(?:urlfetch|url fetch)(?:[.。\s]|$)/i.test(message)||/(?:單日叫用下列服務的次數過多|单日调用下列服务的次数过多|一天内调用下列服务的次数过多)[：:]\s*urlfetch(?:[.。\s]|$)/i.test(message);
+  return daily&&!/short time|per second|短時間|短时间|每秒/i.test(message);
+}
+function assertFetchQuota(){
+  if(fetchQuotaUntil===null)beginFetchRequest();
+  if(fetchQuotaUntil>Date.now())throw Object.assign(new GameError('resource-exhausted',quotaDetails().message),quotaDetails());
+}
+function beginFetchRequest(){
+  // 每次 HTTP 請求只讀一次 Properties；每個 fetch 不再重讀。
+  const until=Number(PropertiesService.getScriptProperties().getProperty(FETCH_QUOTA_KEY));
+  fetchQuotaUntil=Number.isSafeInteger(until)?until:0;assertFetchQuota();
+}
+function quotaAwareFetch(url,options){
+  assertFetchQuota();
+  try{return UrlFetchApp.fetch(url,options);}catch(error){
+    // Google 的短時間節流、HTTP 429 與一般網路例外均不冒充每日額度耗盡。
+    if(!isDailyUrlFetchError(error))throw error;
+    fetchQuotaUntil=Date.now()+FETCH_QUOTA_PAUSE_MS;
+    try{PropertiesService.getScriptProperties().setProperty(FETCH_QUOTA_KEY,String(fetchQuotaUntil));}catch{/* 本次請求仍停止後續 fetch；儲存失敗不改動帳務。 */}
+    throw Object.assign(new GameError('resource-exhausted',quotaDetails().message),quotaDetails());
+  }
+}
+
+// 僅快取可重建投影；不得用這個 store 存放帳戶、私牌、登入或扣款回執。
+function projectionStore(path){
+  if(!['/leaderboard','/monitorPlayers','/auditEvents'].includes(path))throw new Error('Projection path not allowed');
+  let cache;try{cache=typeof CacheService==='undefined'?null:CacheService.getScriptCache();}catch{}
+  const forceRead=new Set(),key=id=>'7pk-projection-v1:'+path+'/'+id;
+  const drop=id=>{try{cache?.remove(key(id));}catch{}};
+  const remember=(id,snapshot)=>{try{
+    if(typeof snapshot.etag!=='string'||!snapshot.etag)return;
+    const text=JSON.stringify({value:snapshot.value,etag:snapshot.etag,expiresAt:Date.now()+60000});
+    // UTF-16 每字元最多 3 UTF-8 bytes，保守限長避免超過 Cache 100 KB。
+    if(text.length<=30000)cache?.put(key(id),text,60);
+  }catch{/* 快取提前失效／不可用時回退 GET，不影響 CAS。 */}};
+  return {
+    read:id=>{
+      if(!forceRead.delete(id))try{
+        const saved=JSON.parse(cache?.get(key(id))||'null');
+        if(saved&&typeof saved.etag==='string'&&saved.etag&&saved.expiresAt>Date.now()&&saved.expiresAt<=Date.now()+60000&&Object.hasOwn(saved,'value')&&(saved.value===null||typeof saved.value==='object'&&!Array.isArray(saved.value)))return saved;
+      }catch{}
+      const snapshot=databaseRequest(path+'/'+id);remember(id,snapshot);return snapshot;
+    },
+    compareAndSet:(id,etag,value)=>{
+      if(!etag)throw new Error('Projection ETag unavailable');
+      try{
+        const result=databaseRequest(path+'/'+id,'put',value,etag);drop(id);
+        if(result.conflict){forceRead.add(id);return false;}
+        remember(id,{value,etag:result.etag});return true;
+      }catch(error){drop(id);forceRead.add(id);throw error;}
+    }
+  };
+}
+
+// 擁有者可於編輯器執行的純記憶體驗收；不讀寫 Properties/Cache/RTDB，無 UrlFetch。
+function verifyQuotaRuntime(){
+  const bytes=Utilities.computeHmacSha256Signature('7pk-quota-smoke','synthetic-only');
+  const hex=bytes.map(b=>((b+256)%256).toString(16).padStart(2,'0')).join('');
+  if(hex!=='fb6d025b21df7e41f276ed2f3d1fa97ab7dbe67b77901d10d0dccfabc42b6b5a')throw new Error('HMAC runtime mismatch');
+  if(!sameProjection({b:2,a:1,empty:[]},{a:1,b:2})||sameProjection({credits:500},{credits:501}))throw new Error('Projection comparison mismatch');
+  for(const message of ['Service invoked too many times: urlfetch.','單日叫用下列服務的次數過多：urlfetch。','单日调用下列服务的次数过多：urlfetch。'])if(!isDailyUrlFetchError(new Error(message)))throw new Error('Daily quota policy mismatch');
+  for(const message of ['Service invoked too many times in a short time: urlfetch.','短時間內叫用下列服務的次數過多：urlfetch。','單日叫用下列服務的次數過多：properties。'])if(isDailyUrlFetchError(new Error(message)))throw new Error('False daily quota signal');
+  const quota=quotaSignal(300000);if(quota.code!=='resource-exhausted'||quota.reason!=='google-urlfetch-daily'||quota.scope!=='owner'||quota.retryAfterMs!==300000)throw new Error('Quota contract mismatch');
+  const now=Date.now(),record=initializeRecord(now);record.monitor=initializeMonitor(record,now,false);
+  const command={game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'random'},revision:0,requestId:Utilities.getUuid()};
+  const next=planAction(record,command,{now,deck:()=>Array.from({length:54},(_,i)=>i),formula:()=>1}).record;
+  const view=safeView(next),projection=monitorProjection(next,{uid:'synthetic-only',displayName:'Synthetic'});
+  if(view.credits!==490||view.hand[1]!==null||view.deck!==undefined||projection.audit.headRevision!==1||projection.summary.sources.unexplained!==0)throw new Error('Synthetic state mismatch');
+  if(!planAction(next,command,{now}).duplicate||next.game.credits!==490)throw new Error('Replay safety mismatch');
+  const result={verified:true,externalCalls:0,propertiesCalls:0,playerDataModified:false,hmac:true,projectionEquality:true,typedQuota:true,replay:true};
+  console.log(JSON.stringify(result));return result;
 }
 
 const DATABASE_URL='https://golden-7pk-vincenttuan-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -421,20 +513,26 @@ function databaseRequest(path,method='get',value,etag){
   // RTDB PATCH 不支援要求 ETag；帳戶與投影仍使用 GET/PUT 的 CAS。
   if(method!=='patch')headers['X-Firebase-ETag']='true';
   if(etag!==undefined)headers['if-match']=etag;
-  const response=UrlFetchApp.fetch(DATABASE_URL+path+'.json',{method,headers,contentType:'application/json',muteHttpExceptions:true,...(value===undefined?{}:{payload:JSON.stringify(value)})});
+  const response=quotaAwareFetch(DATABASE_URL+path+'.json',{method,headers,contentType:'application/json',muteHttpExceptions:true,...(value===undefined?{}:{payload:JSON.stringify(value)})});
   const code=response.getResponseCode();
   if(code===412)return {conflict:true};
   if(code!==200)throw new GameError('unavailable','雲端暫時忙碌，請重試同一操作。');
   const h=response.getAllHeaders(),key=Object.keys(h).find(k=>k.toLowerCase()==='etag');
   return {value:JSON.parse(response.getContentText()),etag:key?h[key]:undefined};
 }
-function verifyPlayer(idToken){
+function precheckPlayerToken(idToken){
+  // 未驗證 claims 只用來提前拒絕，絕不據此授權或略過 Google 查核。
   if(typeof idToken!=='string'||idToken.length>10000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(idToken))throw new GameError('unauthenticated','請重新登入 Google。');
-  const response=UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+FIREBASE_API_KEY,{method:'post',contentType:'application/json',payload:JSON.stringify({idToken}),muteHttpExceptions:true});
+  let claims;try{claims=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(idToken.split('.')[1])).getDataAsString());}catch{throw new GameError('unauthenticated','登入格式不正確。');}
+  if(!claims||typeof claims!=='object'||Array.isArray(claims)||claims.aud!==PROJECT_ID||claims.iss!=='https://securetoken.google.com/'+PROJECT_ID||typeof claims.sub!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(claims.sub)||!Number.isFinite(claims.exp)||claims.exp*1000<=Date.now()||!Number.isFinite(claims.auth_time)||claims.auth_time<0||!Number.isFinite(claims.iat)||claims.iat>Date.now()/1000+60||claims.firebase?.sign_in_provider!=='google.com')throw new GameError('unauthenticated','登入來源不正確或已過期。');
+  return claims;
+}
+function verifyPlayer(idToken){
+  const claims=precheckPlayerToken(idToken);
+  const response=quotaAwareFetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+FIREBASE_API_KEY,{method:'post',contentType:'application/json',payload:JSON.stringify({idToken}),muteHttpExceptions:true});
   if(response.getResponseCode()!==200)throw new GameError('unauthenticated','Google 登入已失效，請重新登入。');
   const user=JSON.parse(response.getContentText()).users?.[0];
   if(!user||user.disabled||!user.emailVerified||!user.providerUserInfo?.some(p=>p.providerId==='google.com')||!/^[A-Za-z0-9_-]{1,128}$/.test(user.localId))throw new GameError('unauthenticated','請使用已驗證的 Google 帳號。');
-  const claims=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(idToken.split('.')[1])).getDataAsString());
   if(claims.aud!==PROJECT_ID||claims.iss!=='https://securetoken.google.com/'+PROJECT_ID||claims.sub!==user.localId||!Number.isFinite(claims.exp)||claims.exp*1000<=Date.now()||!Number.isFinite(claims.auth_time)||claims.auth_time<Number(user.validSince||0)||claims.iat>Date.now()/1000+60||claims.firebase?.sign_in_provider!=='google.com')throw new GameError('unauthenticated','登入來源不正確。');
   return {uid:user.localId,displayName:user.displayName,photoURL:user.photoUrl};
 }
@@ -462,6 +560,7 @@ function doPost(event){
     if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).some(k=>!['idToken','command'].includes(k)))throw new GameError('invalid-argument','請求格式錯誤。');
     const command=validateCommand(payload.command);
     if(PropertiesService.getScriptProperties().getProperty('GAME_ENABLED')!=='true')throw new GameError('maintenance','安全升級中，請稍後再試。');
+    beginFetchRequest();
     const player=verifyPlayer(payload.idToken),uid=player.uid;
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
@@ -470,13 +569,13 @@ function doPost(event){
     const state=applyCommand(store,uid,command,env);
     // The private account commits first, so realtime game acknowledgement does
     // not wait for the ranking projection. A projection failure never rolls back a hand.
-    try{publishLeaderboard({read:id=>databaseRequest('/leaderboard/'+id),compareAndSet:(id,etag,value)=>!databaseRequest('/leaderboard/'+id,'put',value,etag).conflict},player,state);}catch(e){console.warn('Ranking projection deferred; next action or login repairs it.');}
+    try{publishLeaderboard(projectionStore('/leaderboard'),player,state);}catch(e){console.warn('Ranking projection deferred; next action repairs it.');}
     try{publishMonitor(monitorStore(),player,committedRecord);}catch(e){console.warn('Monitoring projection deferred; canonical account audit retained.');}
-    return jsonResponse({ok:true,requestId:command.requestId,state});
-  }catch(error){return jsonResponse({ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。'}});}
+    return jsonResponse({ok:true,requestId:command.requestId,state,...(fetchQuotaUntil>Date.now()?{quota:quotaDetails()}:{})});
+  }catch(error){return jsonResponse({ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。',...(error.reason==='google-urlfetch-daily'?{reason:error.reason,scope:error.scope,retryAfterMs:error.retryAfterMs}:{})}});}
 }
 function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1});}
-function monitorStore(){return {read:(path,uid)=>databaseRequest('/'+path+'/'+uid),compareAndSet:(path,uid,etag,value)=>!databaseRequest('/'+path+'/'+uid,'put',value,etag).conflict};}
+function monitorStore(){const stores={auditEvents:projectionStore('/auditEvents'),monitorPlayers:projectionStore('/monitorPlayers')};return {read:(path,uid)=>stores[path].read(uid),compareAndSet:(path,uid,etag,value)=>stores[path].compareAndSet(uid,etag,value)};}
 function initializeMonitoring(){
   // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。
   const accounts=databaseRequest('/accounts').value||{},ranking=databaseRequest('/leaderboard').value||{};

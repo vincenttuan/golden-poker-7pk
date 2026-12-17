@@ -1,6 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';
 const root=new URL('../',import.meta.url);
-const paths=['dist/engine.js','dist/leaderboard.js','server/monitor.js','server/game.js','server/arcade-wallet.js'];
+const paths=['dist/engine.js','dist/leaderboard.js','server/projection-equality.js','server/monitor.js','server/game.js','server/arcade-wallet.js'];
 const sources=await Promise.all(paths.map(path=>readFile(new URL(path,root),'utf8')));
 const body=sources.map(s=>s.replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')).join('\n');
 await writeFile(new URL('server/arcade-wallet-bundle.js',root),
