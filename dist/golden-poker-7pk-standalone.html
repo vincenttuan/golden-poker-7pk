@@ -43,16 +43,19 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
 .game-settings{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:12px 0 4px;font-size:12px;color:#ead7a8}.game-settings label{display:flex;align-items:center;gap:6px}.game-settings input,.game-settings select{font:inherit;color:#f4e8c8;background:#082c1e;border:1px solid #9aa878;border-radius:5px;min-height:34px;padding:4px 7px}.game-settings input{width:78px}.game-settings button{min-height:34px;background:#cbb67a;color:#173a28;border-radius:4px;font-weight:700;padding:3px 8px}.game-settings :disabled{opacity:.5}#formulaInfo{margin-left:auto;font-size:11px;color:#b8d3bb}
 .stage-track{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:1px 0 6px}.stage-track span{text-align:center;font-size:11px;letter-spacing:1px;padding:7px 2px;border:1px solid #73987955;border-radius:4px;color:#a0bda8}.stage-track .current{background:#e4ca8e;color:#173925;border-color:#f7dea4;font-weight:700}.stage-track .done{background:#284f37;color:#d7e4c1}
 .cards{grid-template-columns:repeat(7,minmax(0,1fr));gap:11px;padding-top:6px;padding-bottom:6px}.position-number{display:block;text-align:center;font:700 12px/1.4 'Courier New',monospace;color:#ead4a3;margin-bottom:7px;height:17px}.playing-card{aspect-ratio:.66}.cards .card-corner{font-size:23px;left:5px;top:6px}.cards .card-corner span{font-size:20px}.cards .card-corner.bottom{left:auto;right:5px;top:auto;bottom:6px}.cards .pips{font-size:23px}.cards .ace-pip{font-size:64px}.best-card .playing-card{box-shadow:0 0 0 3px #ffe4a1,0 0 22px #f6d17266}.best-card .hold-indicator{color:#ffe3a0}.unused-card{opacity:.42;transform:translateY(5px)}.card-back{background:repeating-linear-gradient(45deg,#164832 0 3px,#276346 3px 5px)}.card-back:before{background:#164832}.card-back:after{content:'7PK'}.joker{background:linear-gradient(145deg,#f8eed6,#fffaf0 45%,#d9e4d4);display:flex;flex-direction:column;justify-content:center;align-items:center;color:#192b24}.joker-label{font:700 13px Georgia;letter-spacing:2px}.joker-star{font-size:62px;line-height:1.4}.joker-wild{font-size:12px;letter-spacing:3px}
-.action-controls{grid-template-columns:1fr 1fr 1fr 1.2fr 1.5fr}.start{background:linear-gradient(#f3dc97,#b48d3c);color:#29351a;box-shadow:0 5px 0 #6b5020,0 7px 7px #0008,inset 0 2px 3px #fff0ba,inset 0 -3px #8e7135}.double-panel p{color:#c7ddc7}.double-panel>div>span{color:#d7d1b2}
+.action-controls{grid-template-columns:1.15fr 1fr 1.5fr 1.5fr}.start{background:linear-gradient(#f3dc97,#b48d3c);color:#29351a;box-shadow:0 5px 0 #6b5020,0 7px 7px #0008,inset 0 2px 3px #fff0ba,inset 0 -3px #8e7135}.double-panel p{color:#c7ddc7}.double-panel>div>span{color:#d7d1b2}
 @keyframes pay-glow{50%{box-shadow:0 0 20px #ffdb8caa}}
 @media(max-width:760px){.cards{gap:7px}.cards .card-corner{font-size:19px}.cards .card-corner span{font-size:17px}.cards .pips{font-size:18px}.cards .ace-pip{font-size:44px}.screen{min-height:0}.game-settings{gap:10px}.joker-star{font-size:40px}.joker-label{font-size:10px;letter-spacing:0}.joker-wild{font-size:10px;letter-spacing:1px}#formulaInfo{width:100%;margin:0;text-align:right}.arcade{padding-top:14px}}
-@media(max-width:520px){.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}.card-slot{flex:0 0 calc((100% - 24px)/4)}.playing-card{aspect-ratio:.7}.cards .card-corner{font-size:20px}.cards .pips{font-size:20px}.cards .ace-pip{font-size:48px}.cards .hold-indicator{font-size:10px;height:21px}.screen{padding:11px 12px 15px}.position-number{font-size:11px;margin-bottom:5px}.stage-track{gap:4px}.stage-track span{font-size:9px;letter-spacing:0}.action-controls{grid-template-columns:repeat(3,1fr);gap:10px}.size-controls{grid-column:1/3}.start{grid-column:3}.arcade-button{min-height:61px}.control-deck{padding:13px 18px 20px}.account-bar{flex-wrap:wrap}.account-name{max-width:100%}.account-buttons{margin-left:auto}.account-bar button{font-size:11px;padding:6px 8px}.game-settings input{width:64px}.game-settings select{max-width:130px}.marquee-suit{display:none}.screen-bottom #bottomHint{display:none}.page-footer{flex-wrap:wrap}.message{min-height:75px}.message small{font-size:11px}.payboard-seal small{font-size:4px}.payboard{grid-template-columns:1fr 60px 1fr;gap:5px}.payout-row{font-size:10px}.payout-row strong{font-size:13px}.meter strong{font-size:25px}}
+@media(max-width:520px){.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}.card-slot{flex:0 0 calc((100% - 24px)/4)}.playing-card{aspect-ratio:.7}.cards .card-corner{font-size:20px}.cards .pips{font-size:20px}.cards .ace-pip{font-size:48px}.cards .hold-indicator{font-size:10px;height:21px}.screen{padding:11px 12px 15px}.position-number{font-size:11px;margin-bottom:5px}.stage-track{gap:4px}.stage-track span{font-size:9px;letter-spacing:0}.action-controls{grid-template-columns:1.2fr 1fr 1.5fr 1.3fr;gap:7px}.size-controls{grid-column:auto}.start{grid-column:auto}.arcade-button{min-height:61px}.control-deck{padding:13px 18px 20px}.account-bar{flex-wrap:wrap}.account-name{max-width:100%}.account-buttons{margin-left:auto}.account-bar button{font-size:11px;padding:6px 8px}.game-settings input{width:64px}.game-settings select{max-width:130px}.marquee-suit{display:none}.screen-bottom #bottomHint{display:none}.page-footer{flex-wrap:wrap}.message{min-height:75px}.message small{font-size:11px}.payboard-seal small{font-size:4px}.payboard{grid-template-columns:1fr 60px 1fr;gap:5px}.payout-row{font-size:10px}.payout-row strong{font-size:13px}.meter strong{font-size:25px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 與 5PK 相同的左側押分控制，牌局中同一位置顯示加注。 */
+.ante-label{font-size:11px;color:#ead7a8;display:flex;align-items:center;justify-content:center;gap:5px}.ante-label input{width:76px;min-width:0;background:#082c1e;color:#fff0bd;border:1px solid #9aa878;border-radius:4px;font:700 15px var(--mono);padding:4px}.ante-label input:disabled{opacity:.65}.bet-adjust #raiseButton{min-height:40px;font-size:14px}.app-version{font-size:14px;color:#ffe6a9;padding:2px 7px;border:1px solid #8f845a;border-radius:4px}.leaderboard-table th{background:#173a28}.leaderboard-note{color:#bdcbb8}@media(max-width:520px){.ante-label{gap:3px;font-size:10px}.ante-label input{width:47px;font-size:12px;padding:4px 1px}.bet-adjust #raiseButton{font-size:11px;padding:5px 1px}.action-controls .arcade-button strong{font-size:16px;letter-spacing:1px}.action-controls .start strong{font-size:20px}.app-version{font-size:13px}}
 
 </style></head>
 <body>
 <main class="arcade">
-  <header class="topbar"><div class="brand"><span class="brand-spade">♠</span><span>經典遊藝場<small>THE ARCADE COLLECTION</small></span></div><div class="toolbar"><button id="soundButton" aria-pressed="true" title="開啟或關閉音效">♪ <span>音效 開</span></button><button id="musicButton" data-state="waiting" aria-pressed="true" aria-label="背景音樂" title="背景音樂：點擊畫面開始">♬ <span>音樂 開</span></button><button id="crtButton" aria-pressed="true">▤ <span>映像管</span></button><button id="helpButton">? <span>玩法</span></button><button id="fullscreenButton" aria-label="切換全螢幕" title="全螢幕">⛶</button></div></header>
+  <header class="topbar"><div class="brand"><span class="brand-spade">♠</span><span>經典遊藝場<small>THE ARCADE COLLECTION</small></span></div><div class="toolbar"><button id="soundButton" aria-pressed="true" title="開啟或關閉音效">♪ <span>音效 開</span></button><button id="musicButton" data-state="waiting" aria-pressed="true" aria-label="背景音樂" title="背景音樂：點擊畫面開始">♬ <span>音樂 開</span></button><button id="crtButton" aria-pressed="true">▤ <span>映像管</span></button><button id="leaderboardButton">🏆 <span>排行榜</span></button><button id="helpButton">? <span>玩法</span></button><button id="fullscreenButton" aria-label="切換全螢幕" title="全螢幕">⛶</button></div></header>
   <section class="cabinet" aria-label="金撲克 7PK 遊戲機">
     <div class="marquee"><span class="marquee-suit">♣<i>♦</i></span><div><p>★ ★ ★ <span>SUPER GOLDEN POKER</span> ★ ★ ★</p><h1>金<span>撲</span>克 <b>7<span>PK</span></b></h1><div class="marquee-sub">經 典 七 張 ・ 電 子 撲 克</div></div><span class="marquee-suit"><i>♥</i>♠</span></div>
     <div class="screen-bezel"><span class="screw tl"></span><span class="screw tr"></span><div class="screen crt" id="screen">
@@ -64,19 +67,20 @@ dialog,.login-dialog{background:linear-gradient(145deg,#244735,#10291d);border-c
       <div id="doublePanel" class="double-panel" hidden><div><small>DOUBLE UP</small><h2>比 大 小</h2><p>小：A、2～6<br>大：8～K</p><span>7 平手重猜 ・ 不扣關數</span></div><div id="doubleCard" class="double-card"></div><div class="double-info"><span>本次挑戰</span><strong id="doubleStake">0</strong><p>可隨時按收分<br>每局最多比大小 5 次</p></div></div>
       <div class="screen-bottom"><span id="roundInfo">局數 0000</span><span id="bottomHint">Space 發牌 · Enter 加注</span><span>54 CARDS</span></div>
     </div><span class="screw bl"></span><span class="screw br"></span></div>
-    <div class="control-deck"><div class="deck-divider"><span>3 → 5 → 6 → 7 · SEVEN CARD STUD</span><span>金撲克・經典再現</span></div><div class="action-controls"><button id="raiseButton" class="arcade-button yellow"><small>RAISE +ANTE</small><strong>加 注</strong><kbd>ENTER</kbd></button><button id="collectButton" class="arcade-button green"><small>TAKE SCORE</small><strong>收 分</strong><kbd>C</kbd></button><button id="doubleButton" class="arcade-button blue"><small>DOUBLE UP</small><strong>比 倍</strong><kbd>D</kbd></button><div class="size-controls"><button id="smallButton" class="arcade-button white"><small>LOW</small><strong>小</strong></button><button id="bigButton" class="arcade-button red"><small>HIGH</small><strong>大</strong></button></div><button id="startButton" class="arcade-button start"><small>DEAL / CHECK</small><strong>發 牌</strong><kbd>SPACE</kbd></button></div></div>
-    <footer class="cabinet-footer"><span><i></i> 虛擬積分・自由試玩</span><button id="resetButton" class="coin-slot">重設試玩</button><span class="serial">GOLDEN POKER<br><span id="appVersion" class="app-version">v1.0.0</span></span></footer>
+    <div class="control-deck"><div class="deck-divider"><span>3 → 5 → 6 → 7 · SEVEN CARD STUD</span><span>金撲克・經典再現</span></div><div class="action-controls"><div class="bet-adjust" role="group" aria-label="調整押分"><label class="ante-label" for="anteInput">底注 <input id="anteInput" aria-label="底注" type="number" min="1" max="1000000" step="1" value="10"></label><div id="betSteps"><button id="betDown" aria-label="押分減少 10">−10</button><button id="betUp" aria-label="押分增加 10">＋10</button></div><button id="raiseButton" hidden>加注 ＋10</button><span id="betHint">下一局沿用底注</span></div><button id="collectButton" class="arcade-button green"><small>TAKE SCORE</small><strong>收 分</strong><kbd>C</kbd></button><div class="size-controls"><button id="smallButton" class="arcade-button white"><small>LOW</small><strong>小</strong></button><button id="bigButton" class="arcade-button red"><small>HIGH</small><strong>大</strong></button></div><button id="startButton" class="arcade-button start"><small>DEAL / CHECK</small><strong>發 牌</strong><kbd>SPACE</kbd></button></div></div>
+    <footer class="cabinet-footer"><span><i></i> 虛擬積分・自由試玩</span><button id="resetButton" class="coin-slot">重設試玩</button><span class="serial">GOLDEN POKER<br><span id="appVersion" class="app-version">v1.1.0</span></span></footer>
   </section><footer class="page-footer"><span>熟悉的按鍵聲，再玩一局的時光。</span><span id="saveStatus">單機版・本機存檔</span></footer>
 </main>
 <dialog id="loginDialog" class="login-dialog" aria-labelledby="loginTitle"><div class="login-spade" aria-hidden="true">♠</div><h2 id="loginTitle">歡迎來到金撲克 7PK</h2><p>Google 登入後，在這個瀏覽器接續個人牌局。</p><div class="login-benefits">首次 1,000 分 <span>・</span> 每日可領 200 分</div><button id="welcomeLogin" class="google-login" disabled>Google 登入</button><p id="loginStatus" role="status" aria-live="polite">正在確認登入狀態…</p><button id="laterLogin" class="later-login">先玩單機版</button></dialog>
+<dialog id="leaderboardDialog" aria-labelledby="leaderboardTitle"><div class="dialog-top"><span id="leaderboardTitle">積 分 排 行 榜</span><button id="closeLeaderboard" aria-label="關閉排行榜">✕</button></div><div class="dialog-body"><p id="leaderboardStatus" role="status">登入 Google 帳號後即可查看排行榜。</p><div class="leaderboard-scroll"><table class="leaderboard-table"><thead><tr><th scope="col">名次</th><th scope="col">玩家</th><th scope="col">積分</th></tr></thead><tbody id="leaderboardBody"></tbody></table></div><p class="leaderboard-note">依 CREDIT 積分列出前 100 名；同分並列，未收 WIN 不計入。這是單機試玩成績，尚未雲端驗證。登入後公開 Google 名稱、頭像與積分；跨裝置以最近同步的本機進度為準。</p></div></dialog>
 <dialog id="helpDialog"><div class="dialog-top"><span>遊 戲 說 明</span><button id="closeHelp" aria-label="關閉說明">✕</button></div><div class="dialog-body"><h2>七張牌，三次加注決策。</h2><ol>
 <li><b>底注：</b>初始 1,000 分，底注預設 10 分。按「發牌」扣底注，發出 3 張，第 2 張蓋牌。</li>
 <li><b>三次決策：</b>每次選「加注」扣一份底注，或「不加注」免費繼續。依序補第 4、5 張 → 第 6 張 → 第 7 張；最後翻開第 2 張。</li>
 <li><b>七選五：</b>54 張牌含 2 張百搭鬼牌，系統選出最大五張。至少兩對才贏，獎金＝總押分 × 倍率，不另退底注。金框標出最佳五張。</li>
-<li><b>收分或比倍：</b>先按「比倍」，再猜大（8～K）或小（A、2～6）。7 平手重猜，不扣關數；鬼牌不參與。猜對翻倍，猜錯本次獎金歸零，最多 5 關。可隨時收分。</li></ol>
+<li><b>收分或比倍：</b>贏分後直接按大（8～K）或小（A、2～6）進行比倍。7 平手重猜，不扣關數；鬼牌不參與。猜對翻倍，猜錯本次獎金歸零，最多 5 關。可隨時收分。</li></ol>
 <h3>帶牌公式</h3><p>每局開始前可切換純隨機／公式。公式模式隨機選一帶或二帶：1 帶 5、2 帶 6、3 帶 7，第 4 張隨機。A=1、K=13；點數乘 2 對 13 取餘數，0 視為 K；二帶做兩次。花色依黑桃→紅心→方塊→梅花轉換，撞牌則順延到可用牌。主牌為鬼牌時，紅／黑鬼分別按黑桃 A／K 推演。這是本作自訂公式，非原廠演算法；公式模式可推測關聯，不適用公平競賽。</p>
 <h3>牌型與賭神彩蛋</h3><p>正式牌型大小優先於倍率：同花大順 &gt; 五梅 &gt; 同花順 &gt; 四條 &gt; 葫蘆 &gt; 同花 &gt; 順子 &gt; 三條 &gt; 兩對。只有最佳五張為三條、且三張 3 全為自然牌時，顯示「賭神三條3」並給 15 倍；葫蘆與四條不套用彩蛋。A 可組 A2345 或 10JQKA，不跨接 KA234。</p>
-<h3>單機進度</h3><p>初始 1,000 分；每日可領 200 分，以台灣時間換日。進度只保存在此瀏覽器，Google 登入用來區隔帳號，不會雲端同步或驗證積分；清除網站資料會失去進度。訪客與 Google 帳號獨立存檔。只供虛擬積分娛樂。</p><div class="settings"><label for="volume">遊戲音量</label><input id="volume" type="range" min="0" max="100" value="32"><output id="volumeValue">32%</output><button id="testSound">試聽得分音</button></div><p class="shortcut">鍵盤：Space 發牌／不加注 · Enter 加注 · D 比倍 · C 收分 · ← 小 · → 大 · M 音效</p></div></dialog>
+<h3>單機進度</h3><p>初始 1,000 分；每日可領 200 分，以台灣時間換日。進度只保存在此瀏覽器，Google 登入用來區隔帳號，不會雲端同步或驗證積分；清除網站資料會失去進度。訪客與 Google 帳號獨立存檔。只供虛擬積分娛樂。</p><div class="settings"><label for="volume">遊戲音量</label><input id="volume" type="range" min="0" max="100" value="32"><output id="volumeValue">32%</output><button id="testSound">試聽得分音</button></div><p class="shortcut">鍵盤：Space 發牌／不加注 · Enter 加注 · C 收分 · ← 小 · → 大 · M 音效</p></div></dialog>
 <script type="module">
 const modules={};
 modules["engine"]=(()=>{
@@ -218,9 +222,10 @@ function reduceAction(s,action,payload={},random={}){
    return {...s,phase:'DOUBLE',doubleCard:null,doubleOutcome:null};
  }
  if(action==='guess'){
-   if(s.phase!=='DOUBLE'||s.doubles>=5||!['big','small'].includes(payload.choice))throw new Error('請先按比倍，再猜大小。');
+   // 中獎後可直接猜大小，一筆動作完成進入比倍與結算，避免額外點擊／重複提交。
+   if(!['SHOWDOWN','DOUBLE'].includes(s.phase)||s.win<=0||s.doubles>=5||!['big','small'].includes(payload.choice))throw new Error('目前不能猜大小。');
    const card=random.card??randomInt(52);if(!Number.isInteger(card)||card<0||card>=52)throw new Error('Invalid double card');
-   const rank=card%13+2;if(rank===7)return {...s,doubleCard:card,doubleOutcome:'tie'}; // 7 平手，不扣關數
+   const rank=card%13+2;if(rank===7)return {...s,phase:'DOUBLE',doubleCard:card,doubleOutcome:'tie'}; // 7 平手，不扣關數
    const success=payload.choice===(rank>=8&&rank<=13?'big':'small');
    return {...s,win:success?s.win*2:0,phase:'SHOWDOWN',doubles:s.doubles+1,doubleCard:card,doubleOutcome:success?'win':'lose'};
  }
@@ -437,6 +442,78 @@ async function withCollectionFeedback({confirm,animate,controller=new AbortContr
 }
 
 return {collectionTiming,animateCollection,withCollectionFeedback};})();
+modules["leaderboard"]=(()=>{
+function googleAvatar(value){
+  return typeof value==='string' && value.length<=2048 && /^https:\/\/[a-z0-9.-]+\.(googleusercontent|ggpht)\.com\//i.test(value) ? value : '';
+}
+function leaderboardEntry(user,state){
+  const name=String(user.displayName||'').trim().slice(0,40);
+  return {name:name&&!name.includes('@')?name:'玩家',photoURL:googleAvatar(user.photoURL),credits:state.credits,revision:state.revision};
+}
+function rankLeaderboard(entries){
+  let rank=0;
+  return Object.entries(entries||{}).filter(([,v])=>v&&Number.isSafeInteger(v.credits)&&v.credits>=0)
+    .map(([uid,v])=>({uid,...v})).sort((a,b)=>b.credits-a.credits||(a.uid<b.uid?1:a.uid>b.uid?-1:0))
+    .slice(0,100).map((v,i,rows)=>{if(i===0||v.credits!==rows[i-1].credits)rank=i+1;return {...v,rank};});
+}
+function setupLeaderboard({document,onVisibility=()=>{}}){
+  const $=id=>document.getElementById(id),dialog=$('leaderboardDialog');let uid=null;
+  $('leaderboardButton').onclick=()=>{dialog.showModal();onVisibility(true);};
+  $('closeLeaderboard').onclick=()=>dialog.close();dialog.addEventListener('close',()=>onVisibility(false));
+  dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
+  return {
+    get open(){return dialog.open;},
+    session(user){uid=user?.uid||null;$('leaderboardBody').replaceChildren();$('leaderboardStatus').textContent=uid?'排行榜載入中…':'登入 Google 帳號後即可查看排行榜。';},
+    update(entries,error=''){
+      if(error){$('leaderboardStatus').textContent=error;return;}
+      const rows=rankLeaderboard(entries);$('leaderboardBody').replaceChildren();
+      for(const entry of rows){
+        const tr=document.createElement('tr');if(entry.uid===uid)tr.className='is-me';
+        const rank=document.createElement('td');rank.textContent=entry.rank;
+        const player=document.createElement('td'),identity=document.createElement('div');identity.className='leaderboard-player';
+        const avatar=googleAvatar(entry.photoURL);if(avatar){const img=document.createElement('img');img.src=avatar;img.alt='';img.width=28;img.height=28;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();identity.append(img);}
+        const name=document.createElement('span');name.textContent=String(entry.name||'玩家')+(entry.uid===uid?'（你）':'');identity.append(name);player.append(identity);
+        const credits=document.createElement('td');credits.textContent=entry.credits.toLocaleString('en-US');tr.append(rank,player,credits);$('leaderboardBody').append(tr);
+      }
+      $('leaderboardStatus').textContent=rows.length?`前 ${rows.length} 位玩家 · 同分並列 · 試玩成績，尚未雲端驗證`:'目前還沒有玩家紀錄。';
+    }
+  };
+}
+// 單機試玩投影：只能寫自己的 UID，並與未來可信任排行榜分開。
+class TrialLeaderboardSync {
+  constructor(api,db,{storage=globalThis.localStorage}={}){
+    this.api=api;this.db=db;this.user=null;this.generation=0;this.stop=null;this.queued=null;this.running=false;
+    let source;try{source=storage.getItem('7pk-ranking-source');}catch{}
+    this.sourceId=/^[a-zA-Z0-9-]{1,64}$/.test(source||'')?source:crypto.randomUUID();
+    try{storage.setItem('7pk-ranking-source',this.sourceId);}catch{}
+  }
+  session(user){this.generation++;this.user=user;this.queued=null;this.stop?.();this.stop=null;}
+  watch(visible,onData=()=>{},onError=()=>{}){
+    this.stop?.();this.stop=null;if(!visible||!this.user)return;
+    const {api,db}=this,generation=this.generation;
+    this.stop=api.onValue(api.query(api.ref(db,'trialLeaderboard'),api.orderByChild('credits'),api.limitToLast(100)),snapshot=>{if(generation===this.generation)onData(snapshot.val());},e=>{if(generation===this.generation)onError(e);});
+  }
+  publish(user,state){
+    if(!user||this.user?.uid!==user.uid)return;
+    this.queued={uid:user.uid,entry:{...leaderboardEntry(user,state),sourceId:this.sourceId,verified:false},generation:this.generation};
+    void this.flush();
+  }
+  async flush(){
+    if(this.running)return;this.running=true;
+    try{while(this.queued){
+      const job=this.queued;this.queued=null;if(job.generation!==this.generation)continue;
+      const {api,db}=this;
+      try{await api.runTransaction(api.ref(db,'trialLeaderboard/'+job.uid),current=>{
+        if(job.generation!==this.generation)return;
+        if(current?.sourceId===job.entry.sourceId&&current.revision>job.entry.revision)return;
+        if(current?.sourceId===job.entry.sourceId&&current.revision===job.entry.revision&&current.credits===job.entry.credits&&current.name===job.entry.name&&current.photoURL===job.entry.photoURL)return;
+        return {...job.entry,updatedAt:api.serverTimestamp()};
+      },{applyLocally:false});}catch{/* 排名失敗不影響牌局；下次操作／登入再同步。 */}
+    }}finally{this.running=false;}
+  }
+}
+
+return {googleAvatar,leaderboardEntry,rankLeaderboard,setupLeaderboard,TrialLeaderboardSync};})();
 modules["ui"]=(()=>{
 const {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible}=modules["engine"];
 const {LocalGameService}=modules["game-service"];
@@ -445,15 +522,20 @@ const {serviceConfig}=modules["service-config"];
 const {ArcadeSound}=modules["sound"];
 const {cardMarkup}=modules["cards"];
 const {animateCollection,collectionTiming,withCollectionFeedback}=modules["collection"];
+const {setupLeaderboard,TrialLeaderboardSync}=modules["leaderboard"];
 const $=id=>document.getElementById(id),number=n=>n.toLocaleString('en-US');
 const sound=new ArcadeSound(),standalone=document.documentElement.dataset.standalone==='true';
 let state=freshState(),service=null,user=null,busy=false,session=0,unsubscribe=null,notice=null,masked=new Set(),collection=null,collectionController=null,authAPI=null,auth=null,loginPending=false;
+let rankingSync=null,stateLoaded=false;
+const leaderboard=setupLeaderboard({document,onVisibility:()=>syncRanking()});
+function syncRanking(){rankingSync?.watch(leaderboard.open&&!document.hidden,entries=>leaderboard.update(entries),()=>leaderboard.update(null,'排行榜暫時無法讀取，請稍後重試。'));}
+function publishRanking(){if(user&&service&&stateLoaded&&rankingSync)rankingSync.publish(user,state);}
 let preferences={};try{preferences=JSON.parse(localStorage.getItem('7pk-preferences')||'{}');}catch{}
 sound.enabled=preferences.sound!==false;sound.musicEnabled=preferences.music!==false;sound.volume=Number.isFinite(preferences.volume)?Math.max(0,Math.min(1,preferences.volume)):.32;
 if(preferences.crt===false)$('screen').classList.remove('crt');
 const account=document.createElement('div');account.className='account-bar';account.innerHTML='<span class="account-name" id="accountName">正在開啟單機牌桌…</span><div class="account-buttons"><button id="dailyButton" disabled>每日 ＋200</button><button id="loginButton" disabled>Google 登入</button><button id="logoutButton" hidden>登出</button></div>';
 document.querySelector('.marquee').after(account);
-const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>底注 <button id="betDown" aria-label="減少底注">−10</button><input id="anteInput" aria-label="底注" type="number" min="1" max="1000000" step="1" value="10"><button id="betUp" aria-label="增加底注">＋10</button></label><label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="random">純隨機</option><option value="formula">傳統帶牌公式</option></select></label><span id="formulaInfo">1,000 起始分・單機版</span>';
+const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="random">純隨機</option><option value="formula">傳統帶牌公式</option></select></label><span id="formulaInfo">1,000 起始分・單機版</span>';
 document.querySelector('.screen-top').after(setup);
 document.querySelector('.screen-top>span:last-child').innerHTML='兩對起獎 · 雙鬼百搭';
 document.querySelector('.cabinet-footer>span:first-child').innerHTML='<i></i> 單機試玩・虛擬積分';
@@ -469,14 +551,14 @@ function message(){
  if(busy)return ['正在發牌…','本局操作處理中'];
  if(state.phase==='DOUBLE')return [state.doubleOutcome==='tie'?'開出 7・平手重猜':'請猜大或小',`小 A、2～6 · 大 8～K · 已過 ${state.doubles}/5 關`];
  if(isStage(state))return [`第 ${state.phase.slice(-1)} 次決策・加注或繼續`,state.credits>=state.bet?`加注 ＋${number(state.bet)} 分，或不加注繼續 · 第 2 張結算翻開`:'餘額不足加注，仍可按「不加注」繼續'];
- if(state.win>0)return [state.doubleOutcome==='win'?'猜中了！得分翻倍':`${state.result.name}！`,state.doubles>=5?'已完成五關，請收分':'按收分入袋，或按比倍挑戰'];
+ if(state.win>0)return [state.doubleOutcome==='win'?'猜中了！得分翻倍':`${state.result.name}！`,state.doubles>=5?'已完成五關，請收分':'直接按「大／小」比倍，或按收分入袋'];
  if(state.doubleOutcome==='lose')return ['比倍未猜中・獎金歸零','按發牌開始下一局'];
  if(state.phase==='SHOWDOWN')return [state.result?.multiplier? '本局已收分':'未達兩對・再接再厲','最佳五張已標示，按發牌開始下一局'];
  return ['金撲克 7PK・請按發牌','3 → 5 → 6 → 7 張・三次加注決策'];
 }
 function renderMeters(){$('credits').textContent=number(collection?.credits??state.credits);$('win').textContent=number(collection?.win??state.win);$('bet').textContent=number(state.totalBet);$('doubleStake').textContent=number(state.win);}
 function render(){
- const live=!!service&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null;
+ const live=!!service&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
  let currentResult=state.result;
@@ -487,10 +569,11 @@ function render(){
  $('cards').hidden=showDouble;$('doublePanel').hidden=!showDouble;$('doubleCard').innerHTML=cardMarkup(state.doubleCard??0,{back:state.doubleCard===null||masked.has('guess')});
  const step={BET_INIT:0,STAGE_1:1,STAGE_2:2,STAGE_3:3,SHOWDOWN:4,DOUBLE:4}[state.phase];
  $('stageTrack').innerHTML=['3 張 · 暗 1','5 張 · 暗 1','6 張 · 暗 1','7 張 · 對獎'].map((label,i)=>`<span class="${step===i+1?'current':step>i+1?'done':''}">${label}</span>`).join('');
- $('raiseButton').disabled=!live||!stage||state.credits<state.bet;$('raiseButton').querySelector('small').textContent='加 '+number(state.bet)+' 分';
+ $('raiseButton').disabled=!live||!stage||state.credits<state.bet;$('raiseButton').textContent='加注 ＋'+number(state.bet);$('raiseButton').hidden=!stage;$('betSteps').hidden=stage;
+ $('betHint').textContent=stage?'本局底注已鎖定':'下一局沿用底注';
  $('startButton').disabled=!live||(!stage&&!ready())||(!stage&&state.credits<=0);$('startButton').querySelector('strong').textContent=stage?'不加注':'發 牌';
- $('collectButton').disabled=!live||state.win<=0;$('doubleButton').disabled=!live||state.phase!=='SHOWDOWN'||state.win<=0||state.doubles>=5;
- $('smallButton').disabled=$('bigButton').disabled=!live||state.phase!=='DOUBLE';
+ $('collectButton').disabled=!live||state.win<=0;
+ $('smallButton').disabled=$('bigButton').disabled=!live||!['SHOWDOWN','DOUBLE'].includes(state.phase)||state.win<=0||state.doubles>=5;
  $('anteInput').disabled=$('dealMode').disabled=$('betUp').disabled=$('betDown').disabled=!canDeal;
  $('dailyButton').disabled=!canDeal||state.lastDaily===taiwanDate();$('dailyButton').textContent=state.lastDaily===taiwanDate()?'今日已領':'每日 ＋200';
  $('resetButton').disabled=busy||serviceConfig.mode!=='local';$('logoutButton').hidden=!user;$('logoutButton').disabled=busy;$('loginButton').hidden=!!user||standalone;
@@ -501,11 +584,11 @@ function render(){
  $('screen').classList.toggle('is-collecting',!!collection);
 }
 async function selectSession(nextUser){
- const token=++session;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;state=freshState();notice=null;busy=true;render();
+ const token=++session;stateLoaded=false;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;rankingSync?.session(user);leaderboard.session(user);syncRanking();state=freshState();notice=null;busy=true;render();
  try{
    const next=serviceConfig.mode==='cloud'?new CloudGameService(nextUser,{endpoint:serviceConfig.endpoint}):new LocalGameService(nextUser?.uid||'guest');
-   service=next;const saved=await next.load();if(token!==session){next.dispose();return;}state=saved;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=state.mode;
-   unsubscribe=service.subscribe(s=>{if(!busy&&s.revision>state.revision){state=s;notice=['另一個分頁已更新進度','已載入最新牌局'];render();}});
+   service=next;const saved=await next.load();if(token!==session){next.dispose();return;}state=saved;stateLoaded=true;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=state.mode;
+   publishRanking();unsubscribe=service.subscribe(s=>{if(!busy&&s.revision>state.revision){state=s;publishRanking();notice=['另一個分頁已更新進度','已載入最新牌局'];render();}});
  }catch(e){notice=['無法開啟存檔',e.message];}
  finally{if(token===session){busy=false;render();}}
 }
@@ -521,7 +604,7 @@ async function execute(action,payload={}){
        let last=0;return animateCollection({amount:old.win,credits:old.credits,signal,onStep:v=>{if(token!==session)return;collection={...collection,...v};renderMeters();if(performance.now()-last>60){sound.play('count');last=performance.now();}}});
      },onWaiting:()=>{}});collection=null;collectionController=null;
    }else next=await confirm();
-   if(token!==session)return;state=next;
+   if(token!==session)return;state=next;publishRanking();
    if(action==='deal'||action==='advance'){
      const indices=action==='deal'?[0,1,2]:Array.from({length:state.hand.length-old.hand.length},(_,i)=>i+old.hand.length);
      if(action==='advance'&&state.phase==='SHOWDOWN')indices.unshift(1);
@@ -537,7 +620,7 @@ async function execute(action,payload={}){
  finally{if(token===session){busy=false;masked.clear();collection=null;collectionController=null;render();}}
 }
 function start(){if($('startButton').disabled)return;if(isStage(state))void execute('advance',{raise:false});else void execute('deal',{bet:Number($('anteInput').value),mode:$('dealMode').value});}
-$('startButton').onclick=start;$('raiseButton').onclick=()=>execute('advance',{raise:true});$('collectButton').onclick=()=>execute('collect');$('doubleButton').onclick=()=>execute('double');$('smallButton').onclick=()=>execute('guess',{choice:'small'});$('bigButton').onclick=()=>execute('guess',{choice:'big'});$('dailyButton').onclick=()=>execute('daily');
+$('startButton').onclick=start;$('raiseButton').onclick=()=>execute('advance',{raise:true});$('collectButton').onclick=()=>execute('collect');$('smallButton').onclick=()=>execute('guess',{choice:'small'});$('bigButton').onclick=()=>execute('guess',{choice:'big'});$('dailyButton').onclick=()=>execute('daily');
 for(const [id,delta] of [['betDown',-10],['betUp',10]])$(id).onclick=()=>{$('anteInput').value=Math.max(1,Math.min(MAX_BET,state.credits,Number($('anteInput').value)+delta));};
 $('resetButton').onclick=()=>{if(confirm('重設這個帳號的本機試玩進度為 1,000 分？目前牌局和得分會清除。'))void execute('reset');};
 $('soundButton').onclick=async()=>{sound.enabled=!sound.enabled;await sound.unlock();savePreferences();renderSound();};$('musicButton').onclick=async()=>{sound.musicEnabled=!sound.musicEnabled;await sound.unlock();savePreferences();renderSound();};
@@ -552,17 +635,19 @@ $('welcomeLogin').onclick=()=>{
 };
 $('logoutButton').onclick=async()=>{try{await authAPI.signOut(auth);}catch(e){notice=['登出未完成',e.message];render();}};
 document.addEventListener('keydown',e=>{
- if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
- const key=e.key.toLowerCase(),id={enter:'raiseButton',d:'doubleButton',c:'collectButton',arrowleft:'smallButton',arrowright:'bigButton',m:'soundButton'}[key];
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||$('leaderboardDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
+ const key=e.key.toLowerCase(),id={enter:'raiseButton',c:'collectButton',arrowleft:'smallButton',arrowright:'bigButton',m:'soundButton'}[key];
  if(key===' '){e.preventDefault();start();}else if(id){e.preventDefault();$(id).click();}
 });
 document.addEventListener('pointerdown',()=>{void sound.unlock();});document.addEventListener('keydown',()=>{void sound.unlock();},{once:true});
-document.addEventListener('visibilitychange',()=>{sound.syncMusic();if(document.hidden)collectionController?.abort();else render();});window.addEventListener('pagehide',()=>{collectionController?.abort();sound.stopMusic();});
+document.addEventListener('visibilitychange',()=>{sound.syncMusic();syncRanking();if(document.hidden)collectionController?.abort();else render();});window.addEventListener('pagehide',()=>{collectionController?.abort();sound.stopMusic();rankingSync?.watch(false);});
 async function boot(){
- renderSound();await selectSession(null);if(standalone)return;
+ renderSound();await selectSession(null);if(standalone){$('leaderboardStatus').textContent='離線單檔版不連接排行榜，請在網站以 Google 登入查看。';return;}
  try{
-   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js')]);
-   authAPI=api;auth=api.getAuth(initializeApp(firebaseConfig));auth.languageCode='zh-TW';$('loginButton').disabled=$('welcomeLogin').disabled=false;
+   const [{initializeApp},api,{firebaseConfig}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),import('./firebase-config.js?v=1.1.0')]);
+   authAPI=api;const app=initializeApp(firebaseConfig);auth=api.getAuth(app);auth.languageCode='zh-TW';$('loginButton').disabled=$('welcomeLogin').disabled=false;
+   // 排行榜獨立載入，失敗不影響登入或單機遊戲。
+   void import('https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js').then(dbAPI=>{rankingSync=new TrialLeaderboardSync(dbAPI,dbAPI.getDatabase(app));rankingSync.session(user);syncRanking();publishRanking();}).catch(()=>leaderboard.update(null,'排行榜連線失敗，單機遊戲仍可繼續。'));
    api.onAuthStateChanged(auth,async u=>{if(u){$('loginDialog').close();await selectSession(u);}else{if(user)await selectSession(null);$('loginStatus').textContent='Google 帳號分開保存本機進度；也可先單機試玩。';if(!$('loginDialog').open)$('loginDialog').showModal();}});
  }catch{$('loginButton').disabled=true;$('loginButton').textContent='登入暫不可用';$('loginStatus').textContent='無法連接 Google，仍可直接單機試玩。';}
 }

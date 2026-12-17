@@ -136,9 +136,10 @@ export function reduceAction(s,action,payload={},random={}){
    return {...s,phase:'DOUBLE',doubleCard:null,doubleOutcome:null};
  }
  if(action==='guess'){
-   if(s.phase!=='DOUBLE'||s.doubles>=5||!['big','small'].includes(payload.choice))throw new Error('請先按比倍，再猜大小。');
+   // 中獎後可直接猜大小，一筆動作完成進入比倍與結算，避免額外點擊／重複提交。
+   if(!['SHOWDOWN','DOUBLE'].includes(s.phase)||s.win<=0||s.doubles>=5||!['big','small'].includes(payload.choice))throw new Error('目前不能猜大小。');
    const card=random.card??randomInt(52);if(!Number.isInteger(card)||card<0||card>=52)throw new Error('Invalid double card');
-   const rank=card%13+2;if(rank===7)return {...s,doubleCard:card,doubleOutcome:'tie'}; // 7 平手，不扣關數
+   const rank=card%13+2;if(rank===7)return {...s,phase:'DOUBLE',doubleCard:card,doubleOutcome:'tie'}; // 7 平手，不扣關數
    const success=payload.choice===(rank>=8&&rank<=13?'big':'small');
    return {...s,win:success?s.win*2:0,phase:'SHOWDOWN',doubles:s.doubles+1,doubleCard:card,doubleOutcome:success?'win':'lose'};
  }

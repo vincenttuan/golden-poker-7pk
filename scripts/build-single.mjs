@@ -1,10 +1,10 @@
 import {readFile,writeFile} from 'node:fs/promises';
-const root=new URL('../dist/',import.meta.url),names=['engine','game-service','secure-service','service-config','sound','cards','collection','ui'];
+const root=new URL('../dist/',import.meta.url),names=['engine','game-service','secure-service','service-config','sound','cards','collection','leaderboard','ui'];
 let bundle='const modules={};\n';
 for(const name of names){
  let code=await readFile(new URL(name+'.js',root),'utf8');
  const exports=[...code.matchAll(/export\s+(?:async\s+)?(?:function|class|const|let)\s+(\w+)/g)].map(m=>m[1]);
- code=code.replace(/import\s*\{([^}]+)\}\s*from\s*'\.\/([^']+)\.js';/g,(_,bindings,source)=>`const {${bindings}}=modules[${JSON.stringify(source)}];`);
+ code=code.replace(/import\s*\{([^}]+)\}\s*from\s*'\.\/([^']+)\.js(?:\?v=[^']+)?';/g,(_,bindings,source)=>`const {${bindings}}=modules[${JSON.stringify(source)}];`);
  code=code.replace(/export\s+(?=(?:async\s+)?(?:function|class|const|let)\s)/g,'');
  bundle+=`modules[${JSON.stringify(name)}]=(()=>{\n${code}\nreturn {${exports.join(',')}};})();\n`;
 }

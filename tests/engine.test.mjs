@@ -49,11 +49,13 @@ test('formula uses documented ranks and suits and avoids collision across full 5
  const collision=deck([c(1),c(2,1),c(4,3),c(5,2)]);const related=formulaDeck(collision,1);assert.notEqual(related[4],collision[1]);
  for(let i=0;i<300;i++){const d=shuffledDeck();for(const mode of [1,2]){const f=formulaDeck(d,mode);assert.equal(f.length,54);assert.equal(new Set(f).size,54);assert.deepEqual(f.slice(0,4),d.slice(0,4));}}
 });
-test('double requires entry; sevens tie without loss or consuming a round; max 5 wins',()=>{
- let s=finish([8,9,10,11,12,20,30]);assert.throws(()=>reduceAction(s,'guess',{choice:'big'},{card:c(8)}));
- s=reduceAction(s,'double');const win=s.win;s=reduceAction(s,'guess',{choice:'big'},{card:c(7)});assert.equal(s.win,win);assert.equal(s.doubles,0);assert.equal(s.phase,'DOUBLE');
- for(let i=1;i<=5;i++){s=reduceAction(s,'guess',{choice:i%2?'small':'big'},{card:i%2?c(1):c(13)});assert.equal(s.doubles,i);assert.equal(s.win,win*2**i);if(i<5)s=reduceAction(s,'double');}
- assert.throws(()=>reduceAction(s,'double'));assert.ok(validSaved(s));
+test('direct guess from winnings; seven ties enter DOUBLE and five wins need no extra action',()=>{
+ let s=finish([8,9,10,11,12,20,30]);const win=s.win;
+ s=reduceAction(s,'guess',{choice:'big'},{card:c(7)});assert.equal(s.win,win);assert.equal(s.doubles,0);assert.equal(s.phase,'DOUBLE');
+ for(let i=1;i<=5;i++){s=reduceAction(s,'guess',{choice:i%2?'small':'big'},{card:i%2?c(1):c(13)});assert.equal(s.doubles,i);assert.equal(s.win,win*2**i);}
+ assert.throws(()=>reduceAction(s,'guess',{choice:'big'},{card:c(8)}));assert.throws(()=>reduceAction(s,'double'));assert.ok(validSaved(s));
+ assert.throws(()=>reduceAction(freshState(),'guess',{choice:'big'},{card:c(8)}));
+ assert.throws(()=>reduceAction(reduceAction(s,'collect'),'guess',{choice:'big'},{card:c(8)}));
 });
 test('double loss zeros winnings only and collection while guessing is allowed',()=>{
  const start=reduceAction(finish([8,9,10,11,12,20,30]),'double');

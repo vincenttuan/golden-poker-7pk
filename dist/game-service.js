@@ -1,4 +1,4 @@
-import {freshState,reduceAction,validSaved,publicState} from './engine.js';
+import {freshState,reduceAction,validSaved,publicState} from './engine.js?v=1.1.0';
 export class LocalPreviewService {
  constructor(){this.state=freshState();this.enabled=true;this.persistent=false;}
  async load(){return publicState(this.state);}

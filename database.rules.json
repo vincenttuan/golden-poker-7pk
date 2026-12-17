@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "trialLeaderboard": {
+      ".indexOn": ["credits"],
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && query.orderByChild === 'credits' && query.limitToLast != null && query.limitToLast > 0 && query.limitToLast <= 100",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && newData.exists()",
+        ".validate": "newData.hasChildren(['name','photoURL','credits','revision','sourceId','verified','updatedAt']) && (!data.exists() || newData.child('sourceId').val() !== data.child('sourceId').val() || newData.child('revision').val() >= data.child('revision').val())",
+        "name": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40 && !newData.val().contains('@')"},
+        "photoURL": {".validate": "newData.isString() && newData.val().length <= 2048 && (newData.val() === '' || newData.val().matches(/^https:[/][/][a-zA-Z0-9.-]+[.](googleusercontent|ggpht)[.]com[/].*/))"},
+        "credits": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007135254740791 && newData.val() % 1 === 0"},
+        "revision": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"},
+        "sourceId": {".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9-]{1,64}$/)"},
+        "verified": {".validate": "newData.val() === false"},
+        "updatedAt": {".validate": "newData.isNumber() && newData.val() === now"},
+        "$other": {".validate": false}
+      }
+    }
+  }
+}

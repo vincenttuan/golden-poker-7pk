@@ -33,7 +33,7 @@
 
 依正式牌型階級和踢腳點數選最大五張，**不是選最高倍率**。只有最佳牌型是三條且三張 3 為自然牌時有彩蛋；葫蘆、四條不套用。總押分乘倍率為獎金，不另外退底注。
 
-贏分可收分，或先按比倍再猜大小：小=A、2～6，大=8～K；7 平手重猜、不扣關數，比倍不含鬼牌。猜對翻倍、猜錯獎金歸零，最多五關。每日可領 200 分，台灣時間 00:00 換日；可重設本機試玩為 1,000 分。
+贏分可收分，或直接按大／小比倍：小=A、2～6，大=8～K；7 平手重猜、不扣關數，比倍不含鬼牌。猜對翻倍後可直接再猜，猜錯獎金歸零，最多五關。每日可領 200 分，台灣時間 00:00 換日；可重設本機試玩為 1,000 分。
 
 ## 帶牌公式
 
@@ -51,9 +51,17 @@ npm run serve
 
 本機網址 `http://localhost:5177`。無 npm 相依套件；使用 Node.js 22 以上。`dist/golden-poker-7pk-standalone.html` 包含完整 HTML、CSS、JS、原創 SVG 牌面及合成音效，直接開檔即可玩；不要求網路、後端或登入，無外部字型。使用現代 Chrome／Edge 以支援 IndexedDB、Web Crypto 及 Web Audio。
 
-線上版維持 5PK 的置中 Google 登入視窗、點擊才開帳號選擇、登入成功自動關閉、登出和內嵌瀏覽器提示；也能直接選單機試玩。Firebase 僅負責登入，進度只存此瀏覽器 IndexedDB，按 Google UID／訪客分開，無跨裝置同步。Google 登入需網路與授權網域；單檔 file:// 版不啟動 Firebase 登入。
+線上版維持 5PK 的置中 Google 登入視窗、點擊才開帳號選擇、登入成功自動關閉、登出和內嵌瀏覽器提示；也能直接選單機試玩。完整牌局只存此瀏覽器 IndexedDB，按 Google UID／訪客分開，無跨裝置同步。Firebase 負責登入與試玩排行榜投影。Google 登入需網路與授權網域；單檔 file:// 版不啟動 Firebase 登入，排行榜提示到網站登入查看。
 
-快捷鍵：Space 發牌／不加注、Enter 加注、D 比倍、C 收分、←／→ 小／大、M 音效。輸入框、對話框和按鈕有焦點時保留原生鍵盤行為。
+快捷鍵：Space 發牌／不加注、Enter 加注、C 收分、←／→ 直接猜小／大、M 音效。輸入框、對話框和按鈕有焦點時保留原生鍵盤行為。
+
+## v1.1.0 操作與排行榜
+
+押分 −10／＋10 與底注欄位移至左下方，與 5PK 同位置；牌局中同一區域改顯示加注。移除獨立比倍按鈕，右下角明確顯示版本號。
+
+Google 登入後將名稱、頭像、目前 CREDIT 同步到獨立 RTDB `/trialLeaderboard/{uid}`，只在開啟排行榜且頁面可見時訂閱前 100 名。同分並列、後續跳號、0 分可列入，未收 WIN 不算排名，標出自己。不公開 email、牌堆與暗牌。
+
+這是**尚未雲端驗證的試玩排行榜**。每 UID 只能寫自己的有限欄位，分數仍是客戶端計算，不能視為防作弊或正式競賽排名。同裝置透過 revision 防止舊請求覆蓋；跨裝置則以最近同步的裝置進度為準，並不合併或下載另一裝置存檔。排行榜連線失敗不阻擋單機牌局。
 
 ## 架構與未來雲端驗證
 
@@ -64,14 +72,16 @@ npm run serve
 - `dist/ui.js`：畫面、登入、動畫、快捷鍵。
 - `scripts/build-single.mjs`：由同份模組產出完整單檔，不需手動維護第二套規則。
 
-本機存檔可被使用者修改，**未具伺服器防作弊保證**。未來應新建可信任積分或標記試玩積分，不能直接將本機分數視為驗證分數。這版不建立公開排行榜，不將未驗證積分上傳到其他遊戲。
+本機存檔可被使用者修改，**未具伺服器防作弊保證**。未來應新建可信任積分或標記試玩積分，不能直接將本機分數視為驗證分數。試玩排行使用獨立路徑，不寫入其他遊戲或未來可信任排行榜。
 
 ## 部署
 
 GitHub Actions 在 main 推送後測試、重新產生單檔，僅發布 `dist/`。
 
 ```sh
-npx -y firebase-tools@latest deploy --only auth --project golden-7pk-vincenttuan --non-interactive
+npx -y firebase-tools@latest deploy --only auth,database --project golden-7pk-vincenttuan --non-interactive
 ```
 
-Firebase Google 登入授權 `vincenttuan.github.io` 與 `localhost`，回呼使用獨立 Firebase 自有網域。未開啟付費方案、Firestore、Realtime Database 或計分後端。
+Firebase Google 登入授權 `vincenttuan.github.io` 與 `localhost`，回呼使用獨立 Firebase 自有網域。RTDB 為 `golden-7pk-vincenttuan-default-rtdb`（asia-southeast1），僅存試玩排行榜。未開啟付費方案、Firestore 或計分後端。
+
+排行榜規則驗證：啟動 `firebase.emulator.json` 中 port 9139 的 Database emulator，再執行 `node tests/security-rules.mjs`。需開發相依套件 `@firebase/rules-unit-testing` 與 `firebase`；也可用環境變數 `FIREBASE_TEST_PACKAGE` 指向已安裝這些套件的 package.json。涵蓋未登入／錯誤 provider、跨 UID、額外私密欄位、不合法分數及無限制查詢拒絕。

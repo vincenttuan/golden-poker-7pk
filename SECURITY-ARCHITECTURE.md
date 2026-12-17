@@ -31,4 +31,12 @@
 
 本機 IndexedDB 在 readwrite transaction 中檢查 revision 並寫入，抵擋連點和多分頁重複結算；失敗交易不變更分數。BroadcastChannel 通知同帳號其他分頁載入新狀態。
 
+## 試玩排行榜（v1.1.0）
+
+RTDB 僅開 `/trialLeaderboard`：已驗證 Google 登入才能讀取依 credits 索引、最多 100 筆的查詢；每人可讀寫自己的 UID 投影，其他所有路徑預設拒絕。規則限制名稱、Google 頭像網址、整數分數與 revision、sourceId，強制 `verified:false` 與 server timestamp，拒絕額外欄位和刪除。
+
+這是刻意接受客戶端分數的試玩區，驗證欄位型別不代表驗證輸贏。分數可被本機修改；未來正式排行榜必須使用不同路徑和伺服器唯一寫入來源。同一 sourceId 的舊 revision 不得覆蓋較新資料，跨裝置允許最近同步裝置更新。UI 清楚標示未驗證、只含 CREDIT，不傳牌局或 email。
+
+贏分後 `guess` 可直接從 SHOWDOWN 執行，或從既有 DOUBLE 存檔繼續；同一原子動作驗證正獎金、猜測選項與最多五關。7 平手轉入 DOUBLE，不增加已過關數，收分後不能再猜。
+
 參考：[Firebase Google 登入](https://firebase.google.com/docs/auth/web/google-signin)、[驗證 ID token](https://firebase.google.com/docs/auth/admin/verify-id-tokens)。
