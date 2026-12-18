@@ -1,0 +1,131 @@
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js';
+import {initial,act,view,restore,canStart,cue,demonstration} from './model.js';
+import {formulaHints} from '../cheat-sheet.js';
+import {createArcadeAuth} from '../arcade-auth.js';
+import {Feedback} from './feedback.js';
+import {$,renderMeters} from './shared-ui.js';
+const demo=new URL(location.href).searchParams.get('preview')==='1',sound=new Feedback();
+let state=demo?demonstration():initial(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
+$('version').textContent=`v${VERSION}`;
+function message(text){$('feedbackStatus').textContent=text;}
+function connection(text,ok=false){$('connection').textContent=text;$('connection').className='connection '+(ok?'online':'offline');}
+function frame(){const v=view(state);if(canStart(state)){v.bet=draftBet;v.mode=draftMode;}v.revision=wireSeq;return v;}
+function persist(){if(!sessionKey||demo)return;try{sessionStorage.setItem(sessionKey,JSON.stringify({state,draftBet,draftMode,wireSeq,ticket,identity}));}catch{message('瀏覽器無法保存測試進度，請保持此頁開啟。');}}
+function restoreSaved(){try{const saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null');if(!saved)return;state=restore(saved.state);draftBet=saved.draftBet;draftMode=saved.draftMode;wireSeq=saved.wireSeq;ticket=saved.ticket;identity=saved.identity;if(!Number.isSafeInteger(wireSeq)||wireSeq<0||!Number.isSafeInteger(draftBet)||draftBet<10||!['formula','random'].includes(draftMode))throw Error();}catch{state=initial();draftBet=10;draftMode='formula';wireSeq=0;ticket=null;identity=null;message('舊測試進度格式無效，未影響正式存檔。');}}
+function render(){
+  const v=frame();renderMeters(v);
+  const ready=demo||!!user&&connected&&!document.hidden,usable=ready&&!pending,idle=canStart(state),stage=state.phase.startsWith('STAGE_'),prize=state.win>0;
+  $('bet').value=draftBet;$('bet').disabled=!usable||!idle;
+  $('minus').disabled=!usable||!idle||draftBet<=10;$('plus').disabled=!usable||!idle||draftBet+10>Math.min(1000000,state.credits);
+  for(const m of ['formula','random']){$(m).disabled=!usable||!idle;$(m).setAttribute('aria-pressed',String(draftMode===m));}
+  $('raise').disabled=!usable||!stage||state.credits<state.bet;$('raise').querySelector('b').textContent=`加注 +${state.bet}`;
+  $('deal').disabled=!usable||!(stage||idle&&state.credits>=draftBet);$('deal').querySelector('b').textContent=stage?'不加注':'發牌';$('dealHint').textContent=stage?'發下一批牌':'開始新一局';
+  $('collect').disabled=!usable||!prize;for(const id of ['small','big'])$(id).disabled=!usable||!prize||state.doubles>=5;
+  $('modeHint').textContent=idle?'下局可調整底注與模式':'🔒 本局模式已鎖定';$('betHint').textContent=idle?'下局使用底注':'本局底注已鎖定';
+  $('syncStatus').textContent=demo?'畫面預覽':pending?'等候電視確認':connected?'✓ 已同步':'尚未連線';
+  if(!ready&&!demo)$('stage').textContent=connected?'請保持控制台在前景':'請先連接電視';
+  $('hints').replaceChildren(...formulaHints({...v,exact:v.formulaRules===2}).map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));
+}
+function send(m){if(!conn?.open)return false;try{conn.send(m);return true;}catch{return false;}}
+function syncFrame(kind=null){
+  persist();if(demo){pending=false;render();return;}
+  if(!connected||!send({type:'frame',seq:wireSeq,view:frame(),cue:kind})){pending=false;render();return;}
+  pending=true;awaiting=wireSeq;clearTimeout(ackTimer);ackTimer=setTimeout(()=>{if(pending){message('操作已保存在手機，電視尚未確認。請按重新同步，不要重複下注。');$('resync').hidden=false;}},4000);render();
+}
+function audioSync(){
+  const output=$('audioOutput').value==='tv'&&tvAudioReady?'tv':'phone';sound.setActive((demo||connected)&&output==='phone');send({type:'audio',output,settings:sound.settings});
+}
+function loseConnection(text='連線中斷，試玩進度已保留。'){
+  connected=false;pending=false;clearInterval(heartbeat);clearTimeout(ackTimer);clearTimeout(connectTimer);sound.setActive(false);connection('已斷線');$('connectPanel').hidden=false;$('connect').hidden=!ticket;$('connect').textContent='重新連線到電視';$('connect').disabled=!user;message(text);render();
+}
+function closeConnection(sendEnd=false){generation++;if(sendEnd)send({type:'end'});conn?.close();peer?.destroy();conn=null;peer=null;loseConnection(sendEnd?'已結束電視連線。':'連線已關閉。');}
+function readTicket(text){
+  const parsed=parseTicket(text,location.href);
+  if(ticket?.room!==parsed.room){state=initial();draftBet=10;draftMode='formula';wireSeq=0;identity={controller:randomHex(16),resume:randomHex()};}
+  ticket=parsed;identity??={controller:randomHex(16),resume:randomHex()};$('pairDescription').textContent=`請核對電視編號 ${ticket.code}，確認後開始獨立試玩。`;$('connect').hidden=false;$('connect').textContent=`確認連接電視 ${ticket.code}`;$('connect').disabled=!user;render();
+}
+function connect(){
+  if(!user||!ticket||demo)return;void sound.unlock();
+  closeConnection();const gen=++generation;connection('連線中…');$('connect').disabled=true;message('正在連接電視…');
+  try{peer=new Peer(undefined,{debug:0});}catch{loseConnection('裝置連線不支援，請更新手機瀏覽器。');return;}
+  connectTimer=setTimeout(()=>{if(gen!==generation)return;conn?.close();peer?.destroy();loseConnection('連線逾時。請確認電視頁面仍開啟，並先讓兩台連到同一 Wi-Fi。');},20000);
+  peer.on('open',()=>{
+    if(gen!==generation)return;conn=peer.connect('7pk-tv-'+ticket.room,{reliable:true,serialization:'json'});
+    conn.on('open',()=>{if(gen!==generation)return;send({type:'hello',version:1,key:ticket.key,...identity});});
+    conn.on('data',m=>{
+      if(gen!==generation||!m||typeof m!=='object')return;
+      if(m.type==='accepted'){
+        clearTimeout(connectTimer);connected=true;lastPong=Date.now();tvAudioReady=m.tvAudioReady===true;$('audioOutput').options[1].disabled=!tvAudioReady;
+        connection('電視已連線',true);$('connectPanel').hidden=true;message('已連接電視。這是獨立試玩，不會改動正式積分。');audioSync();syncFrame();
+        clearInterval(heartbeat);heartbeat=setInterval(()=>{if(Date.now()-lastPong>10000){conn?.close();loseConnection('電視暫無回應，請重新連線。');return;}send({type:'ping'});},2000);
+      }else if(m.type==='ack'&&m.seq===awaiting){pending=false;clearTimeout(ackTimer);$('resync').hidden=true;render();}
+      else if(m.type==='pong'){lastPong=Date.now();}
+      else if(m.type==='audio-ready'){tvAudioReady=m.ready===true;$('audioOutput').options[1].disabled=!tvAudioReady;message(tvAudioReady?'電視聲音已就緒，可在設定切換輸出。':'電視音訊尚未啟用。');}
+      else if(m.type==='ended'){closeConnection();ticket=null;identity=null;persist();$('connect').hidden=true;message('電視已結束連線，請重新掃碼。');}
+      else if(m.type==='rejected'){conn?.close();loseConnection(typeof m.message==='string'?m.message.slice(0,150):'配對未成功，請重新掃碼。');}
+    });
+    conn.on('close',()=>{if(gen===generation)loseConnection();});conn.on('error',()=>{if(gen===generation)loseConnection('裝置連線失敗，請重新連線。');});
+  });
+  peer.on('error',e=>{if(gen!==generation)return;loseConnection(e.type==='peer-unavailable'?'找不到這台電視，請在電視更新配對碼並重掃。':'配對服務暫時無法連線，請稍後手動重試。');});
+}
+function inputFeedback(kind='button'){void sound.unlock();sound.play(kind);sound.vibrate(45);}
+function perform(action,payload={}){
+  if(!demo&&(!connected||pending||document.hidden))return;
+  try{inputFeedback();const before=state;state=act(state,action,payload);wireSeq++;const kind=cue(before,state,action);sound.play(kind);if(['win','collect'].includes(kind))sound.vibrate([55,45,55]);if(kind==='lose')sound.vibrate([45,70,45]);message(statusText(view(state)));syncFrame(kind);}catch(e){message(e.message);sound.play('error');}
+}
+$('deal').onclick=()=>state.phase.startsWith('STAGE_')?perform('advance',{raise:false}):perform('deal',{bet:draftBet,mode:draftMode});
+$('raise').onclick=()=>perform('advance',{raise:true});$('collect').onclick=()=>perform('collect');for(const choice of ['small','big'])$(choice).onclick=()=>perform('guess',{choice});
+function changeBet(n){if(!canStart(state)||pending||!demo&&!connected)return;if(!Number.isSafeInteger(n)||n<10||n>Math.min(1000000,state.credits)){message('底注需為 10 以上整數，且不能超過試玩積分。');render();return;}const old=draftBet;draftBet=n;inputFeedback(n>=old?'up':'down');wireSeq++;syncFrame();}
+$('minus').onclick=()=>changeBet(draftBet-10);$('plus').onclick=()=>changeBet(draftBet+10);$('bet').onchange=()=>changeBet(Number($('bet').value));
+for(const mode of ['formula','random'])$(mode).onclick=()=>{if(!canStart(state)||pending||!demo&&!connected)return;draftMode=mode;inputFeedback();wireSeq++;syncFrame();};
+function cheat(show){$('cheatPanel').hidden=!show;$('cheatButton').setAttribute('aria-expanded',String(show));inputFeedback();}
+$('cheatButton').onclick=()=>cheat($('cheatPanel').hidden);$('closeCheat').onclick=()=>cheat(false);
+function settings(show){$('settingsPanel').hidden=!show;$('settingsButton').setAttribute('aria-expanded',String(show));}
+$('settingsButton').onclick=()=>settings($('settingsPanel').hidden);$('closeSettings').onclick=()=>settings(false);
+for(const k of ['music','effects','haptics']){$(k).checked=sound.settings[k];$(k).onchange=()=>{void sound.unlock();sound.save({[k]:$(k).checked});audioSync();};}
+for(const k of ['musicVolume','effectsVolume']){$(k).value=sound.settings[k];$(k).oninput=()=>{sound.save({[k]:Number($(k).value)});audioSync();};}
+$('enableSound').onclick=async()=>{const ok=await sound.unlock();audioSync();message(ok?'聲音已啟用；可在設定調整音量。':'瀏覽器尚未允許聲音，請確認系統音量後再試。');};
+$('audioOutput').onchange=audioSync;
+$('vibrationInfo').textContent=navigator.vibrate?'震動依手機與系統設定而定；按鍵會附短震及下沉回饋。':'此瀏覽器不支援網頁震動；仍提供按鍵下沉、亮框與音效。';
+$('disconnect').onclick=()=>{closeConnection(true);ticket=null;identity=null;persist();$('connect').hidden=true;settings(false);};
+$('connect').onclick=connect;
+$('useLink').onclick=()=>{try{readTicket($('pairInput').value.trim());$('pairInput').value='';}catch(e){message(e.message);$('pairDescription').textContent=e.message;}};
+const resync=document.createElement('button');resync.id='resync';resync.textContent='重新同步電視';resync.hidden=true;resync.onclick=()=>{if(connected)syncFrame();else connect();};$('feedbackStatus').after(resync);
+function stopScan(){clearTimeout(scanTimer);scanTimer=null;cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;$('camera').srcObject=null;}
+function closeScan(){stopScan();$('scanner').close();}
+$('closeScanner').onclick=closeScan;$('scanner').addEventListener('cancel',stopScan);$('scanner').addEventListener('close',stopScan);
+$('scan').onclick=async()=>{
+  if(!user)return;$('scanner').showModal();$('cameraStatus').textContent='請允許相機，對準電視上的 QR Code。';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(!$('scanner').open||document.hidden){stream.getTracks().forEach(t=>t.stop());return;}cameraStream=stream;$('camera').srcObject=stream;await $('camera').play();
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),deadline=Date.now()+60000;
+    const scan=()=>{
+      if(!cameraStream||!$('scanner').open)return;if(Date.now()>deadline){stopScan();$('cameraStatus').textContent='掃描已暫停，請關閉後重試，或貼上配對連結。';return;}
+      const video=$('camera');if(video.readyState>=2){const ratio=Math.min(1,720/video.videoWidth);canvas.width=Math.round(video.videoWidth*ratio);canvas.height=Math.round(video.videoHeight*ratio);ctx.drawImage(video,0,0,canvas.width,canvas.height);const found=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:'dontInvert'});if(found){try{readTicket(found.data);closeScan();return;}catch(e){$('cameraStatus').textContent=e.message;}}}scanTimer=setTimeout(scan,160);
+    };scan();
+  }catch{stopScan();$('cameraStatus').textContent='無法開啟相機。請允許網站相機權限，或改貼完整配對連結。';}
+};
+let initialLink=location.hash?location.href:null,authInitialized=false;if(initialLink)history.replaceState(null,'',location.pathname+location.search);
+function authChanged(next){
+  if(authInitialized&&user?.uid===next?.uid){return;}authInitialized=true;if(user&&user.uid!==next?.uid)closeConnection(true);user=next;
+  $('login').hidden=!!user;$('scan').disabled=!user;$('useLink').disabled=!user;$('login').disabled=false;
+  $('authStatus').textContent=user?'Google 已登入，請掃碼並確認配對。':'請先使用 Google 登入，再連接電視。';
+  if(user){sessionKey='7pk-tv-preview-session:'+user.uid;restoreSaved();if(initialLink){try{readTicket(initialLink);}catch(e){message(e.message);$('pairDescription').textContent=e.message;}initialLink=null;}else if(ticket){$('connect').hidden=false;$('connect').textContent='恢復上次電視連線';$('connect').disabled=false;$('pairDescription').textContent=`電視編號 ${ticket.code}`;}}
+  render();
+}
+async function initializeAuth(){
+  $('login').disabled=true;$('authStatus').textContent='正在確認 Google 登入…';let timer;
+  try{
+    const [appSdk,authSdk]=await Promise.race([Promise.all([import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js')]),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('登入元件載入逾時')),15000);})]);
+    arcade=await createArcadeAuth({appSdk,authSdk,gameId:'golden-poker-7pk',migrateLegacyDefault:true});
+    arcade.watch(sessions=>authChanged(sessions.find(s=>s.id==='golden-poker-7pk')?.user||null));authChanged(arcade.auth.currentUser);
+    $('login').disabled=false;
+    $('login').onclick=()=>{const signing=arcade.signIn();$('login').disabled=true;signing.then(()=>authChanged(arcade.auth.currentUser)).catch(e=>{$('authStatus').textContent=e.message||'登入未完成，請再試一次。';}).finally(()=>{$('login').disabled=false;});};
+  }catch(e){$('authStatus').textContent=`登入尚未就緒：${e.message||'請檢查網路'}`;$('login').textContent='重試登入連線';$('login').disabled=false;$('login').onclick=initializeAuth;}finally{clearTimeout(timer);}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopScan();render();}else{if(connected)syncFrame();render();}});
+window.addEventListener('pagehide',()=>{persist();stopScan();sound.stop();conn?.close();peer?.destroy();});
+window.addEventListener('keydown',e=>{if(/input|textarea|select/i.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||$('scanner').open)return;const key=e.key.toLowerCase();if(key==='h'){cheat($('cheatPanel').hidden);return;}const id=key===' '?'deal':key==='enter'?'raise':key==='arrowleft'?'small':key==='arrowright'?'big':key==='c'?'collect':null;if(id&&!$(id).disabled){e.preventDefault();$(id).click();}});
+if(demo){$('connectPanel').hidden=true;connection('畫面預覽',false);message('UI 測試：未登入、未連電視，不影響正式積分。');sound.setActive(true);render();}
+else{render();initializeAuth();}

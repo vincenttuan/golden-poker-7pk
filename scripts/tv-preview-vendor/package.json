@@ -1,0 +1,1 @@
+{"private":true,"description":"Pinned browser-only dependencies for the isolated TV preview","dependencies":{"peerjs":"1.5.5","qrcode-generator":"2.0.4","jsqr":"1.4.0"}}

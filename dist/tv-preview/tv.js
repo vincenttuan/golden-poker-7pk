@@ -1,0 +1,62 @@
+import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame} from './protocol.js';
+import {demonstration,view} from './model.js';
+import {$,renderTV} from './shared-ui.js';
+import {Feedback} from './feedback.js';
+const sound=new Feedback({haptics:false});
+let peer,room,holder=null,active=null,lastSeq=-1,lastSeen=0,lastView=null,pairLink='',audioReady=false,tvOutput=false,generation=0;
+$('version').textContent=`v${VERSION}`;
+function status(text,online=false){$('connection').textContent=text;$('connection').className='connection '+(online?'online':'offline');}
+function notice(text){$('tvNotice').textContent=text;$('tvNotice').hidden=!text;}
+function send(message){if(active?.open)try{active.send(message);}catch{}}
+function end(){active?.close();active=null;holder=null;lastView=null;lastSeq=-1;tvOutput=false;sound.setActive(false);$('game').hidden=true;$('pairing').hidden=false;$('end').hidden=true;notice('');}
+function refresh(){
+  generation++;const gen=generation;end();peer?.destroy();status('正在建立配對');$('pairMessage').textContent='';$('qr').textContent='正在連線…';
+  room={room:randomHex(16),key:randomHex(),code:String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0'),expires:Date.now()+TTL,hardExpires:Date.now()+ROOM_TTL};
+  try{peer=new Peer('7pk-tv-'+room.room,{debug:0});}catch{status('連線功能無法啟動');$('pairMessage').textContent='瀏覽器不支援裝置連線，請更新 Chrome 或 Safari。';return;}
+  peer.on('open',()=>{if(gen!==generation)return;pairLink=ticketURL(room,location.href);const qr=qrcode(0,'M');qr.addData(pairLink);qr.make();$('qr').innerHTML=qr.createSvgTag({cellSize:4,margin:4,scalable:true});$('pairCode').textContent=room.code;status('等待手機配對');});
+  peer.on('error',e=>{if(gen!==generation)return;status('連線暫不可用');$('pairMessage').textContent=`配對服務暫時無法連線，請按更新配對碼重試。${e.type==='network'?' 請檢查網路。':''}`;});
+  peer.on('disconnected',()=>{if(gen!==generation)return;status('配對服務已斷線');if(!active?.open)$('pairMessage').textContent='請更新配對碼重試；不會影響正式遊戲。';});
+  peer.on('connection',conn=>{
+    let accepted=false;const timeout=setTimeout(()=>{if(!accepted)conn.close();},10000);
+    conn.on('data',m=>{
+      if(gen!==generation||!m||typeof m!=='object')return;
+      if(!accepted){
+        if(!canJoin(m,room,holder,Date.now())){try{conn.send({type:'rejected',message:'配對已過期、已被使用或驗證不符。'});}catch{}conn.close();return;}
+        if(active?.open&&active!==conn){try{conn.send({type:'rejected',message:'已有手機正在控制，請先結束原連線。'});}catch{}conn.close();return;}
+        holder={controller:m.controller,resume:m.resume};active=conn;accepted=true;clearTimeout(timeout);lastSeen=Date.now();room.key='';$('qr').replaceChildren();pairLink='';
+        $('pairing').hidden=true;$('game').hidden=false;$('end').hidden=false;status('手機已連線',true);notice('等待手機同步牌面…');
+        conn.send({type:'accepted',version:1,tvAudioReady:audioReady});return;
+      }
+      if(conn!==active)return;
+      if(Date.now()>=room.hardExpires){conn.send({type:'ended'});refresh();return;}
+      lastSeen=Date.now();
+      if(m.type==='ping'){sound.setActive(tvOutput);conn.send({type:'pong',tvAudioReady:audioReady});return;}
+      if(m.type==='end'){refresh();return;}
+      if(m.type==='audio'){
+        tvOutput=m.output==='tv'&&audioReady;
+        const safe={};for(const k of ['music','effects'])if(typeof m.settings?.[k]==='boolean')safe[k]=m.settings[k];for(const k of ['musicVolume','effectsVolume'])if(Number.isFinite(m.settings?.[k]))safe[k]=Math.max(0,Math.min(1,m.settings[k]));
+        sound.save(safe);sound.setActive(tvOutput);return;
+      }
+      if(m.type==='frame'){
+        if(!validFrame(m)){conn.send({type:'rejected',message:'牌面格式無效，請重新連線。'});return;}
+        if(m.seq<lastSeq){conn.send({type:'ack',seq:lastSeq});return;}
+        const newer=m.seq>lastSeq&&lastSeq>=0;lastSeq=m.seq;lastView=m.view;renderTV(m.view);notice('');status('手機已連線',true);
+        if(newer&&['card','win','lose','collect','tie'].includes(m.cue))sound.play(m.cue);
+        conn.send({type:'ack',seq:m.seq});
+      }
+    });
+    conn.on('close',()=>{clearTimeout(timeout);if(active!==conn||gen!==generation)return;active=null;sound.setActive(false);status('手機已斷線');notice('手機已斷線，請在手機按「重新連線」；牌局暫停。');});
+    conn.on('error',()=>{if(active===conn)conn.close();});
+  });
+}
+$('refreshPair').onclick=refresh;
+$('copyLink').onclick=async()=>{try{if(!pairLink||Date.now()>=room.expires)throw Error();await navigator.clipboard.writeText(pairLink);$('pairMessage').textContent='已複製，可貼到手機控制台的配對連結欄位。';}catch{$('pairMessage').textContent='無法複製，請掃描 QR Code；碼過期時先更新配對碼。';}};
+$('fullscreen').onclick=()=>{document.documentElement.requestFullscreen?.().catch(()=>notice('請使用瀏覽器全螢幕功能。'));};
+$('tvSound').onclick=async()=>{audioReady=await sound.unlock();$('tvSound').textContent=audioReady?'電視聲音已就緒':'請再按一次開聲音';send({type:'audio-ready',ready:audioReady});if(audioReady)notice('手機設定可選擇「電視」作為聲音輸出。');};
+$('end').onclick=()=>{send({type:'ended'});refresh();};
+const demo=new URL(location.href).searchParams.get('preview')==='1';
+if(demo){$('pairing').hidden=true;$('game').hidden=false;renderTV(view(demonstration()));status('畫面預覽・未連手機');$('prompt').textContent='設計預覽，不是正式牌局';}
+else{
+  refresh();setInterval(()=>{if(!room)return;if(Date.now()>=room.hardExpires){refresh();return;}if(!holder){const sec=Math.max(0,Math.ceil((room.expires-Date.now())/1000));$('expires').textContent=sec?`配對碼有效 ${sec} 秒`:'配對碼已過期，請更新';if(!sec)$('qr').textContent='配對碼已過期';}else if(active&&Date.now()-lastSeen>8000){status('正在等候手機');sound.setActive(false);notice('手機連線暫停，請保持控制台在前景。');}},1000);
+}
+window.addEventListener('pagehide',()=>{sound.stop();active?.close();peer?.destroy();});
