@@ -1,4 +1,4 @@
-import {evaluateFive,compare,formulaTarget} from '../engine.js';
+import {evaluate,evaluateFive,compare,formulaTarget} from '../engine.js';
 const rank=c=>c%13+2;
 export function advisorCard(c){return c>=52?(c===52?'紅鬼':'黑鬼'):`${['♠','♥','♣','♦'][Math.floor(c/13)]}${({11:'J',12:'Q',13:'K',14:'A'}[rank(c)]||rank(c))}`;}
 // 分析入口只複製畫面可見欄位；即使誤傳完整存檔，也不讀暗牌、牌堆或內部帶法。
@@ -7,8 +7,8 @@ export function advisorSnapshot(v){
  return {hand,phase:v.phase,mode:v.mode,bet:v.bet,totalBet:v.totalBet,credits:v.credits,win:v.win,doubles:v.doubles,rounds:v.rounds,formulaRules:v.formulaRules,doubleCard:v.doubleCard,doubleOutcome:v.doubleOutcome};
 }
 function bestVisible(cards){
- if(cards.length<5)return null;let best=null;
- function visit(start,picked){if(picked.length===5){const next=evaluateFive(picked);if(!best||compare(next.vector,best.vector)>0)best=next;return;}
+ if(cards.length<5)return null;if(cards.length===7)return evaluate(cards);let best=null,bestNatural=0;
+ function visit(start,picked){if(picked.length===5){const next=evaluateFive(picked),natural=picked.filter(c=>c<52).length,order=best?compare(next.vector,best.vector):1;if(order>0||order===0&&natural>bestNatural){best=next;bestNatural=natural;}return;}
   for(let i=start;i<cards.length;i++)visit(i+1,[...picked,cards[i]]);
  }visit(0,[]);return best;
 }
@@ -33,6 +33,7 @@ export function analyzeVisible(input){
   }else{result.prediction=[v.doubleOutcome==='lose'?'這次比倍未中，不代表下一次比較容易猜中。':'此局已結束，下一局重新發牌。'];result.suggestion='下一局可重新調整底注；不必為了追回上一局而提高押分。';}
   return result;
  }
+ let formulaStrong=false;
  if(v.mode==='formula'){
   const exact=v.formulaRules===2;
   let steps=[1,2];if(exact&&Number.isInteger(v.hand[0])&&Number.isInteger(v.hand[4]))steps=steps.filter(n=>formulaTarget(v.hand[0],n)===v.hand[4]);
@@ -43,6 +44,15 @@ export function analyzeVisible(input){
     result.prediction.push(`第 ${source+1} 格 ${advisorCard(v.hand[source])} → 第 ${target+1} 格${Number.isInteger(v.hand[target])?'已開 '+advisorCard(v.hand[target])+'；公式對照':'候選'}：${steps.map(n=>`${n===1?'一帶':'二帶'} ${advisorCard(formulaTarget(v.hand[source],n))}`).join('／')}。`);
    }
    if(Number.isInteger(v.hand[5])&&steps.length===1){const candidates=Array.from({length:54},(_,c)=>c).filter(c=>!cards.includes(c)&&formulaTarget(c,steps[0])===v.hand[5]);result.prediction.push(`由第 6 格 ${advisorCard(v.hand[5])} 逆推，第 2 格候選為 ${candidates.map(advisorCard).join('、')||'無符合候選'}；這是公式推算，沒有讀取暗牌。`);}
+   // 將口訣能推得的牌加入候選組合；只有所有有效候選都有中獎組合時才支持加注。
+   if(exact){const projected=[];
+    for(const n of steps){const future=Array.from({length:7},(_,i)=>v.hand[i]??null);for(const [a,b] of [[0,4],[2,6]])if(Number.isInteger(future[a])&&future[b]===null)future[b]=formulaTarget(future[a],n);
+     const hidden=Number.isInteger(future[5])?Array.from({length:54},(_,c)=>c).filter(c=>!future.includes(c)&&formulaTarget(c,n)===future[5]):[null];
+     for(const candidate of hidden){const possible=[...future];possible[1]=candidate;const known=possible.filter(Number.isInteger);if(new Set(known).size===known.length)projected.push(bestVisible(known));}
+    }
+    formulaStrong=projected.length>0&&projected.every(p=>p?.multiplier>0);
+    if(formulaStrong)result.prediction.push(`依本版已預留目標的口訣推演，候選組合均可形成：${[...new Set(projected.map(p=>p.name))].join('／')}。這是依已知規則推算，並非讀取未發牌。`);
+   }
   }
   if(!exact)result.prediction.push('舊版牌局可能因防重複順延，公式目標只供參考。');
  }else{
@@ -51,7 +61,7 @@ export function analyzeVisible(input){
   if(most)result.prediction.push(`目前最多的是 ${['♠','♥','♣','♦'][suit]}，共有 ${most} 張；下一張同花色：${odds(13-most,pool)}。`);
   result.prediction.push(`下一張是鬼牌：${odds(2-jokers,pool)}。以上是單張事件，彼此可能重疊，不是最終中獎率。`);
  }
- const naturalStrong=pairs.length>=2||[...counts.values()].some(n=>n>=3),strong=(best?.multiplier||0)>0||naturalStrong;
- result.suggestion=v.credits<v.bet?'目前積分不足再加一份底注；可按「不加注」繼續，仍能完成本局。':strong?`已見有利組合；若願意增加投入，可考慮加注 ${v.bet} 分。保守選擇仍是不加注，新增押分只放大結算金額，不會改變發牌。`:`目前資訊還不足以支持加注；偏保守建議先按「不加注」，看下一批明牌再判斷。每次加注會多投入 ${v.bet} 分。`;
+ const naturalStrong=pairs.length>=2||[...counts.values()].some(n=>n>=3),strong=(best?.multiplier||0)>0||naturalStrong||formulaStrong;
+ result.suggestion=v.credits<v.bet?'目前積分不足再加一份底注；可按「不加注」繼續，仍能完成本局。':strong?`${formulaStrong?'口訣推演已有有利組合':'已見有利組合'}；若願意增加投入，可考慮加注 ${v.bet} 分。保守選擇仍是不加注，新增押分只放大結算金額，不會改變發牌。`:`目前資訊還不足以支持加注；偏保守建議先按「不加注」，看下一批明牌再判斷。每次加注會多投入 ${v.bet} 分。`;
  return result;
 }

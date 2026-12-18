@@ -20,6 +20,12 @@ test('sixth card produces only public inverse candidates, excluding visible card
  const v={...base,phase:'STAGE_3',hand:[0,null,2,40,formulaTarget(0,1),formulaTarget(11,1)]};
  assert.match(analyzeVisible(v).prediction.join(''),/第 2 格候選為.*沒有讀取暗牌/);
 });
+test('confirmed mnemonic deductions contribute to advice without opening the hidden card',()=>{
+ const v={...base,phase:'STAGE_3',hand:[0,null,2,3,15,17]};
+ assert.match(analyzeVisible(v).prediction.join(''),/口訣推演.*順子/);
+ assert.match(analyzeVisible(v).suggestion,/口訣推演已有有利組合/);
+ assert.doesNotMatch(analyzeVisible({...v,mode:'random'}).suggestion,/口訣推演/);
+});
 test('random-mode single-card odds use all unseen cards, do not apply formula or claim final win chance',()=>{
  const text=analyzeVisible({...base,mode:'random'}).prediction.join('\n');
  assert.match(text,/6／52（約 11.5%）/);assert.match(text,/11／52（約 21.2%）/);assert.match(text,/2／52（約 3.8%）/);
