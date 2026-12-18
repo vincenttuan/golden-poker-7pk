@@ -26,3 +26,13 @@ function finishPlayerUsage(googleSubject){
     return safeUsageReport(ArcadeUsage.recordUsage({gameId:'golden-poker-7pk',googleSubject,events}));
   }catch{return usageUnavailable();}
 }
+
+// 僅編輯器執行一次；由整合窗口填入共同 runId。只寫 Library 的診斷命名空間。
+function verifyUsageIntegrationRuntime(runId='usage-integration-20261218-1750-v1'){
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(runId))throw new Error('尚未設定共同診斷 runId，請勿執行。');
+  const attempts=quotaFetchAttempts;
+  const usage=safeUsageReport(ArcadeUsage.recordDiagnosticUsage({gameId:'golden-poker-7pk',runId,events:[{at:Date.now(),count:100}]}));
+  if(quotaFetchAttempts!==attempts||usage.status!=='ok'||usage.count!==1000||!usage.warning||!usage.isLowerBound)throw new Error('共用計數診斷未通過，請停止，不要重跑。');
+  const result={verified:true,usageVersion:1,recordedDiagnosticAttempts:100,combinedAtLeast:1000,urlFetchCalls:0,playerDataModified:false};
+  console.log(JSON.stringify(result));return result;
+}

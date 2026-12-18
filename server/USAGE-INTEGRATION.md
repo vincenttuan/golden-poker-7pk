@@ -21,6 +21,8 @@ Shared contract: `arcade-lobby/shared/USAGE-CONTRACT.md`; shared browser module 
 ## Validation / release boundary
 
 - Synthetic tests cover attempted timestamps, retry attribution, failed lookup, missing subject, projection failure, CAS conflict, daily fuse, Library failure/privacy, late HTTP, deadlines, account/reconnect isolation, no pending/state rollback, nonblocking notices and expired/stale snapshots.
-- Local regression result: 213 tests passed; JavaScript syntax and diff whitespace checks passed. Shared notice copy SHA-256: `BB7B70A1440B0CBEA34BEEB902C5C66813112C3A87A5F0CFDAE81CCB45958693`.
+- Local regression result: 215 tests passed; JavaScript syntax and diff whitespace checks passed. Shared notice copy SHA-256: `A7DAD0A1F669E7B75742B3BFF8BD620B6CF36B42A893DB2A26977E4792A5D03D`.
 - No real-player actions, no quota endpoint probes, no live Library invocation in this branch.
-- Pending before deployment: pinned owner-only Library ID/version in the Apps Script manifest, coordinated diagnostic-only zero-UrlFetch runtime check, release version/cache-key update and deployment approval from integration coordination. Do not deploy a draft or enable transfers/triggers/scopes.
+- Candidate manifest pins owner-only `ArcadeUsage` Library version 1 with development mode disabled and unchanged OAuth scopes. Frontend cache keys are prepared for original v2.1.4 / TV v1.0.2.
+- `verifyUsageIntegrationRuntime` must run once only after the other two games have recorded 600 + 300 diagnostic attempts for `usage-integration-20261218-1750-v1`. It adds 100 in the separate diagnostic namespace, requires combined lower-bound 1000/warning true, and asserts zero URL Fetch. Failure requires stopping, not retrying.
+- Pending before deployment: coordinated diagnostic-only runtime success and release window. Preserve the existing deployment URL and enabled service. Do not enable transfers/triggers/scopes or force active players to refresh/login.

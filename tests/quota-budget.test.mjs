@@ -86,6 +86,13 @@ test('daily fuse blocked attempts are excluded and do not reuse a previous verif
  m=h.measure(h.command());assert.equal(m.count,0);assert.equal(m.result.usage.status,'unavailable');assert.equal(h.usageReports.length,n);
 });
 
+test('editor usage consumer uses only diagnostic namespace, exactly 100 attempts and zero URLFetch',()=>{
+ const h=fixture();assert.throws(()=>h.c.verifyUsageIntegrationRuntime(''));let calls=0;
+ h.c.ArcadeUsage.recordDiagnosticUsage=input=>{calls++;assert.equal(input.gameId,'golden-poker-7pk');assert.equal(input.runId,'synthetic-shared-run');assert.equal(input.googleSubject,undefined);assert.deepEqual(JSON.parse(JSON.stringify(input.events)),[{at:h.now,count:100}]);return {schemaVersion:1,status:'ok',windowMs:86400000,limit:1000,count:1000,isLowerBound:true,warning:true,asOf:h.now,nextExpiryAt:h.now+1000,warningClearsAt:h.now+1000};};
+ assert.equal(h.c.verifyUsageIntegrationRuntime('synthetic-shared-run').verified,true);assert.equal(calls,1);assert.equal(h.calls.length,0);assert.equal(h.usageReports.length,0);assert.equal(h.records.size,0);
+ h.c.ArcadeUsage.recordDiagnosticUsage=()=>{calls++;return {schemaVersion:1,status:'unavailable'};};assert.throws(()=>h.c.verifyUsageIntegrationRuntime('synthetic-shared-run'));assert.equal(calls,2,'no diagnostic retry after failure');
+});
+
 test('health identifies quota backend without external or property calls',()=>{
  const h=fixture();assert.equal(h.c.doGet().quotaVersion,1);assert.equal(h.c.doGet().usageVersion,1);assert.equal(h.calls.length,0);assert.equal(h.propertyReads,0);
 });

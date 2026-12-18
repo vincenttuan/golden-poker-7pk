@@ -1,4 +1,4 @@
-import {CloudGameService,cloudView} from '../secure-service.js?v=2.1.3';
+import {CloudGameService,cloudView} from '../secure-service.js?v=2.1.4';
 // 手機只提交動作；權威狀態、重送回執與跨分頁版本衝突沿用正式服務。
 export class CloudTVSession {
   constructor({createService=(user)=>new CloudGameService(user),onChange=()=>{}}={}){
