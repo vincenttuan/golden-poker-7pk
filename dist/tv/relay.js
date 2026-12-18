@@ -1,3 +1,4 @@
+import {createRelayOutbox,relayMessages} from './relay-outbox.js?v=1.0.1';
 // 獨立顯示中繼：不寫正式帳戶，只傳白名單畫面；不傳 Google token／UID／私牌。
 const CONFIG={apiKey:'AIzaSyAfaFzGyQYal33EsnAV2noWeZFGQVBkr9w',authDomain:'golden-7pk-tv-preview.firebaseapp.com',projectId:'golden-7pk-tv-preview',appId:'1:313456297081:web:42cdfe60fcf73114b940a8',databaseURL:'https://golden-7pk-tv-preview-default-rtdb.asia-southeast1.firebasedatabase.app'};
 let runtimePromise;
@@ -18,15 +19,21 @@ class Events{
 }
 const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 class RelayChannel extends Events{
-  constructor(peer,connectionId,role){super();this.peer=peer;this.id=connectionId;this.role=role;this.open=false;this.seq=0;this.seen=-1;this.queue=Promise.resolve();}
-  send(message){
-    if(!this.open)throw Error('closed');const payload=JSON.stringify(message);if(payload.length>4096)throw Error('oversized');
-    const seq=++this.seq,{db,s}=this.peer.r;
-    const packet={id:this.id,seq,payload,at:db.serverTimestamp()};
-    this.queue=this.queue.then(()=>db.set(db.ref(s,`${this.peer.path}/${this.role==='tv'?'fromTV':'fromPhone'}/slot${seq%16}`),packet)).catch(()=>{this.emit('error',{type:'network'});});
+  constructor(peer,connectionId,role){
+    super();this.peer=peer;this.id=connectionId;this.role=role;this.open=false;this.seq=0;this.seen=-1;this.batch=false;
+    this.outbox=createRelayOutbox({canBatch:()=>this.batch,onError:()=>this.emit('error',{type:'network'}),write:payload=>{
+      const seq=++this.seq,{db,s}=this.peer.r,packet={id:this.id,seq,payload,at:db.serverTimestamp()};
+      return db.set(db.ref(s,`${this.peer.path}/${this.role==='tv'?'fromTV':'fromPhone'}/slot${seq%16}`),packet);
+    }});
   }
-  receive(packet){if(!this.open||packet.id!==this.id||!Number.isSafeInteger(packet.seq)||packet.seq<=this.seen)return;this.seen=packet.seq;try{this.emit('data',JSON.parse(packet.payload));}catch{this.emit('error',{type:'network'});}}
-  flush(){return this.queue;}
+  send(message){if(!this.open)throw Error('closed');this.outbox.send(message);}
+  receive(packet){
+    if(!this.open||packet.id!==this.id||!Number.isSafeInteger(packet.seq)||packet.seq<=this.seen)return;
+    this.seen=packet.seq;
+    try{for(const message of relayMessages(packet.payload)){if(['hello','accepted'].includes(message?.type)&&message.relayBatch===true)this.batch=true;this.emit('data',message);}}
+    catch{this.emit('error',{type:'network'});}
+  }
+  flush(){return this.outbox.flush();}
   close(){if(!this.open)return;this.open=false;this.emit('close');}
 }
 // 與頁面既有 connection 介面相容，傳輸改為 Firebase HTTPS/WebSocket。

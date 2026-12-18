@@ -1,4 +1,4 @@
-export const VERSION='1.0.0';
+export const VERSION='1.0.1';
 export const TTL=3*60*1000;
 export const ROOM_TTL=4*60*60*1000;
 export const shouldRotatePairing=(room,holder,ready,now=Date.now())=>!!room&&!holder&&ready&&now>=room.expires;

@@ -1,20 +1,22 @@
-import {createRemoteMnemonic} from './tv-mnemonic.js?v=1.0.0';
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.0.0';
-import {openControlLink} from './connection.js?v=1.0.0';
-import {RelayPeer} from './relay.js?v=1.0.0';
-import {emptyState,view,canStart,cue} from './model.js?v=1.0.0';
-import {CloudTVSession} from './cloud-session.js?v=1.0.0';
+import {createCloudStatus} from './cloud-status.js?v=1.0.1';
+import {createRemoteMnemonic} from './tv-mnemonic.js?v=1.0.1';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.0.1';
+import {openControlLink} from './connection.js?v=1.0.1';
+import {RelayPeer} from './relay.js?v=1.0.1';
+import {emptyState,view,canStart,cue} from './model.js?v=1.0.1';
+import {CloudTVSession} from './cloud-session.js?v=1.0.1';
 import {CloudGameService} from '../secure-service.js?v=2.1.3';
 import {taiwanDate} from '../engine.js';
 import {setupLeaderboard,VerifiedLeaderboardSync} from '../leaderboard.js';
 import {createPresence} from '../presence.js';
 import {formulaHints} from '../cheat-sheet.js';
 import {createArcadeAuth} from '../arcade-auth.js';
-import {capturePairingEntry} from './pairing-entry.js?v=1.0.0';
-import {advisorSnapshot,analyzeVisible} from './advisor.js?v=1.0.0';
-import {Feedback} from './feedback.js?v=1.0.0';
-import {$,renderMeters} from './shared-ui.js?v=1.0.0';
+import {capturePairingEntry} from './pairing-entry.js?v=1.0.1';
+import {advisorSnapshot,analyzeVisible} from './advisor.js?v=1.0.1';
+import {Feedback} from './feedback.js?v=1.0.1';
+import {$,renderMeters} from './shared-ui.js?v=1.0.1';
 const sound=new Feedback({music:false});
+const cloudStatus=createCloudStatus({send});
 let state=emptyState(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
 const mnemonic=createRemoteMnemonic({button:$('tvMnemonicButton'),status:$('mnemonicStatus'),send,onPress:()=>inputFeedback()});
 let adviceKey='',dbAPI=null,database=null,ranking=null,presence=null,stopPresence=null,accountGeneration=0,actionPending=false;
@@ -28,7 +30,7 @@ function syncRanking(){
 function cloudChanged(session){
  const changed=session.ready&&session.state&&session.state!==state;
  if(changed){const first=!state.verified;state=session.state;if(first||canStart(state)){draftBet=Math.max(1,Math.min(state.bet,state.credits||state.bet));draftMode=state.mode;}wireSeq++;}
- render();if(changed&&connected&&!actionPending)syncFrame();else sendCloudStatus();
+ render();if(changed&&connected&&!actionPending)syncFrame();else if(!actionPending||session.busy)sendCloudStatus();
 }
 async function loadAccount(next){
  const gen=++accountGeneration;presence?.close();presence=null;cloud.close();state=emptyState();draftBet=10;draftMode='formula';ranking?.session(next);leaderboard.session(next);syncRanking();render();
@@ -54,11 +56,11 @@ function render(){
   $('deal').disabled=!usable||!(stage||idle&&state.credits>=draftBet);$('deal').querySelector('b').textContent=stage?'不加注':'發牌';$('dealHint').textContent=stage?'發下一批牌':'開始新一局';
   $('collect').disabled=!usable||!prize;for(const id of ['small','big'])$(id).disabled=!usable||!prize||state.doubles>=5;
   $('modeHint').textContent=idle?'下局可調整底注與模式':'🔒 本局模式已鎖定';$('betHint').textContent=idle?'下局使用底注':'本局底注已鎖定';
-  $('syncStatus').textContent=cloud.busy?'正在雲端確認':pending?'等候電視確認':connected?'✓ 已同步':'尚未連線';
+  $('syncStatus').textContent=cloud.busy?'正在處理…':pending?'等候電視確認':connected?'✓ 已同步':'尚未連線';
   if(!ready)$('stage').textContent=!connected?'請先連接電視':!cloud.ready?'正在確認雲端牌局':'請保持控制台在前景';
   if(!cloud.ready)for(const id of ['credits','totalBet','win'])$(id).textContent='—';
   const quotaWait=cloud.service?.quota?.remainingMs()||0;
-  $('cloudStatus').textContent=!user?'請先登入 Google':cloud.busy?'正在確認雲端操作…':quotaWait?'Google 連線額度暫停，稍後手動重試':cloud.service?.pending?'有待確認操作，請勿重複下注':cloud.service?.connected===false?'雲端連線中斷，已保留牌局':cloud.ready&&!cloud.service?.enabled?'雲端服務維護中':cloud.ready?'✓ 正式雲端積分 · '+(user.displayName||'Google 玩家'):'尚未取得雲端存檔';
+  $('cloudStatus').textContent=!user?'請先登入 Google':cloud.busy?(cloud.ready?'正在處理…':'正在載入雲端牌局…'):quotaWait?'Google 連線額度暫停，稍後手動重試':cloud.service?.pending?'有待確認操作，請勿重複下注':cloud.service?.connected===false?'雲端連線中斷，已保留牌局':cloud.ready&&!cloud.service?.enabled?'雲端服務維護中':cloud.ready?'✓ 正式雲端積分 · '+(user.displayName||'Google 玩家'):'尚未取得雲端存檔';
   $('cloudRetry').hidden=!user||cloud.ready&&!cloud.service?.pending&&cloud.service?.connected!==false&&!quotaWait;$('cloudRetry').disabled=cloud.busy||actionPending;
   $('dailyButton').disabled=!usable||!idle||state.lastDaily===taiwanDate();$('dailyButton').textContent=state.lastDaily===taiwanDate()?'今日已領':'每日 ＋150';$('leaderboardButton').disabled=!user||!ranking;
   $('advisorButton').disabled=!connected||!cloud.ready;refreshAdvice();
@@ -74,15 +76,15 @@ function refreshAdvice(){
 $('advisorButton').onclick=()=>{inputFeedback();$('advisorDialog').showModal();adviceKey='';refreshAdvice();};
 $('closeAdvisor').onclick=()=>$('advisorDialog').close();
 function send(m){if(!conn?.open)return false;try{conn.send(m);return true;}catch{return false;}}
-function sendCloudStatus(){
+function sendCloudStatus(frame=false){
  const service=cloud.service;
  const status=!cloud.ready||cloud.busy?'checking':service?.quota?.remainingMs()>0?'quota':service?.connected===false?'offline':!service?.enabled?'maintenance':service?.pending?'uncertain':'ready';
- send({type:'cloud-status',status});
+ cloudStatus.update(status,{hasBoard:cloud.ready,frame});
 }
 function syncFrame(kind=null){
   persist();if(!cloud.ready){pending=false;render();sendCloudStatus();return;}
   if(!connected||!send({type:'frame',seq:wireSeq,view:frame(),cue:kind})){pending=false;render();return;}
-  sendCloudStatus();pending=true;awaiting=wireSeq;clearTimeout(ackTimer);ackTimer=setTimeout(()=>{if(pending){message('雲端牌局已確認，電視尚未回覆。請重新同步畫面，不要重複下注。');$('resync').hidden=false;}},4000);render();
+  sendCloudStatus(true);pending=true;awaiting=wireSeq;clearTimeout(ackTimer);ackTimer=setTimeout(()=>{if(pending){message('雲端牌局已確認，電視尚未回覆。請重新同步畫面，不要重複下注。');$('resync').hidden=false;}},4000);render();
 }
 let tvFullscreen=false,fullscreenPending=false,fullscreenBlocked=false,fullscreenTimer;
 function fullscreenState(s){
@@ -96,6 +98,7 @@ function audioSync(){
   const output=$('audioOutput').value==='phone'?'phone':'tv';sound.setActive(connected&&output==='phone');send({type:'audio',output,settings:sound.settings});
 }
 function loseConnection(text='連線中斷，雲端牌局已保留。'){
+  cloudStatus.reset();
   connected=false;pending=false;fullscreenPending=false;clearTimeout(fullscreenTimer);$('tvFullscreen').disabled=true;clearInterval(heartbeat);clearTimeout(ackTimer);clearTimeout(connectTimer);sound.setActive(false);connection('已斷線');$('connectPanel').hidden=false;$('connect').hidden=!ticket;$('connect').textContent='重新連線到電視';$('connect').disabled=!user;message(text);render();
 }
 function closeConnection(sendEnd=false){generation++;if(sendEnd)send({type:'end'});conn?.close();peer?.destroy();conn=null;peer=null;loseConnection(sendEnd?'已結束電視連線。':'連線已關閉。');}
@@ -107,7 +110,7 @@ function readTicket(text){
 function connect(){
   if(!user||!ticket)return;void sound.unlock();
   closeConnection();const gen=++generation;connection('連線中…');$('connect').disabled=true;$('connect').textContent='連線中，最多等候 35 秒…';$('cancelConnect').hidden=false;message('正在連接電視…');
-  conn=openControlLink({PeerCtor:RelayPeer,room:ticket.room,config:async()=>({ticket}),hello:{type:'hello',version:1,key:ticket.key,...identity},
+  conn=openControlLink({PeerCtor:RelayPeer,room:ticket.room,config:async()=>({ticket}),hello:{type:'hello',version:1,relayBatch:true,key:ticket.key,...identity},
     onStatus:text=>{if(gen===generation)message(text);},
     onFailure:text=>{if(gen===generation){$('cancelConnect').hidden=true;loseConnection(text);}},
     onMessage:m=>{

@@ -1,9 +1,9 @@
-import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=1.0.0';
-import {RelayPeer} from './relay.js?v=1.0.0';
-import {$,renderTV,setDoublePulse} from './shared-ui.js?v=1.0.0';
-import {Feedback} from './feedback.js?v=1.0.0';
-import {createFullscreenControl} from './fullscreen.js?v=1.0.0';
-import {createTVMnemonic} from './tv-mnemonic.js?v=1.0.0';
+import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=1.0.1';
+import {RelayPeer} from './relay.js?v=1.0.1';
+import {$,renderTV,setDoublePulse} from './shared-ui.js?v=1.0.1';
+import {Feedback} from './feedback.js?v=1.0.1';
+import {createFullscreenControl} from './fullscreen.js?v=1.0.1';
+import {createTVMnemonic} from './tv-mnemonic.js?v=1.0.1';
 const mnemonic=createTVMnemonic({button:$('tvMnemonicButton'),panel:$('tvMnemonic'),header:document.querySelector('.tv-heading'),onState:send});
 const sound=new Feedback({haptics:false});
 let peer,room,holder=null,active=null,lastSeq=-1,lastSeen=0,lastView=null,pairLink='',audioReady=false,tvOutput=false,generation=0,pairReady=false;
@@ -37,7 +37,7 @@ async function refresh(){
         if(active?.open&&active!==conn)active.close();
         holder={controller:m.controller,resume:m.resume};active=conn;accepted=true;clearTimeout(timeout);lastSeen=Date.now();room.key='';$('qr').replaceChildren();pairLink='';$('pairLinkText').value='';
         $('pairing').hidden=true;$('game').hidden=false;$('end').hidden=false;status('手機已連線',true);notice('等待手機同步牌面…');
-        conn.send({type:'accepted',version:1,tvAudioReady:audioReady,fullscreen:full.state(),mnemonic:mnemonic.state()});void enableTVAudio(true);return;
+        conn.send({type:'accepted',version:1,relayBatch:true,tvAudioReady:audioReady,fullscreen:full.state(),mnemonic:mnemonic.state()});void enableTVAudio(true);return;
       }
       if(conn!==active)return;
       if(Date.now()>=room.hardExpires){conn.send({type:'ended'});refresh();return;}
@@ -45,7 +45,7 @@ async function refresh(){
       if(m.type==='ping'){sound.setActive(tvOutput);conn.send({type:'pong',tvAudioReady:audioReady,fullscreen:full.state(),mnemonic:mnemonic.state()});return;}
       if(m.type==='fullscreen'&&typeof m.enabled==='boolean'){void full.set(m.enabled);return;}
       if(m.type==='mnemonic'&&typeof m.enabled==='boolean'){mnemonic.set(m.enabled);return;}
-      if(m.type==='cloud-status'){const messages={checking:'正在確認雲端牌局…',quota:'Google 連線額度暫停，請稍後在手機手動確認。',offline:'雲端連線中斷，牌局已保留，請查看手機。',maintenance:'雲端服務維護中，請稍後再試。',uncertain:'操作結果尚待確認，請在手機按「確認上次操作」。',ready:''};if(Object.hasOwn(messages,m.status))notice(messages[m.status]);return;}
+      if(m.type==='cloud-status'){const messages={checking:'正在發牌／處理操作，請稍候…',quota:'Google 連線額度暫停，請稍後在手機手動確認。',offline:'雲端連線中斷，牌局已保留，請查看手機。',maintenance:'雲端服務維護中，請稍後再試。',uncertain:'操作結果尚待確認，請在手機按「確認上次操作」。',ready:''};if(Object.hasOwn(messages,m.status))notice(messages[m.status]);return;}
       if(m.type==='end'){refresh();return;}
       if(m.type==='effect'){if(['button','up','down'].includes(m.cue))sound.play(m.cue);return;}
       if(m.type==='audio'){
