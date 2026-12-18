@@ -1,7 +1,7 @@
 import {PAYTABLE} from '../engine.js';
 import {cardMarkup} from '../cards.js';
 import {statusText} from './protocol.js';
-import {createDoubleRenderer} from './double-ui.js?v=0.2.4';
+import {createDoubleRenderer} from './double-ui.js?v=0.2.5';
 let doubleRenderer;
 let doublePulse=()=>{};
 export const setDoublePulse=fn=>{doublePulse=fn;};

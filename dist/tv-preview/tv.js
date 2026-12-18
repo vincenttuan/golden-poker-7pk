@@ -1,9 +1,9 @@
-import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=0.2.4';
-import {RelayPeer} from './relay.js?v=0.2.4';
-import {demonstration,view} from './model.js?v=0.2.4';
-import {$,renderTV,setDoublePulse} from './shared-ui.js?v=0.2.4';
-import {Feedback} from './feedback.js?v=0.2.4';
-import {createFullscreenControl} from './fullscreen.js?v=0.2.4';
+import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=0.2.5';
+import {RelayPeer} from './relay.js?v=0.2.5';
+import {demonstration,view} from './model.js?v=0.2.5';
+import {$,renderTV,setDoublePulse} from './shared-ui.js?v=0.2.5';
+import {Feedback} from './feedback.js?v=0.2.5';
+import {createFullscreenControl} from './fullscreen.js?v=0.2.5';
 const sound=new Feedback({haptics:false});
 let peer,room,holder=null,active=null,lastSeq=-1,lastSeen=0,lastView=null,pairLink='',audioReady=false,tvOutput=false,generation=0,pairReady=false;
 setDoublePulse(side=>{if(!$('game').hidden&&!$('cabinet').classList.contains('link-paused'))sound.play('lamp-'+side);});
@@ -31,7 +31,7 @@ async function refresh(){
         if(active?.open&&active!==conn)active.close();
         holder={controller:m.controller,resume:m.resume};active=conn;accepted=true;clearTimeout(timeout);lastSeen=Date.now();room.key='';$('qr').replaceChildren();pairLink='';$('pairLinkText').value='';
         $('pairing').hidden=true;$('game').hidden=false;$('end').hidden=false;status('手機已連線',true);notice('等待手機同步牌面…');
-        conn.send({type:'accepted',version:1,tvAudioReady:audioReady,fullscreen:full.state()});return;
+        conn.send({type:'accepted',version:1,tvAudioReady:audioReady,fullscreen:full.state()});void enableTVAudio(true);return;
       }
       if(conn!==active)return;
       if(Date.now()>=room.hardExpires){conn.send({type:'ended'});refresh();return;}
@@ -61,7 +61,17 @@ async function refresh(){
 $('refreshPair').onclick=refresh;
 $('copyLink').onclick=async()=>{try{if(!pairLink||Date.now()>=room.expires)throw Error();await navigator.clipboard.writeText(pairLink);$('pairMessage').textContent='已複製，可貼到手機控制台的配對連結欄位。';}catch{$('pairMessage').textContent='無法複製，請掃描 QR Code；碼過期時先更新配對碼。';}};
 $('fullscreen').onclick=()=>{$('fullscreen').classList.remove('needs-click');notice('');void full.set(!document.fullscreenElement);};
-$('tvSound').onclick=async()=>{audioReady=await sound.unlock();$('tvSound').textContent=audioReady?'電視聲音已就緒':'請再按一次開聲音';tvOutput=audioReady&&!!active?.open;sound.setActive(tvOutput);send({type:'audio-ready',ready:audioReady});if(audioReady)notice('電視聲音已啟用；配對後可用手機開關音樂、調整音量。');};
+// 允許自動播放的電視直接開聲音；被瀏覽器攔下時保留本機手勢按鈕，不能假裝已啟用。
+let audioPromptTimer;
+async function enableTVAudio(automatic=false){
+  clearTimeout(audioPromptTimer);
+  if(automatic&&!audioReady)audioPromptTimer=setTimeout(()=>{if(!audioReady)$('tvSound').textContent='點一下啟用電視聲音';},600);
+  const ready=await sound.unlock();clearTimeout(audioPromptTimer);audioReady=ready;
+  $('tvSound').textContent=ready?'電視聲音已就緒':'點一下啟用電視聲音';
+  tvOutput=ready&&!!active?.open;sound.setActive(tvOutput);send({type:'audio-ready',ready});
+  if(ready&&!automatic)notice('電視聲音已啟用；配對後可用手機開關音樂、調整音量。');
+}
+$('tvSound').onclick=()=>enableTVAudio();
 $('end').onclick=()=>{send({type:'ended'});refresh();};
 const demo=new URL(location.href).searchParams.get('preview')==='1';
 if(demo){$('pairing').hidden=true;$('game').hidden=false;renderTV(view(demonstration(new URL(location.href).searchParams.get('scene'))));status('畫面預覽・未連手機');$('cabinet').classList.remove('link-paused');$('prompt').textContent='設計預覽，不是正式牌局';}
