@@ -5,7 +5,7 @@
   "enabled": true,
   "url": "https://script.google.com/macros/s/AKfycbyhchrDBV_voNHPzo6mpjOOJLI4hOGWZ56m5yRFSi-2IHz9GEMTaxB93zfM-RE9k9FW/exec",
   "deploymentId": "AKfycbyhchrDBV_voNHPzo6mpjOOJLI4hOGWZ56m5yRFSi-2IHz9GEMTaxB93zfM-RE9k9FW",
-  "appsScriptVersion": 6,
+  "appsScriptVersion": 7,
   "quotaVersion": 1,
   "quotaSourceCommit": "d583d57",
   "quotaVerifiedAt": "2026-12-18T00:34:00+08:00",
@@ -28,5 +28,20 @@
     "no player data modified by runtime checks"
   ],
   "monitorSchemaVersion": 1,
-  "monitorHistoryLimit": 32
+  "monitorHistoryLimit": 32,
+  "usageVersion": 1,
+  "usageSourceCommit": "e637ece",
+  "usageVerifiedAt": "2026-12-18T17:55:24+08:00",
+  "usageDeployedAt": "2026-12-18T17:56:00+08:00",
+  "usageRuntimeExternalCalls": 0,
+  "usageHealthVerified": true,
+  "usageLibraryVersion": 1,
+  "usageDiagnostic": {
+    "runId": "usage-integration-20261218-1750-v1",
+    "added": 100,
+    "combinedAtLeast": 1000,
+    "warning": true,
+    "asOf": 1797587724544,
+    "playerDataModified": false
+  }
 }

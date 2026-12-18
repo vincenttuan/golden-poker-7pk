@@ -1,6 +1,6 @@
 # 7PK rolling usage advisory candidate
 
-Isolated from production `07ff162` on `feature/usage-advisory`. Not deployed.
+Isolated from production `07ff162` on `feature/usage-advisory`. Backend deployed as Apps Script version 7; frontend release v2.1.4 / TV v1.0.2.
 Shared contract: `arcade-lobby/shared/USAGE-CONTRACT.md`; shared browser module is copied unchanged.
 
 ## Server
@@ -22,7 +22,8 @@ Shared contract: `arcade-lobby/shared/USAGE-CONTRACT.md`; shared browser module 
 
 - Synthetic tests cover attempted timestamps, retry attribution, failed lookup, missing subject, projection failure, CAS conflict, daily fuse, Library failure/privacy, late HTTP, deadlines, account/reconnect isolation, no pending/state rollback, nonblocking notices and expired/stale snapshots.
 - Local regression result: 215 tests passed; JavaScript syntax and diff whitespace checks passed. Shared notice copy SHA-256: `A7DAD0A1F669E7B75742B3BFF8BD620B6CF36B42A893DB2A26977E4792A5D03D`.
-- No real-player actions, no quota endpoint probes, no live Library invocation in this branch.
+- No real-player actions or quota endpoint probes. The coordinated diagnostic-only Library invocation completed on 2026-12-18 at 17:55:24 Asia/Taipei.
 - Candidate manifest pins owner-only `ArcadeUsage` Library version 1 with development mode disabled and unchanged OAuth scopes. Frontend cache keys are prepared for original v2.1.4 / TV v1.0.2.
 - `verifyUsageIntegrationRuntime` must run once only after the other two games have recorded 600 + 300 diagnostic attempts for `usage-integration-20261218-1750-v1`. It adds 100 in the separate diagnostic namespace, requires combined lower-bound 1000/warning true, and asserts zero URL Fetch. Failure requires stopping, not retrying.
-- Pending before deployment: coordinated diagnostic-only runtime success and release window. Preserve the existing deployment URL and enabled service. Do not enable transfers/triggers/scopes or force active players to refresh/login.
+- Cloud diagnostic passed once: +100 after Mary +600 / 5PK +300, combined lower bound 1000, warning true, asOf 1797587724544. Zero URL Fetch and no player data changes.
+- Existing deployment updated to version 7 at 17:56. One anonymous static health GET confirmed HTTP 200 and usageVersion 1. Deployment URL, owner/access, enabled service, Firebase rules and account schema were preserved. No transfers/triggers/scopes enabled and no forced refresh/signout.
