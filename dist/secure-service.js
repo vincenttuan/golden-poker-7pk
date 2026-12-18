@@ -16,13 +16,13 @@ export function cloudView(value){
  return {...value,hand,result:value.result||null,formula:value.formula??null,formulaRules:value.formulaRules??null,doubleCard:value.doubleCard??null,doubleOutcome:value.doubleOutcome??null,lastDaily:value.lastDaily||'',receipts:value.receipts||{}};
 }
 export class CloudGameService {
- constructor(user,{api,db,endpoint,fetcher=(...args)=>globalThis.fetch(...args),storage=globalThis.sessionStorage,timeout=20000,quotaGuard=createQuotaGuard()}={}){
+ constructor(user,{api,db,endpoint,fetcher=(...args)=>globalThis.fetch(...args),storage=globalThis.sessionStorage,timeout=20000,quotaGuard=createQuotaGuard(),onUsage=()=>{}}={}){
    if(!user?.uid||(!api&&!/^https:\/\//.test(endpoint||'')))throw new Error('尚未設定 7PK 雲端驗證服務。');
    Object.assign(this,{user,api,db,endpoint,fetcher,storage,timeout,persistent:true,closed:false,pending:null,latest:null,status:null});
    this.key='7pk-cloud-pending:'+user.uid;this.listeners=new Set();
    try{this.pending=JSON.parse(storage?.getItem(this.key)||'null');}catch{}
    this.readyWaiters=new Set();this.stops=[];this.connected=!api;this.subscriptionGeneration=0;
-   this.quota=quotaGuard;
+   this.quota=quotaGuard;this.onUsage=onUsage;this.requests=new Set();
    if(api)this.startSubscriptions();
  }
  get enabled(){return this.api?this.status?.gameEnabled===true:true;}
@@ -70,9 +70,11 @@ export class CloudGameService {
    if(this.closed)throw cloudError('cancelled','帳號已切換。');
    if(this.inflight)throw cloudError('busy','操作正在確認。');
    const controller=new AbortController(),{signal}=controller,operation={controller};
-   this.operation=operation;this.inflight=true;
+   this.operation=operation;this.inflight=true;this.requests.add(operation);
    // 包含 Firebase 初始化、取 token、HTTP 與讀取本文，整段等待都有上限。
    const timer=setTimeout(()=>controller.abort(cloudError('deadline-exceeded','連線等候過久，請使用上方重試按鈕重新確認。')),this.timeout);
+   const cleanup=()=>{clearTimeout(timer);this.requests.delete(operation);};
+   signal.addEventListener('abort',cleanup,{once:true});
    let cancel;
    const cancelled=new Promise((_,reject)=>{cancel=()=>reject(signal.reason);signal.addEventListener('abort',cancel,{once:true});});
    const run=async()=>{
@@ -87,16 +89,23 @@ export class CloudGameService {
      operation.command=command;this.pending=command;try{this.storage?.setItem(this.key,JSON.stringify(command));}catch{}
      const confirmed=new Promise(resolve=>{operation.confirm=resolve;});
      const request=async()=>{
+       operation.httpStarted=true;
+       try{
        const idToken=await this.user.getIdToken();signal.throwIfAborted();
        this.quota.assertAllowed();
        const response=await this.fetcher(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',redirect:'follow',body:JSON.stringify({idToken,command}),signal});
        signal.throwIfAborted();
        if(!response.ok)throw cloudError('unavailable','尚未確認結果，請按「確認上次操作」。');
        const result=await response.json();signal.throwIfAborted();
+       if(this.closed)return this.latest;
+       // 即時回執先完成遊戲時，原 HTTP 僅補提醒，不重送、不回退牌局。
+       if(result.usage!==undefined){try{Promise.resolve(this.onUsage(result.usage)).catch(()=>{});}catch{}}
        this.quota.observe(result.error);this.quota.observe(result.quota);
+       if(operation.gameComplete)return this.latest;
        if(!result.ok)throw Object.assign(cloudError(result.error?.code||'unavailable',result.error?.message||'連線異常，請重試。'),{reason:result.error?.reason,scope:result.error?.scope,retryAfterMs:result.error?.retryAfterMs});
        if(result.requestId!==command.requestId||result.state?.revision<command.revision)throw cloudError('unavailable','尚未收到正確的操作回覆。');
        this.receive(result.state);this.clearPending(command.requestId);return this.latest;
+       }finally{operation.httpSettled=true;if(operation.gameComplete)cleanup();}
      };
      return Promise.race([request(),confirmed]);
    };
@@ -108,10 +117,11 @@ export class CloudGameService {
      if(command&&['invalid-argument','request-reused','conflict','rate-limited','failed-precondition','out-of-range','data-loss','unauthenticated'].includes(e.code))this.clearPending(command.requestId);
      throw e;
    }finally{
-     clearTimeout(timer);signal.removeEventListener('abort',cancel);
-     // 晚到的 HTTP 不可覆寫新操作；中止瀏覽器等待不會撤銷已提交的伺服器交易。
-     controller.abort(cloudError('cancelled','本次等待已結束。'));this.operation=null;this.inflight=false;
+     operation.gameComplete=true;signal.removeEventListener('abort',cancel);
+     // 原總 deadline 保留給背景提醒；下一操作無須等它，切換帳號一律取消。
+     if(!operation.httpStarted||operation.httpSettled||signal.aborted){cleanup();controller.abort(cloudError('cancelled','本次等待已結束。'));}
+     this.operation=null;this.inflight=false;
    }
  }
- dispose(){this.closed=true;this.operation?.controller.abort(cloudError('cancelled','帳號已切換。'));for(const stop of this.stops)stop();this.listeners.clear();}
+ dispose(){this.closed=true;for(const operation of this.requests)operation.controller.abort(cloudError('cancelled','帳號已切換。'));for(const stop of this.stops)stop();this.listeners.clear();}
 }

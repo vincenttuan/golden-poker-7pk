@@ -4,6 +4,7 @@ import {setupCheatSheet} from './cheat-sheet.js?v=2.1.1';
 import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=2.1.1';
 import {LocalGameService} from './game-service.js?v=2.1.1';
 import {CloudGameService} from './secure-service.js?v=2.1.3';
+import {createUsageNotice} from './arcade-usage.js?v=1';
 import {serviceConfig} from './service-config.js?v=2.1.1';
 import {ArcadeSound} from './sound.js?v=2.1.1';
 import {cardMarkup} from './cards.js?v=2.1.1';
@@ -24,6 +25,8 @@ sound.enabled=preferences.sound!==false;sound.musicEnabled=preferences.music!==f
 if(preferences.crt===false)$('screen').classList.remove('crt');
 const account=document.createElement('div');account.className='account-bar';account.innerHTML='<span class="account-name" id="accountName">正在開啟牌桌…</span><div class="account-buttons"><button id="retryButton" hidden>確認上次操作</button><button id="dailyButton" disabled>每日 ＋150</button><button id="loginButton" disabled>Google 登入</button><button id="logoutButton" hidden>三款一起登出</button></div>';
 document.querySelector('.marquee').after(account);
+const usageContainer=document.createElement('div');account.after(usageContainer);
+const usageNotice=createUsageNotice({container:usageContainer,gameId:'golden-poker-7pk',getAccountKey:()=>user?.providerData?.find(p=>p.providerId==='google.com')?.uid});
 const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">正在確認牌局…</span>';
 document.querySelector('.screen-top').after(setup);
 document.querySelector('.screen-rule').innerHTML='兩對起獎 · 雙鬼百搭';
@@ -79,10 +82,10 @@ function render(){
  $('screen').classList.toggle('is-collecting',!!collection);
 }
 async function selectSession(nextUser){
- const token=++session;stateLoaded=false;presence?.close();presence=null;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;rankingSync?.session(user);leaderboard.session(user);syncRanking();state=freshState();notice=null;busy=true;render();
+ const token=++session;stateLoaded=false;presence?.close();presence=null;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;usageNotice.refresh();rankingSync?.session(user);leaderboard.session(user);syncRanking();state=freshState();notice=null;busy=true;render();
  if(cloudMode&&!nextUser){busy=false;notice=['請先登入 Google','雲端保存牌局與積分・首次 500 分'];render();return;}
  try{
-   const next=cloudMode&&nextUser?new CloudGameService(nextUser,{api:dbAPI,db:database}):new LocalGameService(nextUser?.uid||'guest');
+   const next=cloudMode&&nextUser?new CloudGameService(nextUser,{api:dbAPI,db:database,onUsage:value=>{if(token===session)return usageNotice.observe(value);}}):new LocalGameService(nextUser?.uid||'guest');
    service=next;unsubscribe=service.subscribe(s=>{if(token!==session||busy)return;if(s&&s.revision>=state.revision){state=s;stateLoaded=true;publishRanking();notice=null;}render();});if(cloudMode&&user)presence=createPresence(dbAPI,database,user.uid);const saved=await next.load();if(token!==session){next.dispose();return;}state=saved;stateLoaded=true;$('anteInput').value=Math.min(state.bet,state.credits)||10;$('dealMode').value=ready()?freshState().mode:state.mode;
    publishRanking();
  }catch(e){if(token===session)notice=['無法開啟存檔',e.message];}

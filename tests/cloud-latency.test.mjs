@@ -34,7 +34,7 @@ test('exact realtime receipt completes while HTTP is still stalled; unrelated re
  const h=harness();let finished=false;const result=h.service.execute('deal',{bet:10,mode:'formula'},0).then(v=>{finished=true;return v;});await tick();
  h.emit('accounts/test/public',{...base(),revision:1});await tick();assert.equal(finished,false);
  h.emit('accounts/test/public',committed(h.calls[0].command));assert.equal((await result).credits,490);
- assert.equal(h.service.pending,null);assert.equal(h.calls[0].signal.aborted,true);h.service.dispose();
+ assert.equal(h.service.pending,null);assert.equal(h.calls[0].signal.aborted,false,'original HTTP remains bounded by its deadline for usage metadata');h.service.dispose();assert.equal(h.calls[0].signal.aborted,true);
 });
 test('old HTTP response after realtime success cannot clear the next pending command',async()=>{
  const old=defer();let calls=0;const h=harness({fetcher:()=>++calls===1?old.promise:new Promise(()=>{})});

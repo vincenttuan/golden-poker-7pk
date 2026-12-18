@@ -21,7 +21,7 @@ function beginFetchRequest(){
 }
 function quotaAwareFetch(url,options){
   assertFetchQuota();
-  try{quotaFetchAttempts++;return UrlFetchApp.fetch(url,options);}catch(error){
+  try{quotaFetchAttempts++;trackPlayerFetch();return UrlFetchApp.fetch(url,options);}catch(error){
     // Google 的短時間節流、HTTP 429 與一般網路例外均不冒充每日額度耗盡。
     if(!isDailyUrlFetchError(error))throw error;
     fetchQuotaUntil=Date.now()+FETCH_QUOTA_PAUSE_MS;

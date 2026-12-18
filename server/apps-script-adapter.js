@@ -29,7 +29,7 @@ function verifyPlayer(idToken){
   const user=JSON.parse(response.getContentText()).users?.[0];
   if(!user||user.disabled||!user.emailVerified||!user.providerUserInfo?.some(p=>p.providerId==='google.com')||!/^[A-Za-z0-9_-]{1,128}$/.test(user.localId))throw new GameError('unauthenticated','請使用已驗證的 Google 帳號。');
   if(claims.aud!==PROJECT_ID||claims.iss!=='https://securetoken.google.com/'+PROJECT_ID||claims.sub!==user.localId||!Number.isFinite(claims.exp)||claims.exp*1000<=Date.now()||!Number.isFinite(claims.auth_time)||claims.auth_time<Number(user.validSince||0)||claims.iat>Date.now()/1000+60||claims.firebase?.sign_in_provider!=='google.com')throw new GameError('unauthenticated','登入來源不正確。');
-  return {uid:user.localId,displayName:user.displayName,photoURL:user.photoUrl};
+  return {uid:user.localId,displayName:user.displayName,photoURL:user.photoUrl,googleSubject:user.providerUserInfo.find(p=>p.providerId==='google.com')?.rawId};
 }
 function serverRandom(max){
   const secret=drawSecret||(drawSecret=PropertiesService.getScriptProperties().getProperty('DRAW_SECRET'));
@@ -48,6 +48,7 @@ function highScorePolicy(){
   return {threshold,rampEnd,lossPercent};
 }
 function doPost(event){
+  let response,googleSubject;beginPlayerUsage();
   try{
     const body=event?.postData?.contents||'';
     if(body.length>12000)throw new GameError('invalid-argument','請求過大。');
@@ -56,7 +57,7 @@ function doPost(event){
     const command=validateCommand(payload.command);
     if(PropertiesService.getScriptProperties().getProperty('GAME_ENABLED')!=='true')throw new GameError('maintenance','安全升級中，請稍後再試。');
     beginFetchRequest();
-    const player=verifyPlayer(payload.idToken),uid=player.uid;
+    const verified=verifyPlayer(payload.idToken),{googleSubject:subject,...player}=verified,uid=player.uid;googleSubject=subject;
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
     let selectedDeal,card,committedRecord;
@@ -66,10 +67,12 @@ function doPost(event){
     // not wait for the ranking projection. A projection failure never rolls back a hand.
     try{publishLeaderboard(projectionStore('/leaderboard'),player,state);}catch(e){console.warn('Ranking projection deferred; next action repairs it.');}
     try{publishMonitor(monitorStore(),player,committedRecord);}catch(e){console.warn('Monitoring projection deferred; canonical account audit retained.');}
-    return jsonResponse({ok:true,requestId:command.requestId,state,...(fetchQuotaUntil>Date.now()?{quota:quotaDetails()}:{})});
-  }catch(error){return jsonResponse({ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。',...(error.reason==='google-urlfetch-daily'?{reason:error.reason,scope:error.scope,retryAfterMs:error.retryAfterMs}:{})}});}
+    response={ok:true,requestId:command.requestId,state,...(fetchQuotaUntil>Date.now()?{quota:quotaDetails()}:{})};
+  }catch(error){response={ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。',...(error.reason==='google-urlfetch-daily'?{reason:error.reason,scope:error.scope,retryAfterMs:error.retryAfterMs}:{})}};}
+  finally{const usage=finishPlayerUsage(googleSubject);if(response)response.usage=usage;}
+  return jsonResponse(response);
 }
-function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1});}
+function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1});}
 function monitorStore(){const stores={auditEvents:projectionStore('/auditEvents'),monitorPlayers:projectionStore('/monitorPlayers')};return {read:(path,uid)=>stores[path].read(uid),compareAndSet:(path,uid,etag,value)=>stores[path].compareAndSet(uid,etag,value)};}
 function initializeMonitoring(){
   // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。

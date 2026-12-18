@@ -11,21 +11,22 @@ function firebaseValue(value){
  return entries.length?Object.fromEntries(entries):undefined;
 }
 function fixture({cacheEnabled=true}={}){
- const h={now:1800000000000,records:new Map(),cache:new Map(),calls:[],props:new Map([['GAME_ENABLED','true'],['DRAW_SECRET','synthetic-secret']]),propertyReads:0,propertyWrites:0};
+ const h={now:1800000000000,records:new Map(),cache:new Map(),calls:[],usageReports:[],props:new Map([['GAME_ENABLED','true'],['DRAW_SECRET','synthetic-secret']]),propertyReads:0,propertyWrites:0};
  class Clock extends Date{constructor(...args){super(...(args.length?args:[h.now]));}static now(){return h.now;}}
  h.write=(path,value)=>h.records.set(path,{etag:String(+(h.records.get(path)?.etag||0)+1),value:firebaseValue(value)});
  const scriptCache={get:k=>{if(h.cacheFailure)throw new Error('cache unavailable');const v=h.cache.get(k);return v&&v.until>h.now?v.text:null;},put:(k,text,ttl)=>{if(h.cacheFailure)throw new Error('cache unavailable');h.cache.set(k,{text,until:h.now+ttl*1000});},remove:k=>{if(h.cacheFailure)throw new Error('cache unavailable');h.cache.delete(k);}};
  h.c=vm.createContext({console:{log(){},warn(){}},Date:Clock,Intl,JSON,Map,Set,Uint32Array,
    ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})},
+   ArcadeUsage:{recordUsage:report=>{h.usageReports.push(JSON.parse(JSON.stringify(report)));if(h.reportUsage)return h.reportUsage(report);const count=report.events.reduce((n,e)=>n+e.count,0);return {schemaVersion:1,status:'ok',windowMs:86400000,limit:1000,count,isLowerBound:false,warning:false,asOf:h.now,nextExpiryAt:report.events[0].at+86400000,warningClearsAt:null};}},
    PropertiesService:{getScriptProperties:()=>({getProperty:k=>{h.propertyReads++;return h.props.get(k)||null;},setProperty:(k,v)=>{h.propertyWrites++;h.props.set(k,v);}})},
    ...(cacheEnabled?{CacheService:{getScriptCache:()=>scriptCache}}:{}),ScriptApp:{getOAuthToken:()=>'synthetic-owner-token'},
    Utilities:{getUuid:randomUUID,computeHmacSha256Signature:(s,key)=>Array.from(createHmac('sha256',key).update(s).digest()),base64DecodeWebSafe:s=>Buffer.from(s,'base64url'),newBlob:b=>({getDataAsString:()=>b.toString()})},
    UrlFetchApp:{fetch:(url,options)=>{
      const path=url.includes('accounts:lookup')?'auth':new URL(url).pathname.replace(/\.json$/,'');
-     const call={path,method:options.method,options};h.calls.push(call);h.before?.(call);
+     const call={path,method:options.method,options,at:h.now};h.calls.push(call);h.before?.(call);
      if(h.httpCode)return {getResponseCode:()=>h.httpCode,getContentText:()=>JSON.stringify({}),getAllHeaders:()=>({})};
      let value,etag,code=200;
-     if(path==='auth')value={users:[{localId:'alice',displayName:'Alice',emailVerified:true,providerUserInfo:[{providerId:'google.com'}],...h.authOverrides}]};
+     if(path==='auth')value={users:[{localId:'alice',displayName:'Alice',emailVerified:true,providerUserInfo:[{providerId:'google.com',rawId:'100000000001'}],...h.authOverrides}]};
      else{
        const old=h.records.get(path);etag=old?.etag||'0';value=old?.value||null;
        if(options.method==='put'){
@@ -44,8 +45,49 @@ function fixture({cacheEnabled=true}={}){
  h.account=()=>h.records.get('/accounts/alice').value;
  return h;
 }
+test('usage reports exact attempt timestamps once after all projections without additional URLFetch',()=>{
+ const h=fixture();h.before=()=>{h.now+=17;};const command=h.command();
+ const first=h.measure(command);assert.equal(first.count,9);assert.equal(first.result.usage.count,9);assert.equal(h.usageReports.length,1);
+ let report=h.usageReports[0];assert.equal(report.googleSubject,'100000000001');assert.equal(report.gameId,'golden-poker-7pk');
+ assert.deepEqual(report.events,h.calls.map(c=>({at:c.at,count:1})));
+ assert.doesNotMatch(JSON.stringify(first.result),/100000000001|googleSubject|synthetic-owner-token/);
+ assert.doesNotMatch(JSON.stringify([...h.records.values()]),/100000000001|googleSubject/,'Google subject never enters account, ranking or monitor projections');
+ const replay=h.measure(command);assert.equal(replay.count,2);assert.equal(replay.result.usage.count,2);assert.equal(h.usageReports.length,2,'same game request retry consumes new attempts');
+ report=h.usageReports[1];assert.deepEqual(report.events,h.calls.map(c=>({at:c.at,count:1})));
+ h.c.doGet();h.c.verifyQuotaRuntime();assert.equal(h.usageReports.length,2,'health/editor checks are not player activity');
+});
+
+test('usage includes failed post-auth calls and CAS conflicts, but never trusts failed auth or client subject',()=>{
+ const h=fixture();h.before=c=>{if(c.path!=='auth')throw Error('network');};let m=h.measure(h.command());
+ assert.equal(m.result.ok,false);assert.equal(m.count,2);assert.equal(m.result.usage.count,2);assert.equal(h.usageReports.length,1);
+ h.before=null;h.authOverrides={disabled:true};m=h.measure(h.command());assert.equal(m.count,1);assert.equal(m.result.usage.status,'unavailable');assert.equal(h.usageReports.length,1);
+ h.authOverrides={providerUserInfo:[{providerId:'google.com'}]};m=h.measure(h.command());assert.equal(m.result.ok,true);assert.equal(m.result.usage.status,'unavailable');assert.equal(h.usageReports.length,1);
+ h.authOverrides=undefined;h.before=null;h.post(h.command());let conflicted=false;
+ h.before=c=>{if(!conflicted&&c.path==='/accounts/alice'&&c.method==='put'){conflicted=true;h.write(c.path,h.account());}};
+ m=h.measure(h.command('deal'));assert.equal(m.count,8);assert.equal(m.result.usage.count,8);
+ const reports=h.usageReports.length;h.post(h.command(),h.token({sub:'forged',googleSubject:'fake'}));assert.equal(h.usageReports.length,reports);
+});
+
+test('Library absence, throw, unavailable or malformed result preserves successful balance and response privacy',()=>{
+ for(const mode of ['absent','throw','unavailable','malformed','extra']){
+   const h=fixture();if(mode==='absent')delete h.c.ArcadeUsage;
+   if(mode==='throw')h.reportUsage=()=>{throw Error('private-identity-secret');};
+   if(mode==='unavailable')h.reportUsage=()=>({schemaVersion:1,status:'unavailable',reason:'private-identity-secret'});
+   if(mode==='malformed')h.reportUsage=()=>({schemaVersion:1,status:'ok',count:0,googleSubject:'private-identity-secret'});
+   if(mode==='extra')h.reportUsage=()=>({schemaVersion:1,status:'ok',windowMs:86400000,limit:1000,count:1000,isLowerBound:true,warning:true,asOf:h.now,nextExpiryAt:h.now+1000,warningClearsAt:h.now+1000,googleSubject:'private-identity-secret'});
+   const m=h.measure(h.command());assert.equal(m.count,9);assert.equal(m.result.ok,true);assert.equal(m.result.state.credits,500);assert.equal(m.result.usage.status,mode==='extra'?'ok':'unavailable');
+   assert.doesNotMatch(JSON.stringify(m.result),/private-identity-secret|googleSubject/);assert.ok(h.usageReports.length<=1);
+ }
+});
+
+test('daily fuse blocked attempts are excluded and do not reuse a previous verified subject',()=>{
+ const h=fixture();h.post(h.command());h.before=c=>{if(c.path==='/leaderboard/alice')throw Error(DAILY);};
+ let m=h.measure(h.command('deal'));assert.equal(m.result.ok,true);assert.equal(m.count,4);assert.equal(m.result.usage.count,4);const n=h.usageReports.length;
+ m=h.measure(h.command());assert.equal(m.count,0);assert.equal(m.result.usage.status,'unavailable');assert.equal(h.usageReports.length,n);
+});
+
 test('health identifies quota backend without external or property calls',()=>{
- const h=fixture();assert.equal(h.c.doGet().quotaVersion,1);assert.equal(h.calls.length,0);assert.equal(h.propertyReads,0);
+ const h=fixture();assert.equal(h.c.doGet().quotaVersion,1);assert.equal(h.c.doGet().usageVersion,1);assert.equal(h.calls.length,0);assert.equal(h.propertyReads,0);
 });
 
 test('exact URLFetch budget: cold create 9, warm action 6, replay/load 2, expired load 5',()=>{

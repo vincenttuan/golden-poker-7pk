@@ -6,6 +6,7 @@ import {RelayPeer} from './relay.js?v=1.0.1';
 import {emptyState,view,canStart,cue} from './model.js?v=1.0.1';
 import {CloudTVSession} from './cloud-session.js?v=1.0.1';
 import {CloudGameService} from '../secure-service.js?v=2.1.3';
+import {createUsageNotice} from '../arcade-usage.js?v=1';
 import {taiwanDate} from '../engine.js';
 import {setupLeaderboard,VerifiedLeaderboardSync} from '../leaderboard.js';
 import {createPresence} from '../presence.js';
@@ -20,7 +21,9 @@ const cloudStatus=createCloudStatus({send});
 let state=emptyState(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
 const mnemonic=createRemoteMnemonic({button:$('tvMnemonicButton'),status:$('mnemonicStatus'),send,onPress:()=>inputFeedback()});
 let adviceKey='',dbAPI=null,database=null,ranking=null,presence=null,stopPresence=null,accountGeneration=0,actionPending=false;
-const cloud=new CloudTVSession({createService:u=>new CloudGameService(u,{api:dbAPI,db:database}),onChange:cloudChanged});
+const usageContainer=document.createElement('div');document.querySelector('.cloud-account').after(usageContainer);
+const usageNotice=createUsageNotice({container:usageContainer,gameId:'golden-poker-7pk',getAccountKey:()=>user?.providerData?.find(p=>p.providerId==='google.com')?.uid});
+const cloud=new CloudTVSession({createService:u=>{const gen=accountGeneration;return new CloudGameService(u,{api:dbAPI,db:database,onUsage:value=>{if(gen===accountGeneration&&user?.uid===u.uid)return usageNotice.observe(value);}});},onChange:cloudChanged});
 const leaderboard=setupLeaderboard({document,onVisibility:syncRanking});
 function syncRanking(){
  stopPresence?.();stopPresence=null;
@@ -33,7 +36,7 @@ function cloudChanged(session){
  render();if(changed&&connected&&!actionPending)syncFrame();else if(!actionPending||session.busy)sendCloudStatus();
 }
 async function loadAccount(next){
- const gen=++accountGeneration;presence?.close();presence=null;cloud.close();state=emptyState();draftBet=10;draftMode='formula';ranking?.session(next);leaderboard.session(next);syncRanking();render();
+ const gen=++accountGeneration;presence?.close();presence=null;cloud.close();usageNotice.refresh();state=emptyState();draftBet=10;draftMode='formula';ranking?.session(next);leaderboard.session(next);syncRanking();render();
  if(!next)return;
  try{await cloud.connect(next);if(gen!==accountGeneration)return;presence=createPresence(dbAPI,database,next.uid);}
  catch(e){if(gen===accountGeneration)message('雲端存檔尚未就緒：'+e.message);}

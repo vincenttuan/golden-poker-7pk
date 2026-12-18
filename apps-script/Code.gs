@@ -422,6 +422,35 @@ function publishLeaderboard(store,user,state){
   throw new Error('Ranking update conflict');
 }
 
+// 每次 HTTP 獨立收集實際外連時間；編輯器診斷不啟用玩家計數。
+let playerUsageEvents=null;
+function beginPlayerUsage(){playerUsageEvents=[];}
+function trackPlayerFetch(){
+  if(!playerUsageEvents)return;
+  const at=Date.now(),last=playerUsageEvents[playerUsageEvents.length-1];
+  if(last?.at===at)last.count++;else playerUsageEvents.push({at,count:1});
+}
+function usageUnavailable(){return {schemaVersion:1,status:'unavailable'};}
+function safeUsageReport(value){
+  // 只回傳契約欄位，Google subject 與 Library 例外內容不得流入玩家回覆。
+  if(value?.schemaVersion!==1||value.status!=='ok'||value.windowMs!==86400000||value.limit!==1000||
+    !Number.isSafeInteger(value.count)||value.count<0||value.count>1000||value.warning!==(value.count===1000)||
+    value.isLowerBound!==value.warning||!Number.isSafeInteger(value.asOf)||value.asOf<0||
+    !(value.nextExpiryAt===null||Number.isSafeInteger(value.nextExpiryAt)&&value.nextExpiryAt>value.asOf)||
+    (value.count===0)!==(value.nextExpiryAt===null)||
+    (value.warning?value.warningClearsAt!==value.nextExpiryAt:value.warningClearsAt!==null))return usageUnavailable();
+  const {schemaVersion,status,windowMs,limit,count,isLowerBound,warning,asOf,nextExpiryAt,warningClearsAt}=value;
+  return {schemaVersion,status,windowMs,limit,count,isLowerBound,warning,asOf,nextExpiryAt,warningClearsAt};
+}
+function finishPlayerUsage(googleSubject){
+  const events=playerUsageEvents;playerUsageEvents=null;
+  try{
+    if(typeof googleSubject!=='string'||!googleSubject||googleSubject.length>256||!events?.length||typeof ArcadeUsage==='undefined')return usageUnavailable();
+    // 單次報告、不重試、不持有遊戲鎖；失敗不改變既有計分結果。
+    return safeUsageReport(ArcadeUsage.recordUsage({gameId:'golden-poker-7pk',googleSubject,events}));
+  }catch{return usageUnavailable();}
+}
+
 // 熔斷只表示暫緩再試，不推測 Google 的每日額度何時重設。
 const FETCH_QUOTA_KEY='URLFETCH_DAILY_BLOCK_UNTIL_V1';
 const FETCH_QUOTA_PAUSE_MS=300000;
@@ -445,7 +474,7 @@ function beginFetchRequest(){
 }
 function quotaAwareFetch(url,options){
   assertFetchQuota();
-  try{quotaFetchAttempts++;return UrlFetchApp.fetch(url,options);}catch(error){
+  try{quotaFetchAttempts++;trackPlayerFetch();return UrlFetchApp.fetch(url,options);}catch(error){
     // Google 的短時間節流、HTTP 429 與一般網路例外均不冒充每日額度耗盡。
     if(!isDailyUrlFetchError(error))throw error;
     fetchQuotaUntil=Date.now()+FETCH_QUOTA_PAUSE_MS;
@@ -555,7 +584,7 @@ function verifyPlayer(idToken){
   const user=JSON.parse(response.getContentText()).users?.[0];
   if(!user||user.disabled||!user.emailVerified||!user.providerUserInfo?.some(p=>p.providerId==='google.com')||!/^[A-Za-z0-9_-]{1,128}$/.test(user.localId))throw new GameError('unauthenticated','請使用已驗證的 Google 帳號。');
   if(claims.aud!==PROJECT_ID||claims.iss!=='https://securetoken.google.com/'+PROJECT_ID||claims.sub!==user.localId||!Number.isFinite(claims.exp)||claims.exp*1000<=Date.now()||!Number.isFinite(claims.auth_time)||claims.auth_time<Number(user.validSince||0)||claims.iat>Date.now()/1000+60||claims.firebase?.sign_in_provider!=='google.com')throw new GameError('unauthenticated','登入來源不正確。');
-  return {uid:user.localId,displayName:user.displayName,photoURL:user.photoUrl};
+  return {uid:user.localId,displayName:user.displayName,photoURL:user.photoUrl,googleSubject:user.providerUserInfo.find(p=>p.providerId==='google.com')?.rawId};
 }
 function serverRandom(max){
   const secret=drawSecret||(drawSecret=PropertiesService.getScriptProperties().getProperty('DRAW_SECRET'));
@@ -574,6 +603,7 @@ function highScorePolicy(){
   return {threshold,rampEnd,lossPercent};
 }
 function doPost(event){
+  let response,googleSubject;beginPlayerUsage();
   try{
     const body=event?.postData?.contents||'';
     if(body.length>12000)throw new GameError('invalid-argument','請求過大。');
@@ -582,7 +612,7 @@ function doPost(event){
     const command=validateCommand(payload.command);
     if(PropertiesService.getScriptProperties().getProperty('GAME_ENABLED')!=='true')throw new GameError('maintenance','安全升級中，請稍後再試。');
     beginFetchRequest();
-    const player=verifyPlayer(payload.idToken),uid=player.uid;
+    const verified=verifyPlayer(payload.idToken),{googleSubject:subject,...player}=verified,uid=player.uid;googleSubject=subject;
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
     let selectedDeal,card,committedRecord;
@@ -592,10 +622,12 @@ function doPost(event){
     // not wait for the ranking projection. A projection failure never rolls back a hand.
     try{publishLeaderboard(projectionStore('/leaderboard'),player,state);}catch(e){console.warn('Ranking projection deferred; next action repairs it.');}
     try{publishMonitor(monitorStore(),player,committedRecord);}catch(e){console.warn('Monitoring projection deferred; canonical account audit retained.');}
-    return jsonResponse({ok:true,requestId:command.requestId,state,...(fetchQuotaUntil>Date.now()?{quota:quotaDetails()}:{})});
-  }catch(error){return jsonResponse({ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。',...(error.reason==='google-urlfetch-daily'?{reason:error.reason,scope:error.scope,retryAfterMs:error.retryAfterMs}:{})}});}
+    response={ok:true,requestId:command.requestId,state,...(fetchQuotaUntil>Date.now()?{quota:quotaDetails()}:{})};
+  }catch(error){response={ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。',...(error.reason==='google-urlfetch-daily'?{reason:error.reason,scope:error.scope,retryAfterMs:error.retryAfterMs}:{})}};}
+  finally{const usage=finishPlayerUsage(googleSubject);if(response)response.usage=usage;}
+  return jsonResponse(response);
 }
-function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1});}
+function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1});}
 function monitorStore(){const stores={auditEvents:projectionStore('/auditEvents'),monitorPlayers:projectionStore('/monitorPlayers')};return {read:(path,uid)=>stores[path].read(uid),compareAndSet:(path,uid,etag,value)=>stores[path].compareAndSet(uid,etag,value)};}
 function initializeMonitoring(){
   // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。
