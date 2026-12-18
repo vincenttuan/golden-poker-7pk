@@ -1,6 +1,6 @@
 # 7PK aggregate quota reporting candidate
 
-Based on production `6094cd0`, isolated branch `feature/quota-monitor`. Not deployed.
+Based on production `6094cd0`, isolated branch `feature/quota-monitor`. Published as Apps Script version 8 on the existing deployment, 2026-12-18 18:29 Asia/Taipei.
 Contract: `arcade-lobby/shared/QUOTA-MONITOR-CONTRACT.md`.
 
 - Every nonempty `doPost` execution reports its actual timestamped URL Fetch attempts once. Verified Google provider subjects retain the personal advisory; failed verification or missing/invalid provider subject is reported as `googleSubject:null` for the fixed game aggregate only.
@@ -19,3 +19,7 @@ The manifest pins published Library v3 with development mode disabled (source `1
 The health response adds `quotaMonitorVersion:1` as an integration schema marker, not the Library version or a quota-availability claim.
 
 Local verification: 221 tests passed, including six new aggregate consumer/diagnostic cases. Existing personal-warning and TV regressions remain passing. No production probes, player operations, or cloud diagnostic executions were performed.
+
+## Cloud acceptance
+
+Exactly one diagnostic executed at 18:28 on Library v3: total 1000, shares 600/300/100, actual/reference remaining null, complete window false, zero URL Fetch and no player data modified. Existing endpoint updated to version 8; one static GET returned HTTP 200 with quotaMonitorVersion 1. No other diagnostic or player operation was performed.

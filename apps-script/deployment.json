@@ -5,7 +5,7 @@
   "enabled": true,
   "url": "https://script.google.com/macros/s/AKfycbyhchrDBV_voNHPzo6mpjOOJLI4hOGWZ56m5yRFSi-2IHz9GEMTaxB93zfM-RE9k9FW/exec",
   "deploymentId": "AKfycbyhchrDBV_voNHPzo6mpjOOJLI4hOGWZ56m5yRFSi-2IHz9GEMTaxB93zfM-RE9k9FW",
-  "appsScriptVersion": 7,
+  "appsScriptVersion": 8,
   "quotaVersion": 1,
   "quotaSourceCommit": "d583d57",
   "quotaVerifiedAt": "2026-12-18T00:34:00+08:00",
@@ -35,13 +35,33 @@
   "usageDeployedAt": "2026-12-18T17:56:00+08:00",
   "usageRuntimeExternalCalls": 0,
   "usageHealthVerified": true,
-  "usageLibraryVersion": 1,
+  "usageLibraryVersion": 3,
   "usageDiagnostic": {
     "runId": "usage-integration-20261218-1750-v1",
     "added": 100,
     "combinedAtLeast": 1000,
     "warning": true,
     "asOf": 1797587724544,
+    "playerDataModified": false
+  },
+  "quotaMonitorVersion": 1,
+  "quotaMonitorSourceCommit": "ca5aa96",
+  "quotaMonitorVerifiedAt": "2026-12-18T18:28:01+08:00",
+  "quotaMonitorDeployedAt": "2026-12-18T18:29:00+08:00",
+  "quotaMonitorRuntimeExternalCalls": 0,
+  "quotaMonitorHealthVerified": true,
+  "quotaMonitorDiagnostic": {
+    "runId": "quota-monitor-20261218-1822-v3",
+    "added": 100,
+    "combined": 1000,
+    "games": {
+      "small-mary": 600,
+      "golden-poker-5pk": 300,
+      "golden-poker-7pk": 100
+    },
+    "actualRemaining": null,
+    "referenceRemaining": null,
+    "completeWindow": false,
     "playerDataModified": false
   }
 }
