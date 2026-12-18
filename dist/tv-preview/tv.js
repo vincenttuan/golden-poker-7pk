@@ -1,9 +1,9 @@
-import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=0.2.3';
-import {RelayPeer} from './relay.js?v=0.2.3';
-import {demonstration,view} from './model.js?v=0.2.3';
-import {$,renderTV,setDoublePulse} from './shared-ui.js?v=0.2.3';
-import {Feedback} from './feedback.js?v=0.2.3';
-import {createFullscreenControl} from './fullscreen.js?v=0.2.3';
+import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=0.2.4';
+import {RelayPeer} from './relay.js?v=0.2.4';
+import {demonstration,view} from './model.js?v=0.2.4';
+import {$,renderTV,setDoublePulse} from './shared-ui.js?v=0.2.4';
+import {Feedback} from './feedback.js?v=0.2.4';
+import {createFullscreenControl} from './fullscreen.js?v=0.2.4';
 const sound=new Feedback({haptics:false});
 let peer,room,holder=null,active=null,lastSeq=-1,lastSeen=0,lastView=null,pairLink='',audioReady=false,tvOutput=false,generation=0,pairReady=false;
 setDoublePulse(side=>{if(!$('game').hidden&&!$('cabinet').classList.contains('link-paused'))sound.play('lamp-'+side);});

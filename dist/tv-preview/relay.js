@@ -26,6 +26,7 @@ class RelayChannel extends Events{
     this.queue=this.queue.then(()=>db.set(db.ref(s,`${this.peer.path}/${this.role==='tv'?'fromTV':'fromPhone'}/slot${seq%16}`),packet)).catch(()=>{this.emit('error',{type:'network'});});
   }
   receive(packet){if(!this.open||packet.id!==this.id||!Number.isSafeInteger(packet.seq)||packet.seq<=this.seen)return;this.seen=packet.seq;try{this.emit('data',JSON.parse(packet.payload));}catch{this.emit('error',{type:'network'});}}
+  flush(){return this.queue;}
   close(){if(!this.open)return;this.open=false;this.emit('close');}
 }
 // 與頁面既有 connection 介面相容，傳輸改為 Firebase HTTPS/WebSocket。

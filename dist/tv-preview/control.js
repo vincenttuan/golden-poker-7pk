@@ -1,12 +1,12 @@
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.3';
-import {openControlLink} from './connection.js?v=0.2.3';
-import {RelayPeer} from './relay.js?v=0.2.3';
-import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.3';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.4';
+import {openControlLink} from './connection.js?v=0.2.4';
+import {RelayPeer} from './relay.js?v=0.2.4';
+import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.4';
 import {formulaHints} from '../cheat-sheet.js';
 import {createArcadeAuth} from '../arcade-auth.js';
-import {capturePairingEntry} from './pairing-entry.js?v=0.2.3';
-import {Feedback} from './feedback.js?v=0.2.3';
-import {$,renderMeters} from './shared-ui.js?v=0.2.3';
+import {capturePairingEntry} from './pairing-entry.js?v=0.2.4';
+import {Feedback} from './feedback.js?v=0.2.4';
+import {$,renderMeters} from './shared-ui.js?v=0.2.4';
 const demo=new URL(location.href).searchParams.get('preview')==='1',sound=new Feedback({music:false});
 let state=demo?demonstration():initial(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
 $('version').textContent=`v${VERSION}`;
@@ -96,6 +96,14 @@ for(const k of ['musicVolume','effectsVolume']){$(k).value=sound.settings[k];$(k
 $('enableSound').onclick=async()=>{settings(true);const ok=await sound.unlock();audioSync();message(!tvAudioReady?'背景音樂由電視播放：請先在筆電點一次「啟用電視聲音」。':ok?'音樂與音效設定已同步到電視。':'電視設定已同步；手機音效尚未啟用。');};
 $('audioOutput').onchange=audioSync;
 $('vibrationInfo').textContent=navigator.vibrate?'震動依手機與系統設定而定；按鍵會附短震及下沉回饋。':'此瀏覽器不支援網頁震動；仍提供按鍵下沉、亮框與音效。';
+// 同分頁返回原遊戲，先送出 TV 結束訊息；不登出 Google，也不搬移試玩分數。
+let returning=false;
+$('returnOriginal').onclick=async event=>{
+  event.preventDefault();if(returning)return;returning=true;$('returnOriginal').setAttribute('aria-disabled','true');$('returnOriginal').textContent='正在返回…';
+  clearInterval(heartbeat);let deadline;
+  try{if(conn?.open){send({type:'end'});await Promise.race([conn.flush(),new Promise(resolve=>{deadline=setTimeout(resolve,1500);})]);}}
+  finally{clearTimeout(deadline);closeConnection();ticket=null;identity=null;scannedEntry.clear();persist();location.assign(new URL('../index.html',location.href).href);}
+};
 $('disconnect').onclick=()=>{closeConnection(true);ticket=null;identity=null;persist();$('connect').hidden=true;settings(false);};
 $('connect').onclick=connect;
 $('cancelConnect').onclick=()=>{closeConnection();$('cancelConnect').hidden=true;message('已取消連線，可重新連接或重掃 QR Code。');};

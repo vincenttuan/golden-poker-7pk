@@ -19,6 +19,7 @@ export function openControlLink({PeerCtor,room,hello,onStatus,onMessage,onFailur
   return {
     get open(){return !stopped&&!!channel?.open;},
     send(message){if(stopped||!channel?.open)return false;try{channel.send(message);return true;}catch{fail('closed');return false;}},
+    flush(){return channel?.flush?.()??Promise.resolve();},
     close,destroy:close,
     async start(){
       if(started||stopped)return;started=true;

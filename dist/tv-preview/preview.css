@@ -11,3 +11,5 @@
 /* 同一訊息時鐘控制燈與提示音；不使用另一套 CSS 計時。 */
 .double-lamp.lamp-on{border-color:var(--lamp);color:#fff7d2;background:#38523a;box-shadow:0 0 16px var(--lamp)}.double-lamp.lamp-on .lamp-bulb{background:var(--lamp);box-shadow:0 0 18px var(--lamp)}.link-paused .double-lamp{opacity:.4;box-shadow:none}#fullscreen.needs-click{outline:3px solid #ffe48c;box-shadow:0 0 20px #ffc94f}
 @media(prefers-reduced-motion:reduce){.double-waiting .double-lamp{border-color:var(--lamp);color:#fff7d2;background:#38523a;box-shadow:none}.double-waiting .lamp-bulb{background:var(--lamp);box-shadow:none}}
+
+.return-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}.return-row a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #c1a667;border-radius:8px;background:linear-gradient(#2b5141,#143728);color:#ffe5a4;font-weight:bold;text-decoration:none;touch-action:manipulation}.return-row a:focus-visible{outline:3px solid #ffe28c;outline-offset:3px}.return-row small{font-size:12px;color:#bbc9b6}.return-row a[aria-disabled=true]{opacity:.6;pointer-events:none}
