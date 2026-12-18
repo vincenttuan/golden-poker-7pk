@@ -1,14 +1,16 @@
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.5';
-import {openControlLink} from './connection.js?v=0.2.5';
-import {RelayPeer} from './relay.js?v=0.2.5';
-import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.5';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.6';
+import {openControlLink} from './connection.js?v=0.2.6';
+import {RelayPeer} from './relay.js?v=0.2.6';
+import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.6';
 import {formulaHints} from '../cheat-sheet.js';
 import {createArcadeAuth} from '../arcade-auth.js';
-import {capturePairingEntry} from './pairing-entry.js?v=0.2.5';
-import {Feedback} from './feedback.js?v=0.2.5';
-import {$,renderMeters} from './shared-ui.js?v=0.2.5';
+import {capturePairingEntry} from './pairing-entry.js?v=0.2.6';
+import {advisorSnapshot,analyzeVisible} from './advisor.js?v=0.2.6';
+import {Feedback} from './feedback.js?v=0.2.6';
+import {$,renderMeters} from './shared-ui.js?v=0.2.6';
 const demo=new URL(location.href).searchParams.get('preview')==='1',sound=new Feedback({music:false});
 let state=demo?demonstration():initial(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
+let adviceKey='';
 $('version').textContent=`v${VERSION}`;
 function message(text){$('feedbackStatus').textContent=text;if(!connected)$('pairStatus').textContent=text;}
 function connection(text,ok=false){$('connection').textContent=text;$('connection').className='connection '+(ok?'online':'offline');}
@@ -27,8 +29,18 @@ function render(){
   $('modeHint').textContent=idle?'下局可調整底注與模式':'🔒 本局模式已鎖定';$('betHint').textContent=idle?'下局使用底注':'本局底注已鎖定';
   $('syncStatus').textContent=demo?'畫面預覽':pending?'等候電視確認':connected?'✓ 已同步':'尚未連線';
   if(!ready&&!demo)$('stage').textContent=connected?'請保持控制台在前景':'請先連接電視';
+  $('advisorButton').disabled=!demo&&!connected;refreshAdvice();
   $('hints').replaceChildren(...formulaHints({...v,exact:v.formulaRules===2}).map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));
 }
+function refreshAdvice(){
+  if(!$('advisorDialog').open)return;
+  const snapshot=advisorSnapshot(frame()),key=JSON.stringify(snapshot);if(key===adviceKey)return;adviceKey=key;
+  const advice=analyzeVisible(snapshot);$('advisorContext').textContent=advice.title;$('advisorCards').textContent=advice.position;$('advisorSummary').textContent=advice.summary;$('advisorSuggestion').textContent=advice.suggestion;$('advisorBasis').textContent=advice.basis;
+  $('advisorPredictions').replaceChildren(...advice.prediction.map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
+  $('advisorUpdated').textContent=`第 ${snapshot.rounds+(snapshot.phase.startsWith('STAGE_')?1:0)} 局 · 已依目前牌況更新`;
+}
+$('advisorButton').onclick=()=>{inputFeedback();$('advisorDialog').showModal();adviceKey='';refreshAdvice();};
+$('closeAdvisor').onclick=()=>$('advisorDialog').close();
 function send(m){if(!conn?.open)return false;try{conn.send(m);return true;}catch{return false;}}
 function syncFrame(kind=null){
   persist();if(demo){pending=false;render();return;}
@@ -148,6 +160,6 @@ async function initializeAuth(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopScan();render();}else{if(connected)syncFrame();render();}});
 window.addEventListener('pagehide',()=>{persist();stopScan();sound.stop();conn?.close();peer?.destroy();});
-window.addEventListener('keydown',e=>{if(/input|textarea|select/i.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||$('scanner').open)return;const key=e.key.toLowerCase();if(key==='h'){cheat($('cheatPanel').hidden);return;}const id=key===' '?'deal':key==='enter'?'raise':key==='arrowleft'?'small':key==='arrowright'?'big':key==='c'?'collect':null;if(id&&!$(id).disabled){e.preventDefault();$(id).click();}});
+window.addEventListener('keydown',e=>{if(/input|textarea|select/i.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||$('scanner').open||$('advisorDialog').open)return;const key=e.key.toLowerCase();if(key==='h'){cheat($('cheatPanel').hidden);return;}const id=key===' '?'deal':key==='enter'?'raise':key==='arrowleft'?'small':key==='arrowright'?'big':key==='c'?'collect':null;if(id&&!$(id).disabled){e.preventDefault();$(id).click();}});
 if(demo){$('connectPanel').hidden=true;connection('畫面預覽',false);message('UI 測試：未登入、未連電視，不影響正式積分。');sound.setActive(true);render();}
 else{render();initializeAuth();}

@@ -1,4 +1,4 @@
-import {parseTicket} from './protocol.js?v=0.2.5';
+import {parseTicket} from './protocol.js?v=0.2.6';
 const KEY='7pk-tv-pending-scan-v1';
 // 掃碼資訊只在此分頁暫存至原有效期限；Google 登入／重新載入後可接續，不延長配對效期。
 export function capturePairingEntry({href,storage,now=Date.now()}){
