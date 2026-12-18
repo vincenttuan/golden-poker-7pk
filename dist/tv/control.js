@@ -1,6 +1,6 @@
 import {createCloudStatus} from './cloud-status.js?v=1.0.1';
 import {createRemoteMnemonic} from './tv-mnemonic.js?v=1.0.1';
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.0.2';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.0.3';
 import {openControlLink} from './connection.js?v=1.0.1';
 import {RelayPeer} from './relay.js?v=1.0.1';
 import {emptyState,view,canStart,cue} from './model.js?v=1.0.1';
@@ -21,7 +21,7 @@ const cloudStatus=createCloudStatus({send});
 let state=emptyState(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
 const mnemonic=createRemoteMnemonic({button:$('tvMnemonicButton'),status:$('mnemonicStatus'),send,onPress:()=>inputFeedback()});
 let adviceKey='',dbAPI=null,database=null,ranking=null,presence=null,stopPresence=null,accountGeneration=0,actionPending=false;
-const usageContainer=document.createElement('div');document.querySelector('.cloud-account').after(usageContainer);
+const usageContainer=document.createElement('div');document.querySelector('.keys').after(usageContainer);
 const usageNotice=createUsageNotice({container:usageContainer,gameId:'golden-poker-7pk',getAccountKey:()=>user?.providerData?.find(p=>p.providerId==='google.com')?.uid});
 const cloud=new CloudTVSession({createService:u=>{const gen=accountGeneration;return new CloudGameService(u,{api:dbAPI,db:database,onUsage:value=>{if(gen===accountGeneration&&user?.uid===u.uid)return usageNotice.observe(value);}});},onChange:cloudChanged});
 const leaderboard=setupLeaderboard({document,onVisibility:syncRanking});

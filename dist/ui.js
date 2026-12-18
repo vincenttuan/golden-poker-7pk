@@ -25,7 +25,7 @@ sound.enabled=preferences.sound!==false;sound.musicEnabled=preferences.music!==f
 if(preferences.crt===false)$('screen').classList.remove('crt');
 const account=document.createElement('div');account.className='account-bar';account.innerHTML='<span class="account-name" id="accountName">正在開啟牌桌…</span><div class="account-buttons"><button id="retryButton" hidden>確認上次操作</button><button id="dailyButton" disabled>每日 ＋150</button><button id="loginButton" disabled>Google 登入</button><button id="logoutButton" hidden>三款一起登出</button></div>';
 document.querySelector('.marquee').after(account);
-const usageContainer=document.createElement('div');account.after(usageContainer);
+const usageContainer=document.createElement('div');document.querySelector('.control-deck').after(usageContainer);
 const usageNotice=createUsageNotice({container:usageContainer,gameId:'golden-poker-7pk',getAccountKey:()=>user?.providerData?.find(p=>p.providerId==='google.com')?.uid});
 const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">正在確認牌局…</span>';
 document.querySelector('.screen-top').after(setup);

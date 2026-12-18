@@ -15,7 +15,7 @@ Shared contract: `arcade-lobby/shared/USAGE-CONTRACT.md`; shared browser module 
 
 - Existing trusted RTDB request receipt still completes play immediately. Its original HTTP request may finish in the background only until the existing whole-operation deadline (20 seconds from initial click).
 - Background completion can deliver advisory metadata, never mutate game state, clear a newer pending request, or send another POST. All outstanding requests abort on service disposal/account change. Errors in advisory callbacks cannot fail a successful game operation.
-- Original UI and TV phone controller mount separate compact banners below the account area. Same-account storage is managed by the unchanged shared module. Notices do not disable play, replace game messages, or travel to the TV through the pairing relay.
+- Original UI and TV phone controller mount separate compact banners after their main controls (`.control-deck` / `.keys`), below cards and play buttons. Same-account storage is managed by the unchanged shared module. Notices do not disable play, replace game messages, or travel to the TV through the pairing relay.
 - Expiry displays awaiting update; only the next normal response confirms clearing. No polling/timed network requests.
 
 ## Validation / release boundary
@@ -27,3 +27,4 @@ Shared contract: `arcade-lobby/shared/USAGE-CONTRACT.md`; shared browser module 
 - `verifyUsageIntegrationRuntime` must run once only after the other two games have recorded 600 + 300 diagnostic attempts for `usage-integration-20261218-1750-v1`. It adds 100 in the separate diagnostic namespace, requires combined lower-bound 1000/warning true, and asserts zero URL Fetch. Failure requires stopping, not retrying.
 - Cloud diagnostic passed once: +100 after Mary +600 / 5PK +300, combined lower bound 1000, warning true, asOf 1797587724544. Zero URL Fetch and no player data changes.
 - Existing deployment updated to version 7 at 17:56. One anonymous static health GET confirmed HTTP 200 and usageVersion 1. Deployment URL, owner/access, enabled service, Firebase rules and account schema were preserved. No transfers/triggers/scopes enabled and no forced refresh/signout.
+- Frontend-only v2.1.5 / TV v1.0.3 moves the same banner containers below the main controls to avoid pushing phone gameplay downward. Syntax/static placement checks passed; backend version 7 unchanged and cloud diagnostic not rerun.
