@@ -1,8 +1,8 @@
-import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=0.2.0';
-import {RelayPeer} from './relay.js?v=0.2.0';
+import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=0.2.1';
+import {RelayPeer} from './relay.js?v=0.2.1';
 import {demonstration,view} from './model.js';
 import {$,renderTV} from './shared-ui.js';
-import {Feedback} from './feedback.js';
+import {Feedback} from './feedback.js?v=0.2.1';
 const sound=new Feedback({haptics:false});
 let peer,room,holder=null,active=null,lastSeq=-1,lastSeen=0,lastView=null,pairLink='',audioReady=false,tvOutput=false,generation=0,pairReady=false;
 $('version').textContent=`v${VERSION}`;
@@ -37,9 +37,10 @@ async function refresh(){
       if(m.type==='end'){refresh();return;}
       if(m.type==='effect'){if(['button','up','down'].includes(m.cue))sound.play(m.cue);return;}
       if(m.type==='audio'){
-        tvOutput=m.output==='tv'&&audioReady;
+        // 音樂固定在電視；手機可另外選擇音效的播放裝置。
+        tvOutput=audioReady;
         const safe={};for(const k of ['music','effects'])if(typeof m.settings?.[k]==='boolean')safe[k]=m.settings[k];for(const k of ['musicVolume','effectsVolume'])if(Number.isFinite(m.settings?.[k]))safe[k]=Math.max(0,Math.min(1,m.settings[k]));
-        sound.save(safe);sound.setActive(tvOutput);return;
+        safe.effects=m.output==='tv'&&safe.effects===true;sound.save(safe);sound.setActive(tvOutput);return;
       }
       if(m.type==='frame'){
         if(!validFrame(m)){conn.send({type:'rejected',message:'牌面格式無效，請重新連線。'});return;}
@@ -56,7 +57,7 @@ async function refresh(){
 $('refreshPair').onclick=refresh;
 $('copyLink').onclick=async()=>{try{if(!pairLink||Date.now()>=room.expires)throw Error();await navigator.clipboard.writeText(pairLink);$('pairMessage').textContent='已複製，可貼到手機控制台的配對連結欄位。';}catch{$('pairMessage').textContent='無法複製，請掃描 QR Code；碼過期時先更新配對碼。';}};
 $('fullscreen').onclick=()=>{document.documentElement.requestFullscreen?.().catch(()=>notice('請使用瀏覽器全螢幕功能。'));};
-$('tvSound').onclick=async()=>{audioReady=await sound.unlock();$('tvSound').textContent=audioReady?'電視聲音已就緒':'請再按一次開聲音';send({type:'audio-ready',ready:audioReady});if(audioReady)notice('手機設定可選擇「電視」作為聲音輸出。');};
+$('tvSound').onclick=async()=>{audioReady=await sound.unlock();$('tvSound').textContent=audioReady?'電視聲音已就緒':'請再按一次開聲音';tvOutput=audioReady&&!!active?.open;sound.setActive(tvOutput);send({type:'audio-ready',ready:audioReady});if(audioReady)notice('電視聲音已啟用；配對後可用手機開關音樂、調整音量。');};
 $('end').onclick=()=>{send({type:'ended'});refresh();};
 const demo=new URL(location.href).searchParams.get('preview')==='1';
 if(demo){$('pairing').hidden=true;$('game').hidden=false;renderTV(view(demonstration()));status('畫面預覽・未連手機');$('prompt').textContent='設計預覽，不是正式牌局';}
