@@ -1,3 +1,11 @@
+## v0.2.3-test：掃碼直接接續
+
+- TV QR 是標準 HTTPS 連結，含 LINE 官方 openExternalBrowser=1；相機或一般掃碼 App 可直接開啟控制台。
+- 已登入自動配對；未登入顯示 Google 按鈕，使用者完成登入後自動接續。OAuth popup 仍由使用者點擊開啟。
+- 登入期間只在該分頁 sessionStorage 暫存未到期的配對連結，登入後清除；不延長三分鐘有效期、不在 query 放配對秘密。
+- TV 專用 line-handoff.js 使用 Android HTTPS 外開以保留 fragment；iOS Chrome scheme 與 HTTPS 備援均保留 fragment。tvExternal=1 防止重導循環；在 LINE 時不初始化 Firebase／Google 登入。未修改正式遊戲共用 line-browser.js。
+- 自動流程失敗仍有重新連線、重掃與複製網址備援。真實 LINE／相機外開須由手機環境驗收；本輪測試覆蓋 URL 保留與登入接續。
+
 ## v0.2.2-test：比倍燈與全螢幕
 
 - TV 左小右大與手機同位，贏分可比倍時每 800ms 交替亮燈並發短音，音效開關／音量沿用手機設定。

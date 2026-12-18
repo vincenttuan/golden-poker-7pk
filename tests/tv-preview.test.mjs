@@ -11,7 +11,7 @@ test('expired QR rotates only while unpaired and ready; never resets an active c
  assert.equal(shouldRotatePairing(room,{controller:'active'},true,room.expires+1),false);
 });
 test('preview QR ticket round-trips without credentials in query; rejects expiry and foreign destinations',()=>{
- const u=ticketURL(room,base),t=parseTicket(u,base,now);assert.equal(t.code,'001234');assert.equal(new URL(u).search,'');
+ const u=ticketURL(room,base),t=parseTicket(u,base,now);assert.equal(t.code,'001234');assert.equal(new URL(u).search,'?openExternalBrowser=1');
  for(const bad of [u.replace('https:','http:'),u.replace('vincenttuan.github.io','evil.example'),u.replace('tv_control.html','index.html'),u+'&key=x',u+'&redirect=x',u.replace('#','?token=secret#'),u.replace('https://','https://name:pass@')])assert.throws(()=>parseTicket(bad,base,now));
  assert.throws(()=>parseTicket(u,base,now+TTL));assert.throws(()=>parseTicket(u,base,now-TTL));
 });

@@ -1,11 +1,12 @@
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.2';
-import {openControlLink} from './connection.js?v=0.2.2';
-import {RelayPeer} from './relay.js?v=0.2.2';
-import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.2';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.3';
+import {openControlLink} from './connection.js?v=0.2.3';
+import {RelayPeer} from './relay.js?v=0.2.3';
+import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.3';
 import {formulaHints} from '../cheat-sheet.js';
 import {createArcadeAuth} from '../arcade-auth.js';
-import {Feedback} from './feedback.js?v=0.2.2';
-import {$,renderMeters} from './shared-ui.js?v=0.2.2';
+import {capturePairingEntry} from './pairing-entry.js?v=0.2.3';
+import {Feedback} from './feedback.js?v=0.2.3';
+import {$,renderMeters} from './shared-ui.js?v=0.2.3';
 const demo=new URL(location.href).searchParams.get('preview')==='1',sound=new Feedback({music:false});
 let state=demo?demonstration():initial(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
 $('version').textContent=`v${VERSION}`;
@@ -98,7 +99,7 @@ $('vibrationInfo').textContent=navigator.vibrate?'震動依手機與系統設定
 $('disconnect').onclick=()=>{closeConnection(true);ticket=null;identity=null;persist();$('connect').hidden=true;settings(false);};
 $('connect').onclick=connect;
 $('cancelConnect').onclick=()=>{closeConnection();$('cancelConnect').hidden=true;message('已取消連線，可重新連接或重掃 QR Code。');};
-$('useLink').onclick=()=>{try{readTicket($('pairInput').value.trim());$('pairInput').value='';}catch(e){message(e.message);$('pairDescription').textContent=e.message;}};
+$('useLink').onclick=()=>{try{readTicket($('pairInput').value.trim());$('pairInput').value='';connect();}catch(e){message(e.message);$('pairDescription').textContent=e.message;}};
 const resync=document.createElement('button');resync.id='resync';resync.textContent='重新同步電視';resync.hidden=true;resync.onclick=()=>{if(connected)syncFrame();else connect();};$('feedbackStatus').after(resync);
 function stopScan(){clearTimeout(scanTimer);scanTimer=null;cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;$('camera').srcObject=null;}
 function closeScan(){stopScan();$('scanner').close();}
@@ -111,16 +112,20 @@ $('scan').onclick=async()=>{
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),deadline=Date.now()+60000;
     const scan=()=>{
       if(!cameraStream||!$('scanner').open)return;if(Date.now()>deadline){stopScan();$('cameraStatus').textContent='掃描已暫停，請關閉後重試，或貼上配對連結。';return;}
-      const video=$('camera');if(video.readyState>=2){const ratio=Math.min(1,720/video.videoWidth);canvas.width=Math.round(video.videoWidth*ratio);canvas.height=Math.round(video.videoHeight*ratio);ctx.drawImage(video,0,0,canvas.width,canvas.height);const found=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:'dontInvert'});if(found){try{readTicket(found.data);closeScan();return;}catch(e){$('cameraStatus').textContent=e.message;}}}scanTimer=setTimeout(scan,160);
+      const video=$('camera');if(video.readyState>=2){const ratio=Math.min(1,720/video.videoWidth);canvas.width=Math.round(video.videoWidth*ratio);canvas.height=Math.round(video.videoHeight*ratio);ctx.drawImage(video,0,0,canvas.width,canvas.height);const found=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:'dontInvert'});if(found){try{readTicket(found.data);closeScan();connect();return;}catch(e){$('cameraStatus').textContent=e.message;}}}scanTimer=setTimeout(scan,160);
     };scan();
   }catch{stopScan();$('cameraStatus').textContent='無法開啟相機。請允許網站相機權限，或改貼完整配對連結。';}
 };
-let initialLink=location.hash?location.href:null,authInitialized=false;if(initialLink)history.replaceState(null,'',location.pathname+location.search);
+let entryStorage;try{entryStorage=sessionStorage;}catch{}
+const scannedEntry=capturePairingEntry({href:location.href,storage:entryStorage});
+let initialLink=scannedEntry.link,authInitialized=false;if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+if(scannedEntry.error)message(scannedEntry.error);
+if(initialLink){$('pairDescription').textContent=`已讀取電視 ${scannedEntry.code}，登入後自動連接。`;$('scan').hidden=true;$('login').textContent='Google 登入並連接電視';}
 function authChanged(next){
   if(authInitialized&&user?.uid===next?.uid){return;}authInitialized=true;if(user&&user.uid!==next?.uid)closeConnection(true);user=next;
   $('login').hidden=!!user;$('scan').disabled=!user;$('useLink').disabled=!user;$('login').disabled=false;
-  $('authStatus').textContent=user?'Google 已登入，請掃碼並確認配對。':'請先使用 Google 登入，再連接電視。';
-  if(user){sessionKey='7pk-tv-preview-session:'+user.uid;restoreSaved();if(initialLink){try{readTicket(initialLink);}catch(e){message(e.message);$('pairDescription').textContent=e.message;}initialLink=null;}else if(ticket){$('connect').hidden=false;$('connect').textContent='恢復上次電視連線';$('connect').disabled=false;$('pairDescription').textContent=`電視編號 ${ticket.code}`;}}
+  $('authStatus').textContent=user?(initialLink?'Google 已登入，正在自動連接電視…':'Google 已登入，可用手機相機或 LINE 掃電視 QR Code。'):(initialLink?'只需登入 Google，就會自動連接這台電視。':'請使用手機相機或 LINE 掃描電視 QR Code；也可先登入後在這裡掃碼。');
+  if(user){sessionKey='7pk-tv-preview-session:'+user.uid;restoreSaved();if(initialLink){const incoming=initialLink;initialLink=null;scannedEntry.clear();try{readTicket(incoming);connect();}catch(e){ticket=null;identity=null;$('connect').hidden=true;$('scan').hidden=false;message(e.message);$('pairDescription').textContent=e.message;}}else if(ticket){$('connect').hidden=false;$('connect').textContent='恢復上次電視連線';$('connect').disabled=false;$('pairDescription').textContent=`電視編號 ${ticket.code}`;}}
   render();
 }
 async function initializeAuth(){

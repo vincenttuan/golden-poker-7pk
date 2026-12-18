@@ -1,4 +1,4 @@
-export const VERSION='0.2.2-test';
+export const VERSION='0.2.3-test';
 export const TTL=3*60*1000;
 export const ROOM_TTL=4*60*60*1000;
 export const shouldRotatePairing=(room,holder,ready,now=Date.now())=>!!room&&!holder&&ready&&now>=room.expires;
@@ -7,12 +7,14 @@ const idPattern=/^[a-f0-9]{32}$/;
 export const randomHex=(bytes=32)=>Array.from(crypto.getRandomValues(new Uint8Array(bytes)),n=>n.toString(16).padStart(2,'0')).join('');
 export function ticketURL(ticket,base){
   const url=new URL('tv_control.html',base);
+  url.searchParams.set('openExternalBrowser','1');
   url.hash=new URLSearchParams({room:ticket.room,key:ticket.key,expires:String(ticket.expires),code:ticket.code}).toString();return url.href;
 }
 export function parseTicket(text,base,now=Date.now()){
   let u;try{u=new URL(text);}catch{throw Error('請掃描電視 QR Code，或貼上完整配對連結。');}
   const expected=new URL('tv_control.html',base),p=new URLSearchParams(u.hash.slice(1));
-  if(u.origin!==expected.origin||u.pathname!==expected.pathname||u.search||u.username||u.password||[...p.keys()].sort().join(',')!=='code,expires,key,room')throw Error('這不是本測試版的配對連結。');
+  const allowedQuery=[...u.searchParams].every(([k,v])=>['openExternalBrowser','tvExternal'].includes(k)&&v==='1'&&u.searchParams.getAll(k).length===1);
+  if(u.origin!==expected.origin||u.pathname!==expected.pathname||!allowedQuery||u.username||u.password||[...p.keys()].sort().join(',')!=='code,expires,key,room')throw Error('這不是本測試版的配對連結。');
   const t={room:p.get('room'),key:p.get('key'),expires:Number(p.get('expires')),code:p.get('code')};
   if(!idPattern.test(t.room)||!tokenPattern.test(t.key)||!/^\d{6}$/.test(t.code)||!Number.isSafeInteger(t.expires)||t.expires<=now||t.expires>now+TTL+10000)throw Error('配對碼已過期或格式不正確，請更新電視配對碼。');
   return t;
