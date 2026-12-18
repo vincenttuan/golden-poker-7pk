@@ -1,7 +1,7 @@
 import {PAYTABLE} from '../engine.js';
 import {cardMarkup} from '../cards.js';
 import {statusText} from './protocol.js';
-import {createDoubleRenderer} from './double-ui.js?v=0.2.7';
+import {createDoubleRenderer} from './double-ui.js?v=0.2.8';
 let doubleRenderer;
 let doublePulse=()=>{};
 export const setDoublePulse=fn=>{doublePulse=fn;};
@@ -10,7 +10,7 @@ export const number=n=>n.toLocaleString('en-US');
 export function renderMeters(v){for(const k of ['credits','totalBet','win'])$(k).textContent=number(v[k]);$('stage').textContent=statusText(v);}
 export function renderTV(v){
   doubleRenderer??=createDoubleRenderer({row:$('tvStageRow'),small:$('smallLamp'),big:$('bigLamp'),caption:$('doubleCaption'),rule:$('doubleRule'),onPulse:side=>doublePulse(side)});doubleRenderer(v);
-  renderMeters(v);$('modeBadge').textContent=v.mode==='formula'?'傳統帶牌':'純隨機';
+  renderMeters(v);$('tvBet').textContent=number(v.bet);$('tvBetLabel').textContent=v.phase==='BET_INIT'||v.phase==='SHOWDOWN'&&v.win===0?'底注 · 下局':'底注 · 本局';$('modeBadge').textContent=v.mode==='formula'?'傳統帶牌':'純隨機';
   $('paytable').replaceChildren(...PAYTABLE.map(p=>{const span=document.createElement('span');span.textContent=`${p.name} ×${p.multiplier}`;span.classList.toggle('lit',v.result?.id===p.id);return span;}));
   $('cards').replaceChildren(...Array.from({length:7},(_,i)=>{
     const slot=document.createElement('div'),card=v.hand[i],open=Number.isInteger(card),done=['SHOWDOWN','DOUBLE'].includes(v.phase),chosen=done&&v.result?.indices.includes(i);

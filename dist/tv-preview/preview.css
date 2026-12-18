@@ -15,3 +15,18 @@
 .return-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}.return-row a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #c1a667;border-radius:8px;background:linear-gradient(#2b5141,#143728);color:#ffe5a4;font-weight:bold;text-decoration:none;touch-action:manipulation}.return-row a:focus-visible{outline:3px solid #ffe28c;outline-offset:3px}.return-row small{font-size:12px;color:#bbc9b6}.return-row a[aria-disabled=true]{opacity:.6;pointer-events:none}
 
 #advisorButton{border-color:#e6c977;color:#ffe3a0;background:linear-gradient(#365745,#18382b);white-space:nowrap}.advisor-dialog{width:min(94vw,660px);max-height:88dvh;padding:0 20px 18px;overflow:auto}.advisor-dialog>header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:15px;background:#09291f;padding:16px 0 12px;border-bottom:1px solid #8e7a43}.advisor-dialog #closeAdvisor{width:44px;height:44px;margin:0;padding:8px;flex:none}.advisor-dialog h2{font-size:23px}.advisor-dialog h3{font-size:17px;color:#ffe19a;margin:0 0 8px}.advisor-dialog section{margin-top:18px}.advisor-dialog p,.advisor-dialog li{font-family:system-ui,sans-serif;font-size:15px;line-height:1.7}.advisor-context{color:#ffe39b;font-weight:bold;margin-top:14px!important}.advisor-updated{font-size:12px!important;color:#b7c8ad}.advisor-cards{padding:12px;background:#031c15;border:1px solid #6b7048;border-radius:8px;margin-top:12px!important}.advisor-dialog ul{padding-left:22px;margin:0}.advisor-dialog li+li{margin-top:9px}.advisor-recommendation{border:1px solid #d5b76b;border-radius:8px;padding:13px;background:#213c27}.advisor-basis{font-size:12px!important;color:#bcc6aa;margin-top:14px!important}@media(orientation:landscape) and (max-height:540px){.advisor-dialog{max-height:92dvh}.advisor-dialog>header{padding:8px 0}.advisor-dialog section{margin-top:12px}}
+
+/* 電視口訣佔用標題列的空白，保留牌面與操作區；手機與 TV 共用同一顯示狀態。 */
+.tv-heading.mnemonic-open{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.2cqw}
+.tv-heading.mnemonic-open .tv-badges{flex-direction:column;align-items:flex-end;gap:.3cqw;font-size:1cqw}
+.tv-mnemonic{border:1px solid #b39a59;border-radius:.6cqw;background:#05291edb;box-shadow:0 0 12px #d9bb5c26;padding:.45cqw .65cqw;font-size:1.05cqw;line-height:1.5;white-space:nowrap;color:#f8e7ad}
+.tv-mnemonic strong{display:flex;justify-content:space-between;gap:.5cqw;color:#ffe89d}
+.tv-mnemonic strong span{font-weight:normal;color:#bcd6b7;font-size:.95cqw}
+.tv-mnemonic small{font-size:.85cqw;color:#c7c6a1}
+.tv-meters{grid-template-columns:1.25fr .8fr 1fr 1fr}
+.tv-meters>div{padding:.6cqw .9cqw;min-width:0}
+.tv-meters small{font-size:1.2cqw}
+.tv-meters strong{font-size:3.2cqw;letter-spacing:.025em}
+.tv-display-actions{display:flex;gap:10px;flex-wrap:wrap}
+.tv-display-actions button{flex:1;min-width:140px;min-height:44px}
+#mnemonicStatus{font-size:13px;color:#c9d5b7;margin:8px 0}

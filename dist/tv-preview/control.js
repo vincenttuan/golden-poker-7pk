@@ -1,15 +1,17 @@
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.7';
-import {openControlLink} from './connection.js?v=0.2.7';
-import {RelayPeer} from './relay.js?v=0.2.7';
-import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.7';
+import {createRemoteMnemonic} from './tv-mnemonic.js?v=0.2.8';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.8';
+import {openControlLink} from './connection.js?v=0.2.8';
+import {RelayPeer} from './relay.js?v=0.2.8';
+import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.8';
 import {formulaHints} from '../cheat-sheet.js';
 import {createArcadeAuth} from '../arcade-auth.js';
-import {capturePairingEntry} from './pairing-entry.js?v=0.2.7';
-import {advisorSnapshot,analyzeVisible} from './advisor.js?v=0.2.7';
-import {Feedback} from './feedback.js?v=0.2.7';
-import {$,renderMeters} from './shared-ui.js?v=0.2.7';
+import {capturePairingEntry} from './pairing-entry.js?v=0.2.8';
+import {advisorSnapshot,analyzeVisible} from './advisor.js?v=0.2.8';
+import {Feedback} from './feedback.js?v=0.2.8';
+import {$,renderMeters} from './shared-ui.js?v=0.2.8';
 const demo=new URL(location.href).searchParams.get('preview')==='1',sound=new Feedback({music:false});
 let state=demo?demonstration():initial(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
+const mnemonic=createRemoteMnemonic({button:$('tvMnemonicButton'),status:$('mnemonicStatus'),send,onPress:()=>inputFeedback()});
 let adviceKey='';
 $('version').textContent=`v${VERSION}`;
 function message(text){$('feedbackStatus').textContent=text;if(!connected)$('pairStatus').textContent=text;}
@@ -18,7 +20,7 @@ function frame(){const v=view(state);if(canStart(state)){v.bet=draftBet;v.mode=d
 function persist(){if(!sessionKey||demo)return;try{sessionStorage.setItem(sessionKey,JSON.stringify({state,draftBet,draftMode,wireSeq,ticket,identity}));}catch{message('瀏覽器無法保存測試進度，請保持此頁開啟。');}}
 function restoreSaved(){try{const saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null');if(!saved)return;state=restore(saved.state);draftBet=saved.draftBet;draftMode=saved.draftMode;wireSeq=saved.wireSeq;ticket=saved.ticket;identity=saved.identity;if(!Number.isSafeInteger(wireSeq)||wireSeq<0||!Number.isSafeInteger(draftBet)||draftBet<10||!['formula','random'].includes(draftMode))throw Error();}catch{state=initial();draftBet=10;draftMode='formula';wireSeq=0;ticket=null;identity=null;message('舊測試進度格式無效，未影響正式存檔。');}}
 function render(){
-  const v=frame();renderMeters(v);
+  const v=frame();renderMeters(v);mnemonic.update({mode:v.mode,connected});
   const ready=demo||!!user&&connected&&!document.hidden,usable=ready&&!pending,idle=canStart(state),stage=state.phase.startsWith('STAGE_'),prize=state.win>0;
   $('bet').value=draftBet;$('bet').disabled=!usable||!idle;
   $('minus').disabled=!usable||!idle||draftBet<=10;$('plus').disabled=!usable||!idle||draftBet+10>Math.min(1000000,state.credits);
@@ -76,11 +78,12 @@ function connect(){
     onMessage:m=>{
       if(gen!==generation||!m||typeof m!=='object')return;
       if(m.type==='accepted'){
-        clearTimeout(connectTimer);connected=true;$('cancelConnect').hidden=true;lastPong=Date.now();tvAudioReady=m.tvAudioReady===true;fullscreenState(m.fullscreen);
+        clearTimeout(connectTimer);connected=true;mnemonic.update({mode:frame().mode,connected});$('cancelConnect').hidden=true;lastPong=Date.now();tvAudioReady=m.tvAudioReady===true;fullscreenState(m.fullscreen);mnemonic.receive(m.mnemonic);
         connection('電視已連線',true);$('connectPanel').hidden=true;message(tvAudioReady?'已連接電視，背景音樂由電視播放。':'已連接電視。請在筆電點一次「啟用電視聲音」，音樂就會從電視播放。');audioSync();syncFrame();
         clearInterval(heartbeat);heartbeat=setInterval(()=>{if(Date.now()-lastPong>20000){conn?.close();loseConnection('電視暫無回應，請重新連線。');return;}send({type:'ping'});},5000);
       }else if(m.type==='ack'&&m.seq===awaiting){pending=false;clearTimeout(ackTimer);$('resync').hidden=true;render();}
-      else if(m.type==='pong'){lastPong=Date.now();if(!fullscreenPending)fullscreenState(m.fullscreen);}
+      else if(m.type==='pong'){lastPong=Date.now();if(!fullscreenPending)fullscreenState(m.fullscreen);mnemonic.receive(m.mnemonic);}
+      else if(m.type==='mnemonic-state'){mnemonic.receive(m);}
       else if(m.type==='fullscreen-state'){fullscreenState(m);}
       else if(m.type==='audio-ready'){tvAudioReady=m.ready===true;audioSync();message(tvAudioReady?'電視聲音已就緒，音樂開關與音量可直接在手機調整。':'請在筆電點一次「啟用電視聲音」。');}
       else if(m.type==='ended'){closeConnection();ticket=null;identity=null;persist();$('connect').hidden=true;message('電視已結束連線，請重新掃碼。');}

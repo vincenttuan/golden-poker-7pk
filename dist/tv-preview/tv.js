@@ -1,9 +1,11 @@
-import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=0.2.7';
-import {RelayPeer} from './relay.js?v=0.2.7';
-import {demonstration,view} from './model.js?v=0.2.7';
-import {$,renderTV,setDoublePulse} from './shared-ui.js?v=0.2.7';
-import {Feedback} from './feedback.js?v=0.2.7';
-import {createFullscreenControl} from './fullscreen.js?v=0.2.7';
+import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=0.2.8';
+import {RelayPeer} from './relay.js?v=0.2.8';
+import {demonstration,view} from './model.js?v=0.2.8';
+import {$,renderTV,setDoublePulse} from './shared-ui.js?v=0.2.8';
+import {Feedback} from './feedback.js?v=0.2.8';
+import {createFullscreenControl} from './fullscreen.js?v=0.2.8';
+import {createTVMnemonic} from './tv-mnemonic.js?v=0.2.8';
+const mnemonic=createTVMnemonic({button:$('tvMnemonicButton'),panel:$('tvMnemonic'),header:document.querySelector('.tv-heading'),onState:send});
 const sound=new Feedback({haptics:false});
 let peer,room,holder=null,active=null,lastSeq=-1,lastSeen=0,lastView=null,pairLink='',audioReady=false,tvOutput=false,generation=0,pairReady=false;
 setDoublePulse(side=>{if(!$('game').hidden&&!$('cabinet').classList.contains('link-paused'))sound.play('lamp-'+side);});
@@ -12,7 +14,7 @@ $('version').textContent=`v${VERSION}`;
 function status(text,online=false){$('cabinet').classList.toggle('link-paused',!online);$('connection').textContent=text;$('connection').className='connection '+(online?'online':'offline');}
 function notice(text){$('tvNotice').textContent=text;$('tvNotice').hidden=!text;}
 function send(message){if(active?.open)try{active.send(message);}catch{}}
-function end(){active?.close();active=null;holder=null;lastView=null;lastSeq=-1;tvOutput=false;sound.setActive(false);$('game').hidden=true;$('pairing').hidden=false;$('end').hidden=true;notice('');}
+function end(){mnemonic.update(null);active?.close();active=null;holder=null;lastView=null;lastSeq=-1;tvOutput=false;sound.setActive(false);$('game').hidden=true;$('pairing').hidden=false;$('end').hidden=true;notice('');}
 async function refresh(){
   generation++;const gen=generation;pairReady=false;end();peer?.destroy();status('正在建立配對');$('pairMessage').textContent='';$('qr').textContent='正在連線…';$('pairLinkText').value='';
   room={room:randomHex(16),key:randomHex(),code:String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0'),expires:Date.now()+TTL,hardExpires:Date.now()+ROOM_TTL};
@@ -31,13 +33,14 @@ async function refresh(){
         if(active?.open&&active!==conn)active.close();
         holder={controller:m.controller,resume:m.resume};active=conn;accepted=true;clearTimeout(timeout);lastSeen=Date.now();room.key='';$('qr').replaceChildren();pairLink='';$('pairLinkText').value='';
         $('pairing').hidden=true;$('game').hidden=false;$('end').hidden=false;status('手機已連線',true);notice('等待手機同步牌面…');
-        conn.send({type:'accepted',version:1,tvAudioReady:audioReady,fullscreen:full.state()});void enableTVAudio(true);return;
+        conn.send({type:'accepted',version:1,tvAudioReady:audioReady,fullscreen:full.state(),mnemonic:mnemonic.state()});void enableTVAudio(true);return;
       }
       if(conn!==active)return;
       if(Date.now()>=room.hardExpires){conn.send({type:'ended'});refresh();return;}
       lastSeen=Date.now();
-      if(m.type==='ping'){sound.setActive(tvOutput);conn.send({type:'pong',tvAudioReady:audioReady,fullscreen:full.state()});return;}
+      if(m.type==='ping'){sound.setActive(tvOutput);conn.send({type:'pong',tvAudioReady:audioReady,fullscreen:full.state(),mnemonic:mnemonic.state()});return;}
       if(m.type==='fullscreen'&&typeof m.enabled==='boolean'){void full.set(m.enabled);return;}
+      if(m.type==='mnemonic'&&typeof m.enabled==='boolean'){mnemonic.set(m.enabled);return;}
       if(m.type==='end'){refresh();return;}
       if(m.type==='effect'){if(['button','up','down'].includes(m.cue))sound.play(m.cue);return;}
       if(m.type==='audio'){
@@ -49,7 +52,7 @@ async function refresh(){
       if(m.type==='frame'){
         if(!validFrame(m)){conn.send({type:'rejected',message:'牌面格式無效，請重新連線。'});return;}
         if(m.seq<lastSeq){conn.send({type:'ack',seq:lastSeq});return;}
-        const newer=m.seq>lastSeq&&lastSeq>=0;lastSeq=m.seq;lastView=m.view;renderTV(m.view);notice('');status('手機已連線',true);
+        const newer=m.seq>lastSeq&&lastSeq>=0;lastSeq=m.seq;lastView=m.view;renderTV(m.view);mnemonic.update(m.view.mode);notice('');status('手機已連線',true);
         if(newer&&['card','win','lose','collect','tie'].includes(m.cue))sound.play(m.cue);
         conn.send({type:'ack',seq:m.seq});
       }
@@ -74,7 +77,7 @@ async function enableTVAudio(automatic=false){
 $('tvSound').onclick=()=>enableTVAudio();
 $('end').onclick=()=>{send({type:'ended'});refresh();};
 const demo=new URL(location.href).searchParams.get('preview')==='1';
-if(demo){$('pairing').hidden=true;$('game').hidden=false;renderTV(view(demonstration(new URL(location.href).searchParams.get('scene'))));status('畫面預覽・未連手機');$('cabinet').classList.remove('link-paused');$('prompt').textContent='設計預覽，不是正式牌局';}
+if(demo){mnemonic.update('formula');$('pairing').hidden=true;$('game').hidden=false;renderTV(view(demonstration(new URL(location.href).searchParams.get('scene'))));status('畫面預覽・未連手機');$('cabinet').classList.remove('link-paused');$('prompt').textContent='設計預覽，不是正式牌局';}
 else{
   refresh();setInterval(()=>{if(!room)return;if(Date.now()>=room.hardExpires){refresh();return;}if(shouldRotatePairing(room,holder,pairReady)){void refresh();return;}if(!holder){const sec=Math.max(0,Math.ceil((room.expires-Date.now())/1000));$('expires').textContent=sec?`配對碼有效 ${sec} 秒`:'正在自動更新配對碼…';if(!sec){$('qr').textContent='配對碼已過期';$('pairLinkText').value='';}}else if(active&&Date.now()-lastSeen>15000){status('正在等候手機');sound.setActive(false);notice('手機連線暫停，請保持控制台在前景。');}},1000);
 }
