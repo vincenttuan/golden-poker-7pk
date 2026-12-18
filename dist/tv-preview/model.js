@@ -20,7 +20,9 @@ export function cue(before,after,action){
   if(after.phase==='SHOWDOWN'&&before.phase!=='SHOWDOWN')return after.win>0?'win':'lose';
   return 'card';
 }
-export function demonstration(){
+export function demonstration(scene){
   let s=act(initial(),'deal',{bet:10,mode:'formula'},{deck:Array.from({length:54},(_,i)=>i),formula:1});
-  return act(s,'advance',{raise:true});
+  s=act(s,'advance',{raise:true});
+  if(scene==='double'){s=act(s,'advance',{raise:false});s=act(s,'advance',{raise:false});}
+  return s;
 }

@@ -1,11 +1,11 @@
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.1';
-import {openControlLink} from './connection.js?v=0.2.1';
-import {RelayPeer} from './relay.js?v=0.2.1';
-import {initial,act,view,restore,canStart,cue,demonstration} from './model.js';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.2.2';
+import {openControlLink} from './connection.js?v=0.2.2';
+import {RelayPeer} from './relay.js?v=0.2.2';
+import {initial,act,view,restore,canStart,cue,demonstration} from './model.js?v=0.2.2';
 import {formulaHints} from '../cheat-sheet.js';
 import {createArcadeAuth} from '../arcade-auth.js';
-import {Feedback} from './feedback.js?v=0.2.1';
-import {$,renderMeters} from './shared-ui.js';
+import {Feedback} from './feedback.js?v=0.2.2';
+import {$,renderMeters} from './shared-ui.js?v=0.2.2';
 const demo=new URL(location.href).searchParams.get('preview')==='1',sound=new Feedback({music:false});
 let state=demo?demonstration():initial(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
 $('version').textContent=`v${VERSION}`;
@@ -34,12 +34,19 @@ function syncFrame(kind=null){
   if(!connected||!send({type:'frame',seq:wireSeq,view:frame(),cue:kind})){pending=false;render();return;}
   pending=true;awaiting=wireSeq;clearTimeout(ackTimer);ackTimer=setTimeout(()=>{if(pending){message('操作已保存在手機，電視尚未確認。請按重新同步，不要重複下注。');$('resync').hidden=false;}},4000);render();
 }
+let tvFullscreen=false,fullscreenPending=false,fullscreenBlocked=false,fullscreenTimer;
+function fullscreenState(s){
+  if(!s||typeof s.active!=='boolean')return;tvFullscreen=s.active;fullscreenPending=false;clearTimeout(fullscreenTimer);$('tvFullscreen').disabled=!connected;$('tvFullscreen').textContent=tvFullscreen?'退出電視全螢幕':'開啟電視全螢幕';$('tvFullscreen').setAttribute('aria-pressed',String(tvFullscreen));
+  if(s.blocked)fullscreenBlocked=true;if(tvFullscreen)fullscreenBlocked=false;
+  $('fullscreenStatus').textContent=fullscreenBlocked?'電視瀏覽器需要確認：請在筆電點一下「全螢幕」。':tvFullscreen?'電視目前為全螢幕':'電視目前為視窗模式';
+}
+$('tvFullscreen').onclick=()=>{if(!connected||fullscreenPending)return;fullscreenPending=true;fullscreenBlocked=false;$('tvFullscreen').disabled=true;$('fullscreenStatus').textContent='正在通知電視…';send({type:'fullscreen',enabled:!tvFullscreen});fullscreenTimer=setTimeout(()=>{fullscreenPending=false;$('tvFullscreen').disabled=!connected;$('fullscreenStatus').textContent='尚未收到電視確認，請檢查連線再試。';},5000);};
 function audioSync(){
   // 背景音樂固定由電視播放；此選單只決定音效，未啟用電視時不回退成手機音樂。
   const output=$('audioOutput').value==='phone'?'phone':'tv';sound.setActive((demo||connected)&&output==='phone');send({type:'audio',output,settings:sound.settings});
 }
 function loseConnection(text='連線中斷，試玩進度已保留。'){
-  connected=false;pending=false;clearInterval(heartbeat);clearTimeout(ackTimer);clearTimeout(connectTimer);sound.setActive(false);connection('已斷線');$('connectPanel').hidden=false;$('connect').hidden=!ticket;$('connect').textContent='重新連線到電視';$('connect').disabled=!user;message(text);render();
+  connected=false;pending=false;fullscreenPending=false;clearTimeout(fullscreenTimer);$('tvFullscreen').disabled=true;clearInterval(heartbeat);clearTimeout(ackTimer);clearTimeout(connectTimer);sound.setActive(false);connection('已斷線');$('connectPanel').hidden=false;$('connect').hidden=!ticket;$('connect').textContent='重新連線到電視';$('connect').disabled=!user;message(text);render();
 }
 function closeConnection(sendEnd=false){generation++;if(sendEnd)send({type:'end'});conn?.close();peer?.destroy();conn=null;peer=null;loseConnection(sendEnd?'已結束電視連線。':'連線已關閉。');}
 function readTicket(text){
@@ -56,11 +63,12 @@ function connect(){
     onMessage:m=>{
       if(gen!==generation||!m||typeof m!=='object')return;
       if(m.type==='accepted'){
-        clearTimeout(connectTimer);connected=true;$('cancelConnect').hidden=true;lastPong=Date.now();tvAudioReady=m.tvAudioReady===true;
+        clearTimeout(connectTimer);connected=true;$('cancelConnect').hidden=true;lastPong=Date.now();tvAudioReady=m.tvAudioReady===true;fullscreenState(m.fullscreen);
         connection('電視已連線',true);$('connectPanel').hidden=true;message(tvAudioReady?'已連接電視，背景音樂由電視播放。':'已連接電視。請在筆電點一次「啟用電視聲音」，音樂就會從電視播放。');audioSync();syncFrame();
         clearInterval(heartbeat);heartbeat=setInterval(()=>{if(Date.now()-lastPong>20000){conn?.close();loseConnection('電視暫無回應，請重新連線。');return;}send({type:'ping'});},5000);
       }else if(m.type==='ack'&&m.seq===awaiting){pending=false;clearTimeout(ackTimer);$('resync').hidden=true;render();}
-      else if(m.type==='pong'){lastPong=Date.now();}
+      else if(m.type==='pong'){lastPong=Date.now();if(!fullscreenPending)fullscreenState(m.fullscreen);}
+      else if(m.type==='fullscreen-state'){fullscreenState(m);}
       else if(m.type==='audio-ready'){tvAudioReady=m.ready===true;audioSync();message(tvAudioReady?'電視聲音已就緒，音樂開關與音量可直接在手機調整。':'請在筆電點一次「啟用電視聲音」。');}
       else if(m.type==='ended'){closeConnection();ticket=null;identity=null;persist();$('connect').hidden=true;message('電視已結束連線，請重新掃碼。');}
       else if(m.type==='rejected'){conn?.close();$('cancelConnect').hidden=true;loseConnection(typeof m.message==='string'?m.message.slice(0,150):'配對未成功，請重新掃碼。');}

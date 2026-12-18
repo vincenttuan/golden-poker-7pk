@@ -31,6 +31,7 @@ export class Feedback{
   }
   play(kind){
     if(!this.settings.effects)return;
+    if(kind==='lamp-small'||kind==='lamp-big'){this.note(kind==='lamp-small'?523.25:659.25,0,.065,this.settings.effectsVolume*.065,'sine');return;}
     const notes={button:[440],up:[660,880],down:[550,330],card:[180,1000],win:[523,659,784,1047],lose:[220,165,110],collect:[784,1047,1319],tie:[440,440],error:[260,260]}[kind]||[440];
     notes.forEach((f,i)=>this.note(f,i*.08,.13,this.settings.effectsVolume*.12,kind==='card'?'triangle':'sine'));
   }

@@ -1,10 +1,15 @@
 import {PAYTABLE} from '../engine.js';
 import {cardMarkup} from '../cards.js';
 import {statusText} from './protocol.js';
+import {createDoubleRenderer} from './double-ui.js?v=0.2.2';
+let doubleRenderer;
+let doublePulse=()=>{};
+export const setDoublePulse=fn=>{doublePulse=fn;};
 export const $=id=>document.getElementById(id);
 export const number=n=>n.toLocaleString('en-US');
 export function renderMeters(v){for(const k of ['credits','totalBet','win'])$(k).textContent=number(v[k]);$('stage').textContent=statusText(v);}
 export function renderTV(v){
+  doubleRenderer??=createDoubleRenderer({row:$('tvStageRow'),small:$('smallLamp'),big:$('bigLamp'),caption:$('doubleCaption'),rule:$('doubleRule'),onPulse:side=>doublePulse(side)});doubleRenderer(v);
   renderMeters(v);$('modeBadge').textContent=v.mode==='formula'?'傳統帶牌':'純隨機';
   $('paytable').replaceChildren(...PAYTABLE.map(p=>{const span=document.createElement('span');span.textContent=`${p.name} ×${p.multiplier}`;span.classList.toggle('lit',v.result?.id===p.id);return span;}));
   $('cards').replaceChildren(...Array.from({length:7},(_,i)=>{
@@ -18,6 +23,6 @@ export function renderTV(v){
   const step={STAGE_1:0,STAGE_2:1,STAGE_3:2,SHOWDOWN:3,DOUBLE:3}[v.phase];
   document.querySelectorAll('.steps span').forEach((el,i)=>el.classList.toggle('active',i===step));
   $('round').textContent=`局數 ${v.rounds}`;
-  $('prompt').textContent=v.win>0?'手機選擇：收分／小／大':'請使用手機按鍵操作';
+  $('prompt').textContent=v.win>0?(v.doubles>=5?'已完成 5 關・請收分':'手機選擇：收分／小／大'):'請使用手機按鍵操作';
   $('doubleResult').textContent=v.doubleCard!==null?`比倍 ${['♠','♥','♣','♦'][Math.floor(v.doubleCard/13)]}${({14:'A',13:'K',12:'Q',11:'J'}[v.doubleCard%13+2]||v.doubleCard%13+2)} · ${v.doubleOutcome==='win'?'猜中':v.doubleOutcome==='tie'?'平手':'未中'}`:'';
 }
