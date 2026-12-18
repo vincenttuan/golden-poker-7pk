@@ -457,11 +457,10 @@ function finishPlayerUsage(googleSubject){
 }
 
 // 另一路診斷只用隔離總量；共同窗口填入 runId 後，7PK 最後加 100。
-function verifyQuotaMonitorIntegrationRuntime(runId=''){
+function verifyQuotaMonitorIntegrationRuntime(runId='quota-monitor-20261218-1822-v3'){
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(runId))throw new Error('尚未設定監控共同診斷 runId，請勿執行。');
   const attempts=quotaFetchAttempts;
-  ArcadeUsage.recordDiagnosticQuota({runId,gameId:'golden-poker-7pk',events:[{at:Date.now(),count:100}]});
-  const summary=ArcadeUsage.getDiagnosticQuotaSummary({runId});
+  const summary=ArcadeUsage.recordDiagnosticQuota({runId,gameId:'golden-poker-7pk',events:[{at:Date.now(),count:100}]});
   if(quotaFetchAttempts!==attempts||summary?.schemaVersion!==1||summary.status!=='ok'||summary.recordedTotal!==1000||summary.actualRemaining!==null||summary.referenceRemaining!==null||summary.completeWindow!==false||
     !['small-mary','golden-poker-5pk','golden-poker-7pk'].every((id,i)=>summary.games?.find(g=>g.gameId===id)?.recorded===[600,300,100][i]))throw new Error('共用總量診斷未通過，請停止，不要重跑。');
   const result={verified:true,quotaMonitorVersion:1,recordedDiagnosticAttempts:100,combined:1000,urlFetchCalls:0,playerDataModified:false};

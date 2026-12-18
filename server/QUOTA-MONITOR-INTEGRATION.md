@@ -12,9 +12,9 @@ Contract: `arcade-lobby/shared/QUOTA-MONITOR-CONTRACT.md`.
 
 ## Release gates
 
-The manifest intentionally still pins production Library v1. Do not deploy this candidate until the coordinating chat supplies the newly published pinned Library version and the diagnostic window. Do not guess a version or execute the previous personal-counter diagnostic again.
+The manifest pins published Library v3 with development mode disabled (source `1c93007`). Wait for the coordinating chat's diagnostic window before running or deploying. Do not execute the previous personal-counter diagnostic again. The server-only `aggregateRecorded` field is removed by the existing player response allowlist.
 
-`verifyQuotaMonitorIntegrationRuntime(runId='')` currently rejects an empty run ID. Once assigned, it adds exactly 100 isolated diagnostic attempts after the other games' 600 + 300, checks per-game shares and total 1000, requires actual/reference remaining to remain unknown for the initial collection window, and asserts zero URL Fetch. A failure stops verification; never retry it or test using a real player's account.
+`verifyQuotaMonitorIntegrationRuntime` defaults to the assigned `quota-monitor-20261218-1822-v3` run ID and rejects an explicit empty ID. It adds exactly 100 isolated diagnostic attempts after the other games' 600 + 300, checks the returned summary's per-game shares and total 1000 without another Properties read, requires actual/reference remaining to remain unknown for the initial collection window, and asserts zero URL Fetch. A failure stops verification; never retry it or test using a real player's account.
 
 The health response adds `quotaMonitorVersion:1` as an integration schema marker, not the Library version or a quota-availability claim.
 

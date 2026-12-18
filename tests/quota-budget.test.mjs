@@ -74,9 +74,9 @@ test('Library absence, throw, unavailable or malformed result preserves successf
    if(mode==='throw')h.reportUsage=()=>{throw Error('private-identity-secret');};
    if(mode==='unavailable')h.reportUsage=()=>({schemaVersion:1,status:'unavailable',reason:'private-identity-secret'});
    if(mode==='malformed')h.reportUsage=()=>({schemaVersion:1,status:'ok',count:0,googleSubject:'private-identity-secret'});
-   if(mode==='extra')h.reportUsage=()=>({schemaVersion:1,status:'ok',windowMs:86400000,limit:1000,count:1000,isLowerBound:true,warning:true,asOf:h.now,nextExpiryAt:h.now+1000,warningClearsAt:h.now+1000,googleSubject:'private-identity-secret'});
+   if(mode==='extra')h.reportUsage=()=>({schemaVersion:1,status:'ok',windowMs:86400000,limit:1000,count:1000,isLowerBound:true,warning:true,asOf:h.now,nextExpiryAt:h.now+1000,warningClearsAt:h.now+1000,aggregateRecorded:true,googleSubject:'private-identity-secret'});
    const m=h.measure(h.command());assert.equal(m.count,9);assert.equal(m.result.ok,true);assert.equal(m.result.state.credits,500);assert.equal(m.result.usage.status,mode==='extra'?'ok':'unavailable');
-   assert.doesNotMatch(JSON.stringify(m.result),/private-identity-secret|googleSubject/);assert.ok(h.usageReports.length<=1);
+   assert.doesNotMatch(JSON.stringify(m.result),/private-identity-secret|googleSubject|aggregateRecorded/);assert.ok(h.usageReports.length<=1);
  }
 });
 
@@ -139,14 +139,14 @@ test('anonymous report failure preserves authentication error and is never retri
 });
 
 test('quota monitor diagnostic uses a separate namespace and only exposes verified summary metadata',()=>{
- const h=fixture(),calls=[];assert.throws(()=>h.c.verifyQuotaMonitorIntegrationRuntime());
+ const h=fixture(),calls=[];assert.throws(()=>h.c.verifyQuotaMonitorIntegrationRuntime(''));
  const summary={schemaVersion:1,status:'ok',recordedTotal:1000,actualRemaining:null,referenceRemaining:null,completeWindow:false,games:['small-mary','golden-poker-5pk','golden-poker-7pk'].map((gameId,i)=>({gameId,recorded:[600,300,100][i]}))};
- h.c.ArcadeUsage.recordDiagnosticQuota=input=>{calls.push(['record',JSON.parse(JSON.stringify(input))]);};
- h.c.ArcadeUsage.getDiagnosticQuotaSummary=input=>{calls.push(['read',JSON.parse(JSON.stringify(input))]);return summary;};
+ h.c.ArcadeUsage.recordDiagnosticQuota=input=>{calls.push(['record',JSON.parse(JSON.stringify(input))]);return summary;};
+ h.c.ArcadeUsage.getDiagnosticQuotaSummary=()=>assert.fail('No unnecessary summary re-read');
  assert.equal(h.c.verifyQuotaMonitorIntegrationRuntime('synthetic-quota-monitor').verified,true);
- assert.deepEqual(calls,[['record',{runId:'synthetic-quota-monitor',gameId:'golden-poker-7pk',events:[{at:h.now,count:100}]}],['read',{runId:'synthetic-quota-monitor'}]]);
+ assert.deepEqual(calls,[['record',{runId:'synthetic-quota-monitor',gameId:'golden-poker-7pk',events:[{at:h.now,count:100}]}]]);
  assert.equal(h.calls.length,0);assert.equal(h.records.size,0);assert.equal(h.usageReports.length,0);
- summary.recordedTotal=900;assert.throws(()=>h.c.verifyQuotaMonitorIntegrationRuntime('synthetic-quota-monitor'));assert.equal(calls.length,4,'failure does not repeat the diagnostic');
+ summary.recordedTotal=900;assert.throws(()=>h.c.verifyQuotaMonitorIntegrationRuntime('synthetic-quota-monitor'));assert.equal(calls.length,2,'failure does not repeat the diagnostic');
 });
 
 test('health identifies quota backend without external or property calls',()=>{
