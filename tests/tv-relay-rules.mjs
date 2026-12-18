@@ -1,0 +1,41 @@
+import {createRequire} from 'node:module';import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';import {RelayPeer} from '../dist/tv-preview/relay.js';
+const require=createRequire(new URL('../../package.json',import.meta.url));
+const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
+const {ref,get,set,update,runTransaction,serverTimestamp}=require('firebase/database');
+const env=await initializeTestEnvironment({projectId:'demo-7pk-tv-relay',database:{host:'127.0.0.1',port:9015,rules:await readFile(new URL('../architecture/tv/relay-firebase/database.rules.json',import.meta.url),'utf8')}});
+let count=0;const yes=async p=>{await assertSucceeds(p);count++;},no=async p=>{await assertFails(p);count++;};
+try{
+  const tv=env.authenticatedContext('tv').database(),phone=env.authenticatedContext('phone').database(),other=env.authenticatedContext('other').database(),anon=env.unauthenticatedContext().database();
+  const path='rooms/'+'a'.repeat(32)+'/'+'b'.repeat(64),now=Date.now();
+  const room={meta:{owner:'tv',createdAt:serverTimestamp(),expiresAt:now+14400000}};
+  await no(set(ref(anon,path),room));await yes(set(ref(tv,path),room));
+  for(const c of [tv,phone,other,anon]){await no(get(ref(c,'rooms')));await no(get(ref(c,'rooms/'+'a'.repeat(32))));}
+  await yes(get(ref(phone,path)));await no(get(ref(anon,path)));
+  await no(set(ref(other,path+'/controller'),'phone'));await yes(runTransaction(ref(phone,path+'/controller'),v=>v===null?'phone':undefined));
+  await no(get(ref(other,path)));await no(set(ref(other,path+'/controller'),'other'));await no(set(ref(phone,path+'/controller'),null));
+  await no(set(ref(tv,path+'/meta/expiresAt'),Date.now()+99999999));await no(update(ref(phone,path),{controller:'phone',meta:{owner:'phone',createdAt:now,expiresAt:now+99999}}));
+  const packet={id:'c'.repeat(32),seq:1,payload:'{"type":"frame"}',at:serverTimestamp()};
+  await yes(set(ref(phone,path+'/fromPhone/slot1'),packet));await yes(get(ref(tv,path+'/fromPhone')));
+  await yes(set(ref(tv,path+'/fromTV/slot1'),packet));await yes(get(ref(phone,path+'/fromTV')));
+  await no(set(ref(tv,path+'/fromPhone/slot2'),packet));await no(set(ref(phone,path+'/fromTV/slot2'),packet));
+  await no(set(ref(other,path+'/fromPhone/slot2'),packet));await no(set(ref(phone,path+'/fromPhone/slot16'),packet));
+  await no(set(ref(phone,path+'/fromPhone/slot2'),{...packet,payload:'x'.repeat(4097)}));await no(set(ref(phone,path+'/fromPhone/slot2'),{...packet,token:'not-allowed'}));
+  await no(set(ref(phone,path+'/fromPhone/slot2'),{...packet,at:0}));await no(set(ref(phone,path+'/extra'),true));
+  await no(set(ref(phone,path),null));
+  await env.withSecurityRulesDisabled(c=>update(ref(c.database(),path+'/meta'),{expiresAt:Date.now()-1}));
+  await no(get(ref(phone,path)));await no(set(ref(phone,path+'/fromPhone/slot2'),packet));await yes(set(ref(tv,path),null));
+  const sdk=require('firebase/database'),ticket={room:'d'.repeat(32),key:'e'.repeat(64),hardExpires:Date.now()+14400000};
+  const wait=(obj,event)=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('timeout '+event)),5000);obj.on(event,value=>{clearTimeout(t);resolve(value);});obj.on('error',e=>{clearTimeout(t);reject(Error(e.type));});});
+  const factory=(database,uid)=>async()=>({db:sdk,s:database,uid});
+  const display=new RelayPeer('tv',{config:{ticket},runtimeFactory:factory(tv,'tv')});await wait(display,'open');
+  const remote=new RelayPeer(null,{config:{ticket},runtimeFactory:factory(phone,'phone')});await wait(remote,'open');
+  const incoming=wait(display,'connection'),channel=remote.connect();await wait(channel,'open');channel.send({type:'hello',proof:'synthetic'});
+  const tvChannel=await incoming;const ack=wait(channel,'data');tvChannel.send({type:'accepted'});assert.equal((await ack).type,'accepted');
+  const frames=[];tvChannel.on('data',m=>{if(m.type==='frame')frames.push(m.seq);});
+  for(let i=0;i<40;i++)channel.send({type:'frame',seq:i});await channel.queue;
+  await new Promise(resolve=>setTimeout(resolve,100));assert.deepEqual(frames,Array.from({length:40},(_,i)=>i));count++;
+  const stored=await get(ref(tv,display.path+'/fromPhone'));assert.equal(stored.size,16);count++;
+  remote.destroy();display.destroy();await new Promise(resolve=>setTimeout(resolve,100));
+  console.log(`PASS ${count} isolated relay authorization checks`);
+}finally{await env.cleanup();}

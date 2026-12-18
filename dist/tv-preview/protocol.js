@@ -1,6 +1,7 @@
-export const VERSION='0.1.1-test';
+export const VERSION='0.2.0-test';
 export const TTL=3*60*1000;
 export const ROOM_TTL=4*60*60*1000;
+export const shouldRotatePairing=(room,holder,ready,now=Date.now())=>!!room&&!holder&&ready&&now>=room.expires;
 const tokenPattern=/^[a-f0-9]{64}$/;
 const idPattern=/^[a-f0-9]{32}$/;
 export const randomHex=(bytes=32)=>Array.from(crypto.getRandomValues(new Uint8Array(bytes)),n=>n.toString(16).padStart(2,'0')).join('');

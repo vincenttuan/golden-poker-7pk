@@ -1,9 +1,15 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-import {TTL,ROOM_TTL,ticketURL,parseTicket,canJoin,validFrame} from '../dist/tv-preview/protocol.js';
+import {TTL,ROOM_TTL,ticketURL,parseTicket,canJoin,validFrame,shouldRotatePairing} from '../dist/tv-preview/protocol.js';
 import {initial,act,view,restore,canStart,cue,demonstration} from '../dist/tv-preview/model.js';
 const now=1800000000000,base='https://vincenttuan.github.io/golden-poker-7pk/tv-preview/tv.html';
 const room={room:'a'.repeat(32),key:'b'.repeat(64),code:'001234',expires:now+TTL,hardExpires:now+ROOM_TTL};
 const hello={type:'hello',version:1,key:room.key,controller:'c'.repeat(32),resume:'d'.repeat(64)};
+test('expired QR rotates only while unpaired and ready; never resets an active controller',()=>{
+ assert.equal(shouldRotatePairing(room,null,true,room.expires-1),false);
+ assert.equal(shouldRotatePairing(room,null,true,room.expires),true);
+ assert.equal(shouldRotatePairing(room,null,false,room.expires+1),false);
+ assert.equal(shouldRotatePairing(room,{controller:'active'},true,room.expires+1),false);
+});
 test('preview QR ticket round-trips without credentials in query; rejects expiry and foreign destinations',()=>{
  const u=ticketURL(room,base),t=parseTicket(u,base,now);assert.equal(t.code,'001234');assert.equal(new URL(u).search,'');
  for(const bad of [u.replace('https:','http:'),u.replace('vincenttuan.github.io','evil.example'),u.replace('tv_control.html','index.html'),u+'&key=x',u+'&redirect=x',u.replace('#','?token=secret#'),u.replace('https://','https://name:pass@')])assert.throws(()=>parseTicket(bad,base,now));

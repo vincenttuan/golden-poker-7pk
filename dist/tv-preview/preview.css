@@ -4,3 +4,4 @@
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.card-slot.unused{transform:none}}
 
 .manual-link{font-size:1cqw;max-width:40cqw}.manual-link textarea{font-family:monospace;font-size:.8cqw;resize:none}
+.pair-status{color:#fff0b5;background:#07251c;border-left:3px solid #edcc71;padding:10px;font-family:system-ui,sans-serif;font-size:15px}.pair-status:empty{display:none}

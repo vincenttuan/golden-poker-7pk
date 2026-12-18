@@ -1,4 +1,20 @@
-# TV / control 隔離試玩 v0.1.0-test
+# TV / control 隔離試玩 v0.2.0-test
+
+## v0.2.0 跨網路修正（取代下方 v0.1 歷史傳輸設計）
+
+使用者已同意建立獨立 Firebase 專案 `golden-7pk-tv-preview`，維持 Spark 免費方案。TV 與手機改用 Firebase HTTPS/WebSocket 同步，不使用 PeerJS / WebRTC / TURN，不要求同一 Wi-Fi。官方已於 2023-12-05 停用舊 PeerJS 免費 TURN；公開備援也未通過驗證，因此未發布該候選。
+
+手機沿用 Google 登入，兩端另外使用名為 `7pk-tv-preview-relay` 的獨立匿名裝置身分。Google token／玩家 UID／姓名／正式積分／私牌不傳入新專案。仍只有獨立 500 分本機試玩，不能當作正式安全計分。
+
+房間路徑為隨機 128-bit room + 256-bit key。禁止列出房間，第一個配對控制台以交易綁定 UID；綁定後只允許原 TV 與該控制台讀取，兩者只能寫各自方向的信箱。每方向固定 16 槽、每訊息最多 4096 字元，包含 connection ID 與 seq。四小時後禁止讀寫，TV onDisconnect 與主動結束都移除房間。極少數建立後未及登記斷線清除的過期房間仍可能殘留，但不可再讀寫，後續需管理清理。
+
+未配對的 QR 三分鐘到期自動更新，先移除舊房間；已配對的牌局不因 QR 到期重置。連線進度與錯誤位於配對按鈕旁，35 秒逾時／取消／重試皆清除舊連線，晚到事件無效。
+
+部署設定在 `relay-firebase/`，CLI 一律明確指定 `--project golden-7pk-tv-preview`。本機測試 `tests/tv-relay-rules.mjs` 包含 35 項權限案例及 2 項真 SDK 訊息排序／固定槽位案例；使用 9015 RTDB 模擬器及 workspace qa/node_modules 中測試套件。
+
+原首頁、導覽、計分後端、正式 Firebase 設定與未發布轉帳稿都不修改。原本無入口／noindex、手機橫直向與聲音設計維持。
+
+## v0.1 歷史說明（以下直連架構已停用）
 
 這一階段可讓 TV 與手機實際配對、同步七張牌並操作，但**不是正式安全雲端計分版**。獨立 500 試玩積分由控制手機計算，可被使用者修改，沒有兌換價值，不進排行榜，不能匯入正式積分。
 
