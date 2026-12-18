@@ -83,3 +83,6 @@ $('tvSound').onclick=()=>enableTVAudio();
 $('end').onclick=()=>{send({type:'ended'});refresh();};
   refresh();setInterval(()=>{if(!room)return;if(Date.now()>=room.hardExpires){refresh();return;}if(shouldRotatePairing(room,holder,pairReady)){void refresh();return;}if(!holder){const sec=Math.max(0,Math.ceil((room.expires-Date.now())/1000));$('expires').textContent=sec?`配對碼有效 ${sec} 秒`:'正在自動更新配對碼…';if(!sec){$('qr').textContent='配對碼已過期';$('pairLinkText').value='';}}else if(active&&Date.now()-lastSeen>15000){status('正在等候手機');sound.setActive(false);notice('手機連線暫停，請保持控制台在前景。');}},1000);
 window.addEventListener('pagehide',()=>{sound.stop();active?.close();peer?.destroy();});
+
+// 從瀏覽器上一頁快取恢復時，重建已於 pagehide 關閉的雲端訂閱與配對。
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

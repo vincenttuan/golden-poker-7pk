@@ -206,3 +206,6 @@ document.addEventListener('visibilitychange',()=>{syncRanking();if(document.hidd
 window.addEventListener('pagehide',()=>{cloud.close();ranking?.watch(false);stopPresence?.();presence?.close();persist();stopScan();sound.stop();conn?.close();peer?.destroy();});
 window.addEventListener('keydown',e=>{if(/input|textarea|select/i.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||$('scanner').open||$('advisorDialog').open||$('leaderboardDialog').open)return;const key=e.key.toLowerCase();if(key==='h'){cheat($('cheatPanel').hidden);return;}const id=key===' '?'deal':key==='enter'?'raise':key==='arrowleft'?'small':key==='arrowright'?'big':key==='c'?'collect':null;if(id&&!$(id).disabled){e.preventDefault();$(id).click();}});
 render();initializeAuth();
+
+// 從瀏覽器上一頁快取恢復時，重建已於 pagehide 關閉的雲端訂閱與配對。
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
