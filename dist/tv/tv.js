@@ -13,7 +13,12 @@ $('version').textContent=`v${VERSION}`;
 function status(text,online=false){$('cabinet').classList.toggle('link-paused',!online);$('connection').textContent=text;$('connection').className='connection '+(online?'online':'offline');}
 function notice(text){$('tvNotice').textContent=text;$('tvNotice').hidden=!text;}
 function send(message){if(active?.open)try{active.send(message);}catch{}}
-function end(){mnemonic.update(null);active?.close();active=null;holder=null;lastView=null;lastSeq=-1;tvOutput=false;sound.setActive(false);$('game').hidden=true;$('pairing').hidden=false;$('end').hidden=true;notice('');}
+function clearDisplay(){
+ // 解除配對即清除舊玩家畫面；下一支手機尚未載入時不得短暫看見上位玩家積分。
+ renderTV({credits:0,bet:0,totalBet:0,win:0,phase:'BET_INIT',mode:'formula',hand:[],result:null,rounds:0,doubles:0,doubleCard:null,doubleOutcome:null});
+ for(const id of ['credits','tvBet','totalBet','win'])$(id).textContent='—';$('round').textContent='局數 —';$('stage').textContent='正在確認雲端牌局';
+}
+function end(){clearDisplay();mnemonic.update(null);active?.close();active=null;holder=null;lastView=null;lastSeq=-1;tvOutput=false;sound.setActive(false);$('game').hidden=true;$('pairing').hidden=false;$('end').hidden=true;notice('');}
 async function refresh(){
   generation++;const gen=generation;pairReady=false;end();peer?.destroy();status('正在建立配對');$('pairMessage').textContent='';$('qr').textContent='正在連線…';$('pairLinkText').value='';
   room={room:randomHex(16),key:randomHex(),code:String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0'),expires:Date.now()+TTL,hardExpires:Date.now()+ROOM_TTL};
