@@ -60,12 +60,12 @@ test('usage reports exact attempt timestamps once after all projections without 
 test('usage includes failed post-auth calls and CAS conflicts, but never trusts failed auth or client subject',()=>{
  const h=fixture();h.before=c=>{if(c.path!=='auth')throw Error('network');};let m=h.measure(h.command());
  assert.equal(m.result.ok,false);assert.equal(m.count,2);assert.equal(m.result.usage.count,2);assert.equal(h.usageReports.length,1);
- h.before=null;h.authOverrides={disabled:true};m=h.measure(h.command());assert.equal(m.count,1);assert.equal(m.result.usage.status,'unavailable');assert.equal(h.usageReports.length,1);
- h.authOverrides={providerUserInfo:[{providerId:'google.com'}]};m=h.measure(h.command());assert.equal(m.result.ok,true);assert.equal(m.result.usage.status,'unavailable');assert.equal(h.usageReports.length,1);
+ h.before=null;h.authOverrides={disabled:true};m=h.measure(h.command());assert.equal(m.count,1);assert.equal(m.result.usage.status,'unavailable');assert.equal(h.usageReports.length,2);assert.equal(h.usageReports.at(-1).googleSubject,null);
+ h.authOverrides={providerUserInfo:[{providerId:'google.com'}]};m=h.measure(h.command());assert.equal(m.result.ok,true);assert.equal(m.result.usage.status,'unavailable');assert.equal(h.usageReports.length,3);assert.equal(h.usageReports.at(-1).googleSubject,null);
  h.authOverrides=undefined;h.before=null;h.post(h.command());let conflicted=false;
  h.before=c=>{if(!conflicted&&c.path==='/accounts/alice'&&c.method==='put'){conflicted=true;h.write(c.path,h.account());}};
  m=h.measure(h.command('deal'));assert.equal(m.count,8);assert.equal(m.result.usage.count,8);
- const reports=h.usageReports.length;h.post(h.command(),h.token({sub:'forged',googleSubject:'fake'}));assert.equal(h.usageReports.length,reports);
+ const reports=h.usageReports.length;h.post(h.command(),h.token({sub:'forged',googleSubject:'fake'}));assert.equal(h.usageReports.length,reports+1);assert.equal(h.usageReports.at(-1).googleSubject,null);
 });
 
 test('Library absence, throw, unavailable or malformed result preserves successful balance and response privacy',()=>{
@@ -93,8 +93,64 @@ test('editor usage consumer uses only diagnostic namespace, exactly 100 attempts
  h.c.ArcadeUsage.recordDiagnosticUsage=()=>{calls++;return {schemaVersion:1,status:'unavailable'};};assert.throws(()=>h.c.verifyUsageIntegrationRuntime('synthetic-shared-run'));assert.equal(calls,2,'no diagnostic retry after failure');
 });
 
+test('anonymous lookup failures report actual attempts once without leaking aggregate totals',()=>{
+ for(const mode of ['http400','network','disabled','missingSubject','badSubject']){
+   const h=fixture();if(mode==='http400')h.httpCode=400;if(mode==='network')h.before=()=>{throw Error('network');};
+   if(mode==='disabled')h.authOverrides={disabled:true};if(mode==='missingSubject')h.authOverrides={providerUserInfo:[{providerId:'google.com'}]};
+   if(mode==='badSubject')h.authOverrides={providerUserInfo:[{providerId:'google.com',rawId:'not a valid subject'}]};
+   h.reportUsage=()=>({schemaVersion:1,status:'ok',windowMs:86400000,limit:1000,count:1000,isLowerBound:true,warning:true,asOf:h.now,nextExpiryAt:h.now+1000,warningClearsAt:h.now+1000,recordedTotal:88888,actualRemaining:11112});
+   const m=h.measure(h.command());assert.equal(h.usageReports.length,1,mode);const report=h.usageReports[0];
+   assert.equal(report.googleSubject,null);assert.equal(report.quotaExhausted,false);assert.equal(report.events.reduce((n,e)=>n+e.count,0),m.count);
+   assert.deepEqual(m.result.usage,{schemaVersion:1,status:'unavailable'});assert.doesNotMatch(JSON.stringify(m.result),/recordedTotal|actualRemaining|88888/);
+ }
+});
+
+test('only newly caught typed daily errors set quotaExhausted, including failed lookup and swallowed projection errors',()=>{
+ for(const stage of ['auth','projection']){
+   const h=fixture();if(stage==='projection')h.post(h.command());h.usageReports=[];
+   h.before=c=>{if(stage==='auth'||c.path==='/leaderboard/alice')throw Error(DAILY);};
+   const m=h.measure(h.command(stage==='auth'?'load':'deal'));
+   assert.equal(h.usageReports.length,1);assert.equal(h.usageReports[0].quotaExhausted,true);assert.equal(h.usageReports[0].googleSubject,stage==='auth'?null:'100000000001');
+   assert.equal(m.result.ok,stage==='projection');assert.equal(m.count,stage==='auth'?1:4);
+   const blocked=h.measure(h.command());assert.equal(blocked.count,0);assert.equal(h.usageReports.length,1,'cooldown must not extend exhaustion observation');
+   h.now+=300001;h.before=null;const recovered=h.measure(h.command());assert.equal(recovered.result.ok,true);assert.equal(h.usageReports.at(-1).quotaExhausted,false,'each execution resets the observation');
+ }
+});
+
+test('short throttling, HTTP429, unrelated daily errors and upper-layer lookalike errors never mark daily exhaustion',()=>{
+ for(const kind of ['short','http429','network','unrelated','upper']){
+   const h=fixture();if(kind==='http429')h.httpCode=429;
+   else if(kind==='upper')vm.runInContext("applyCommand=function(){throw new GameError('unavailable','Service invoked too many times: urlfetch.');};",h.c);
+   else h.before=()=>{throw Error({short:'Service invoked too many times in a short time: urlfetch.',network:'network failed',unrelated:'Service invoked too many times: properties.'}[kind]);};
+   const m=h.measure(h.command());assert.equal(h.usageReports.length,1);assert.equal(h.usageReports[0].quotaExhausted,false,kind);assert.equal(m.result.ok,false);
+ }
+});
+
+test('zero-attempt local rejects and client-supplied quota flags never write aggregate reports',()=>{
+ const h=fixture();h.post(h.command(),'bad');h.post(h.command(),h.token({exp:0}));
+ h.c.doPost({postData:{contents:JSON.stringify({idToken:h.token(),command:h.command(),quotaExhausted:true})}});
+ h.props.set('GAME_ENABLED','false');h.post(h.command());
+ assert.equal(h.calls.length,0);assert.equal(h.usageReports.length,0);
+});
+
+test('anonymous report failure preserves authentication error and is never retried',()=>{
+ const h=fixture();h.httpCode=400;h.reportUsage=()=>{throw Error('library unavailable');};
+ const m=h.measure(h.command());assert.equal(m.count,1);assert.equal(h.usageReports.length,1);assert.equal(m.result.error.code,'unauthenticated');assert.equal(m.result.usage.status,'unavailable');
+});
+
+test('quota monitor diagnostic uses a separate namespace and only exposes verified summary metadata',()=>{
+ const h=fixture(),calls=[];assert.throws(()=>h.c.verifyQuotaMonitorIntegrationRuntime());
+ const summary={schemaVersion:1,status:'ok',recordedTotal:1000,actualRemaining:null,referenceRemaining:null,completeWindow:false,games:['small-mary','golden-poker-5pk','golden-poker-7pk'].map((gameId,i)=>({gameId,recorded:[600,300,100][i]}))};
+ h.c.ArcadeUsage.recordDiagnosticQuota=input=>{calls.push(['record',JSON.parse(JSON.stringify(input))]);};
+ h.c.ArcadeUsage.getDiagnosticQuotaSummary=input=>{calls.push(['read',JSON.parse(JSON.stringify(input))]);return summary;};
+ assert.equal(h.c.verifyQuotaMonitorIntegrationRuntime('synthetic-quota-monitor').verified,true);
+ assert.deepEqual(calls,[['record',{runId:'synthetic-quota-monitor',gameId:'golden-poker-7pk',events:[{at:h.now,count:100}]}],['read',{runId:'synthetic-quota-monitor'}]]);
+ assert.equal(h.calls.length,0);assert.equal(h.records.size,0);assert.equal(h.usageReports.length,0);
+ summary.recordedTotal=900;assert.throws(()=>h.c.verifyQuotaMonitorIntegrationRuntime('synthetic-quota-monitor'));assert.equal(calls.length,4,'failure does not repeat the diagnostic');
+});
+
 test('health identifies quota backend without external or property calls',()=>{
- const h=fixture();assert.equal(h.c.doGet().quotaVersion,1);assert.equal(h.c.doGet().usageVersion,1);assert.equal(h.calls.length,0);assert.equal(h.propertyReads,0);
+ const h=fixture();assert.equal(h.c.doGet().quotaVersion,1);assert.equal(h.c.doGet().usageVersion,1);assert.equal(h.c.doGet().quotaMonitorVersion,1);assert.equal(h.calls.length,0);assert.equal(h.propertyReads,0);
 });
 
 test('exact URLFetch budget: cold create 9, warm action 6, replay/load 2, expired load 5',()=>{

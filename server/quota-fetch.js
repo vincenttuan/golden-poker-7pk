@@ -24,6 +24,7 @@ function quotaAwareFetch(url,options){
   try{quotaFetchAttempts++;trackPlayerFetch();return UrlFetchApp.fetch(url,options);}catch(error){
     // Google 的短時間節流、HTTP 429 與一般網路例外均不冒充每日額度耗盡。
     if(!isDailyUrlFetchError(error))throw error;
+    trackPlayerQuotaExhaustion();
     fetchQuotaUntil=Date.now()+FETCH_QUOTA_PAUSE_MS;
     try{PropertiesService.getScriptProperties().setProperty(FETCH_QUOTA_KEY,String(fetchQuotaUntil));}catch{/* 本次請求仍停止後續 fetch；儲存失敗不改動帳務。 */}
     throw Object.assign(new GameError('resource-exhausted',quotaDetails().message),quotaDetails());

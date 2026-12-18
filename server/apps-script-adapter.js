@@ -72,7 +72,7 @@ function doPost(event){
   finally{const usage=finishPlayerUsage(googleSubject);if(response)response.usage=usage;}
   return jsonResponse(response);
 }
-function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1});}
+function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1,quotaMonitorVersion:1});}
 function monitorStore(){const stores={auditEvents:projectionStore('/auditEvents'),monitorPlayers:projectionStore('/monitorPlayers')};return {read:(path,uid)=>stores[path].read(uid),compareAndSet:(path,uid,etag,value)=>stores[path].compareAndSet(uid,etag,value)};}
 function initializeMonitoring(){
   // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。

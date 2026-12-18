@@ -1,6 +1,8 @@
 // 每次 HTTP 獨立收集實際外連時間；編輯器診斷不啟用玩家計數。
 let playerUsageEvents=null;
-function beginPlayerUsage(){playerUsageEvents=[];}
+let playerQuotaExhausted=false;
+function beginPlayerUsage(){playerUsageEvents=[];playerQuotaExhausted=false;}
+function trackPlayerQuotaExhaustion(){if(playerUsageEvents!==null)playerQuotaExhausted=true;}
 function trackPlayerFetch(){
   if(!playerUsageEvents)return;
   const at=Date.now(),last=playerUsageEvents[playerUsageEvents.length-1];
@@ -19,12 +21,27 @@ function safeUsageReport(value){
   return {schemaVersion,status,windowMs,limit,count,isLowerBound,warning,asOf,nextExpiryAt,warningClearsAt};
 }
 function finishPlayerUsage(googleSubject){
-  const events=playerUsageEvents;playerUsageEvents=null;
+  const events=playerUsageEvents,quotaExhausted=playerQuotaExhausted;playerUsageEvents=null;playerQuotaExhausted=false;
   try{
-    if(typeof googleSubject!=='string'||!googleSubject||googleSubject.length>256||!events?.length||typeof ArcadeUsage==='undefined')return usageUnavailable();
+    if(!events?.length||typeof ArcadeUsage==='undefined')return usageUnavailable();
+    const subject=typeof googleSubject==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(googleSubject)?googleSubject:null;
     // 單次報告、不重試、不持有遊戲鎖；失敗不改變既有計分結果。
-    return safeUsageReport(ArcadeUsage.recordUsage({gameId:'golden-poker-7pk',googleSubject,events}));
+    const report=ArcadeUsage.recordUsage({gameId:'golden-poker-7pk',googleSubject:subject,events,quotaExhausted});
+    // 未驗證身分僅累計站點總量，不能收到匿名共用的個人門檻或監控統計。
+    return subject===null?usageUnavailable():safeUsageReport(report);
   }catch{return usageUnavailable();}
+}
+
+// 另一路診斷只用隔離總量；共同窗口填入 runId 後，7PK 最後加 100。
+function verifyQuotaMonitorIntegrationRuntime(runId=''){
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(runId))throw new Error('尚未設定監控共同診斷 runId，請勿執行。');
+  const attempts=quotaFetchAttempts;
+  ArcadeUsage.recordDiagnosticQuota({runId,gameId:'golden-poker-7pk',events:[{at:Date.now(),count:100}]});
+  const summary=ArcadeUsage.getDiagnosticQuotaSummary({runId});
+  if(quotaFetchAttempts!==attempts||summary?.schemaVersion!==1||summary.status!=='ok'||summary.recordedTotal!==1000||summary.actualRemaining!==null||summary.referenceRemaining!==null||summary.completeWindow!==false||
+    !['small-mary','golden-poker-5pk','golden-poker-7pk'].every((id,i)=>summary.games?.find(g=>g.gameId===id)?.recorded===[600,300,100][i]))throw new Error('共用總量診斷未通過，請停止，不要重跑。');
+  const result={verified:true,quotaMonitorVersion:1,recordedDiagnosticAttempts:100,combined:1000,urlFetchCalls:0,playerDataModified:false};
+  console.log(JSON.stringify(result));return result;
 }
 
 // 僅編輯器執行一次；由整合窗口填入共同 runId。只寫 Library 的診斷命名空間。
