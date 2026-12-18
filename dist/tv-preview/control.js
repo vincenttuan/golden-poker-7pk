@@ -1,4 +1,4 @@
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=0.1.1';
 import {initial,act,view,restore,canStart,cue,demonstration} from './model.js';
 import {formulaHints} from '../cheat-sheet.js';
 import {createArcadeAuth} from '../arcade-auth.js';
@@ -68,7 +68,7 @@ function connect(){
   });
   peer.on('error',e=>{if(gen!==generation)return;loseConnection(e.type==='peer-unavailable'?'找不到這台電視，請在電視更新配對碼並重掃。':'配對服務暫時無法連線，請稍後手動重試。');});
 }
-function inputFeedback(kind='button'){void sound.unlock();sound.play(kind);sound.vibrate(45);}
+function inputFeedback(kind='button'){void sound.unlock();sound.play(kind);send({type:'effect',cue:kind});sound.vibrate(45);}
 function perform(action,payload={}){
   if(!demo&&(!connected||pending||document.hidden))return;
   try{inputFeedback();const before=state;state=act(state,action,payload);wireSeq++;const kind=cue(before,state,action);sound.play(kind);if(['win','collect'].includes(kind))sound.vibrate([55,45,55]);if(kind==='lose')sound.vibrate([45,70,45]);message(statusText(view(state)));syncFrame(kind);}catch(e){message(e.message);sound.play('error');}

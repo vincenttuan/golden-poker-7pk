@@ -1,4 +1,4 @@
-export const VERSION='0.1.0-test';
+export const VERSION='0.1.1-test';
 export const TTL=3*60*1000;
 export const ROOM_TTL=4*60*60*1000;
 const tokenPattern=/^[a-f0-9]{64}$/;
