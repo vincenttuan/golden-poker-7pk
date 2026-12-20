@@ -1,4 +1,4 @@
-import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=1.0.3';
+import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=1.0.4';
 import {RelayPeer} from './relay.js?v=1.0.1';
 import {$,renderTV,setDoublePulse} from './shared-ui.js?v=1.0.1';
 import {Feedback} from './feedback.js?v=1.0.1';

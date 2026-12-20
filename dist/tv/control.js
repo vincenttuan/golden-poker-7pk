@@ -1,6 +1,6 @@
 import {createCloudStatus} from './cloud-status.js?v=1.0.1';
 import {createRemoteMnemonic} from './tv-mnemonic.js?v=1.0.1';
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.0.3';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.0.4';
 import {openControlLink} from './connection.js?v=1.0.1';
 import {RelayPeer} from './relay.js?v=1.0.1';
 import {emptyState,view,canStart,cue} from './model.js?v=1.0.1';

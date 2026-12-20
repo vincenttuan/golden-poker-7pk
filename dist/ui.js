@@ -65,7 +65,7 @@ function render(){
  $('cards').hidden=showDouble;$('doublePanel').hidden=!showDouble;$('doubleCard').innerHTML=cardMarkup(state.doubleCard??0,{back:state.doubleCard===null||masked.has('guess')});
  const step={BET_INIT:0,STAGE_1:1,STAGE_2:2,STAGE_3:3,SHOWDOWN:4,DOUBLE:4}[state.phase];
  $('stageTrack').innerHTML=['3 張 · 暗 1','5 張 · 暗 1','6 張 · 暗 1','7 張 · 對獎'].map((label,i)=>`<span class="${step===i+1?'current':step>i+1?'done':''}">${label}</span>`).join('');
- $('raiseButton').disabled=!live||!stage||state.credits<state.bet;$('raiseButton').textContent='加注 ＋'+number(state.bet);$('raiseButton').hidden=!stage;$('betSteps').hidden=stage;
+ $('raiseButton').disabled=!live||!stage||state.credits<state.bet;$('raiseAmount').textContent='加注 ＋'+number(state.bet);$('raiseButton').hidden=!stage;$('betSteps').hidden=stage;
  $('betHint').textContent=stage?'本局底注已鎖定':'下一局沿用底注';
  $('startButton').disabled=!live||(!stage&&!ready())||(!stage&&state.credits<=0);$('startButton').querySelector('strong').textContent=stage?'不加注':'發 牌';
  $('collectButton').disabled=!live||state.win<=0;

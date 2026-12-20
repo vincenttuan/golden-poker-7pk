@@ -1,0 +1,52 @@
+/* 固定每格寬度，避免長數字撐大整列。數字維持原始行高，收分時牌桌不會上下跳動。 */
+.meter, .meters > div, .double-info, .raise { min-width: 0; }
+.meter > span, .meters small { flex: none; white-space: nowrap; }
+.score-fit {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  flex: 1 1 0%;
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
+.score-fit > * {
+  flex: none;
+  white-space: nowrap;
+  transform-origin: right center;
+}
+.double-info .score-fit, button .score-fit {
+  flex: none;
+  width: 100%;
+  justify-content: center;
+}
+.double-info .score-fit > *, button .score-fit > * { transform-origin: center; }
+.ante-label input, .ante input { appearance: textfield; font-variant-numeric: tabular-nums; }
+.ante-label input::-webkit-inner-spin-button, .ante input::-webkit-inner-spin-button { appearance: none; }
+.ante input { width: 100px; max-width: 100%; }
+@media (max-width: 1100px) {
+  .meter-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .meter { display: block; text-align: center; padding-block: 5px; }
+  .meter b { display: inline; margin-left: 3px; }
+  .meter .score-fit { justify-content: center; }
+  .meter .score-fit > * { transform-origin: center; }
+}
+@media (max-width: 600px) {
+  .control-page .meters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .control-page .score-fit { width: 100%; flex: none; justify-content: center; }
+  .control-page .score-fit > * { transform-origin: center; }
+  .ante input { width: 100%; font-size: 16px; padding-inline: 2px; }
+}
+@media (max-width: 420px) {
+  .meter { padding-inline: 2px; }
+  .meter > span { font-size: 0; letter-spacing: 0; }
+  .meter b { margin-left: 0; }
+  .control-page .meters > div { padding-inline: 2px; }
+  .control-page .meters strong { letter-spacing: 0; }
+}
+@media (max-width: 520px) {
+  .ante-label { flex-wrap: wrap; }
+  .ante-label input { width: 56px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .ante input { width: 78px; }
+}
