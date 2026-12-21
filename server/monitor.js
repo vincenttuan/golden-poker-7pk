@@ -1,4 +1,4 @@
-import {leaderboardEntry} from '../dist/leaderboard.js';
+import {leaderboardEntry} from '../dist/leaderboard-entry.js';
 import {sameProjection} from './projection-equality.js';
 
 export const MONITOR_HISTORY_LIMIT=32;

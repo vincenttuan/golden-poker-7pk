@@ -1,5 +1,5 @@
 // GitHub Pages 靜態版本資訊。只接受遞增的版本號，不接受遠端網址或程式碼。
-export const clientVersion='2.3.0';
+export const clientVersion='2.3.1';
 export function newerClient(value,current=clientVersion){
  if(typeof value!=='string'||!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(value))return false;
  const a=value.split('.').map(Number),b=current.split('.').map(Number);

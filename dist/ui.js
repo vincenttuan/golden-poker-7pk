@@ -1,17 +1,17 @@
-import {mountUpdates} from './client-update.js?v=2.3.0';
-import {mountChallenge} from './challenge-panel.js?v=2';
+import {mountUpdates} from './client-update.js?v=2.3.1';
+import {mountChallenge} from './challenge-panel.js?v=3';
 import {createArcadeAuth} from './arcade-auth.js?v=2.1.1';
 import {createPresence} from './presence.js?v=2.1.1';
 import {setupCheatSheet} from './cheat-sheet.js?v=2.1.1';
 import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=2.1.1';
 import {LocalGameService} from './game-service.js?v=2.1.1';
-import {CloudGameService} from './secure-service.js?v=2.3.0';
+import {CloudGameService} from './secure-service.js?v=2.3.1';
 import {createUsageNotice} from './arcade-usage.js?v=1';
 import {serviceConfig} from './service-config.js?v=2.1.1';
 import {ArcadeSound} from './sound.js?v=2.1.1';
 import {cardMarkup} from './cards.js?v=2.1.1';
 import {animateCollection,collectionTiming,withCollectionFeedback} from './collection.js?v=2.1.1';
-import {setupLeaderboard,TrialLeaderboardSync,VerifiedLeaderboardSync} from './leaderboard.js?v=2.1.1';
+import {setupLeaderboard,TrialLeaderboardSync,VerifiedLeaderboardSync} from './leaderboard.js?v=2.3.1';
 const $=id=>document.getElementById(id),number=n=>n.toLocaleString('en-US');
 const sound=new ArcadeSound(),standalone=document.documentElement.dataset.standalone==='true';
 let state=freshState(),service=null,user=null,busy=false,session=0,unsubscribe=null,notice=null,masked=new Set(),collection=null,collectionController=null,authAPI=null,auth=null,arcadeAuth=null,loginPending=false;
@@ -141,7 +141,7 @@ $('welcomeLogin').onclick=()=>{
 $('logoutButton').onclick=async()=>{try{await arcadeAuth.signOutAll();}catch(e){notice=['登出未完成',e.message];render();}};
 document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.isComposing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!document.querySelector('dialog[open]')&&!document.activeElement?.isContentEditable&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();cheatSheet.toggle();return;}
- if(document.querySelector('dialog[open],.client-notice :focus,.tier-bar :focus')||e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||$('leaderboardDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
+ if(document.querySelector('dialog[open],.client-notice :focus')||e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||$('leaderboardDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
  const key=e.key.toLowerCase(),id={enter:'raiseButton',c:'collectButton',arrowleft:'smallButton',arrowright:'bigButton',m:'soundButton'}[key];
  if(key===' '){e.preventDefault();start();}else if(id){e.preventDefault();$(id).click();}
 });

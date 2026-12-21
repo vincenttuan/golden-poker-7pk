@@ -1,7 +1,7 @@
 import {MAX_CREDITS,validSaved} from '../dist/engine.js';
 import {GameError,storedGame,safeView} from './game.js';
 import {recordMonitorTransition,monitorProjection} from './monitor.js';
-import {leaderboardEntry} from '../dist/leaderboard.js';
+import {leaderboardEntry} from '../dist/leaderboard-entry.js';
 
 // 純帳戶轉換：中央服務驗證身分及轉帳封包，並以原帳戶 ETag 提交結果。
 // 此模組不連線、不建立玩家、不直接修改資料庫，也不負責跨資料庫提交順序。

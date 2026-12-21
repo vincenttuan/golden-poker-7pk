@@ -1,23 +1,23 @@
-import {mountUpdates} from '../client-update.js?v=2.3.0';
-import {mountChallenge} from '../challenge-panel.js?v=2';
+import {mountUpdates} from '../client-update.js?v=2.3.1';
+import {mountChallenge} from '../challenge-panel.js?v=3';
 import {createCloudStatus} from './cloud-status.js?v=1.0.1';
 import {createRemoteMnemonic} from './tv-mnemonic.js?v=1.0.1';
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.2.0';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.2.1';
 import {openControlLink} from './connection.js?v=1.0.1';
 import {RelayPeer} from './relay.js?v=1.0.1';
 import {emptyState,view,canStart,cue} from './model.js?v=1.0.1';
 import {CloudTVSession} from './cloud-session.js?v=1.0.2';
-import {CloudGameService} from '../secure-service.js?v=2.3.0';
+import {CloudGameService} from '../secure-service.js?v=2.3.1';
 import {createUsageNotice} from '../arcade-usage.js?v=1';
 import {taiwanDate} from '../engine.js';
-import {setupLeaderboard,VerifiedLeaderboardSync} from '../leaderboard.js';
+import {setupLeaderboard,VerifiedLeaderboardSync} from '../leaderboard.js?v=2.3.1';
 import {createPresence} from '../presence.js';
 import {formulaHints} from '../cheat-sheet.js';
 import {createArcadeAuth} from '../arcade-auth.js';
 import {capturePairingEntry} from './pairing-entry.js?v=1.0.1';
-import {advisorSnapshot,analyzeVisible} from './advisor.js?v=1.2.0';
+import {advisorSnapshot,analyzeVisible} from './advisor.js?v=1.2.1';
 import {Feedback} from './feedback.js?v=1.0.1';
-import {$,renderMeters} from './shared-ui.js?v=1.2.0';
+import {$,renderMeters} from './shared-ui.js?v=1.2.1';
 const sound=new Feedback({music:false});
 const cloudStatus=createCloudStatus({send});
 let state=emptyState(),draftBet=10,draftMode='formula',wireSeq=0,user=null,arcade=null,ticket=null,identity=null,peer=null,conn=null,connected=false,pending=false,awaiting=-1,lastPong=0,heartbeat=null,ackTimer=null,connectTimer=null,sessionKey='',generation=0,tvAudioReady=false,cameraStream=null,scanTimer=null;
@@ -34,10 +34,10 @@ function syncRanking(){
  ranking?.watch(leaderboard.open&&!document.hidden,e=>leaderboard.update(e),()=>leaderboard.update(null,'排行榜暫時無法讀取，請稍後再試。'));
 }
 function cloudChanged(session){
- const oldRate=challenge.bp;
+ const oldActive=challenge.bp>0;
  const changed=session.ready&&session.state&&session.state!==state;
  if(changed){const first=!state.verified;state=session.state;if(first||canStart(state)){draftBet=Math.max(1,Math.min(state.bet,state.credits||state.bet));draftMode=state.mode;}wireSeq++;}
- render();const rateChanged=oldRate!==challenge.bp;if(!changed&&rateChanged)wireSeq++;if((changed||rateChanged)&&connected&&!actionPending)syncFrame();else if(!actionPending||session.busy)sendCloudStatus();
+ render();const rateChanged=oldActive!==(challenge.bp>0);if(!changed&&rateChanged)wireSeq++;if((changed||rateChanged)&&connected&&!actionPending)syncFrame();else if(!actionPending||session.busy)sendCloudStatus();
 }
 async function loadAccount(next){
  challenge.reset();const gen=++accountGeneration;presence?.close();presence=null;cloud.close();usageNotice.refresh();state=emptyState();draftBet=10;draftMode='formula';ranking?.session(next);leaderboard.session(next);syncRanking();render();
@@ -78,7 +78,7 @@ function render(){
 function refreshAdvice(){
   if(!$('advisorDialog').open)return;
   const snapshot=advisorSnapshot(frame()),key=JSON.stringify(snapshot);if(key===adviceKey)return;adviceKey=key;
-  const advice=analyzeVisible(snapshot);$('advisorContext').textContent=advice.title;$('advisorCards').textContent=advice.position;$('advisorSummary').textContent=advice.summary;$('advisorSuggestion').textContent=advice.suggestion;$('advisorBasis').textContent=advice.basis+(challenge.bp?' 演算未計入高手模式的強制未中獎率 '+challenge.bp/100+'%。':'');
+  const advice=analyzeVisible(snapshot);$('advisorContext').textContent=advice.title;$('advisorCards').textContent=advice.position;$('advisorSummary').textContent=advice.summary;$('advisorSuggestion').textContent=advice.suggestion;$('advisorBasis').textContent=advice.basis+(challenge.bp?' 演算未計入高積分局可能強制未中獎的影響。':'');
   $('advisorPredictions').replaceChildren(...advice.prediction.map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
   $('advisorUpdated').textContent=`第 ${snapshot.rounds+(snapshot.phase.startsWith('STAGE_')?1:0)} 局 · 已依目前牌況更新`;
 }
@@ -92,7 +92,7 @@ function sendCloudStatus(frame=false){
 }
 function syncFrame(kind=null){
   persist();if(!cloud.ready){pending=false;render();sendCloudStatus();return;}
-  if(!connected||!send({type:'frame',seq:wireSeq,view:frame(),challengeBp:challenge.bp,scoreTier:challenge.tier,cue:kind})){pending=false;render();return;}
+  if(!connected||!send({type:'frame',seq:wireSeq,view:frame(),tierActive:challenge.bp>0,cue:kind})){pending=false;render();return;}
   sendCloudStatus(true);pending=true;awaiting=wireSeq;clearTimeout(ackTimer);ackTimer=setTimeout(()=>{if(pending){message('雲端牌局已確認，電視尚未回覆。請重新同步畫面，不要重複下注。');$('resync').hidden=false;}},4000);render();
 }
 let tvFullscreen=false,fullscreenPending=false,fullscreenBlocked=false,fullscreenTimer;
@@ -216,7 +216,7 @@ async function initializeAuth(){
 }
 document.addEventListener('visibilitychange',()=>{syncRanking();if(document.hidden){stopScan();render();}else{if(connected)syncFrame();render();}});
 window.addEventListener('pagehide',()=>{cloud.close();ranking?.watch(false);stopPresence?.();presence?.close();persist();stopScan();sound.stop();conn?.close();peer?.destroy();});
-window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open],.client-notice :focus,.tier-bar :focus')||/input|textarea|select/i.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||$('scanner').open||$('advisorDialog').open||$('leaderboardDialog').open)return;const key=e.key.toLowerCase();if(key==='h'){cheat($('cheatPanel').hidden);return;}const id=key===' '?'deal':key==='enter'?'raise':key==='arrowleft'?'small':key==='arrowright'?'big':key==='c'?'collect':null;if(id&&!$(id).disabled){e.preventDefault();$(id).click();}});
+window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open],.client-notice :focus')||/input|textarea|select/i.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||$('scanner').open||$('advisorDialog').open||$('leaderboardDialog').open)return;const key=e.key.toLowerCase();if(key==='h'){cheat($('cheatPanel').hidden);return;}const id=key===' '?'deal':key==='enter'?'raise':key==='arrowleft'?'small':key==='arrowright'?'big':key==='c'?'collect':null;if(id&&!$(id).disabled){e.preventDefault();$(id).click();}});
 mountUpdates(document.querySelector('.control-heading'),()=>!ticket&&!connected&&!conn&&!pending&&!actionPending&&!cloud.busy&&!cloud.service?.pending&&!cameraStream&&cloud.ready&&canStart(state));
 render();initializeAuth();
 

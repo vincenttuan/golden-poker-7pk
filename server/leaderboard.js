@@ -1,4 +1,4 @@
-import {leaderboardEntry} from '../dist/leaderboard.js';
+import {leaderboardEntry} from '../dist/leaderboard-entry.js';
 import {sameProjection} from './projection-equality.js';
 // Per-player CAS prevents a delayed older hand from replacing a newer score.
 // Only a projection is written here; account balance remains authoritative.

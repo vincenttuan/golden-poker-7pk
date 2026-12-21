@@ -1,10 +1,6 @@
-export function googleAvatar(value){
-  return typeof value==='string' && value.length<=2048 && /^https:\/\/[a-z0-9.-]+\.(googleusercontent|ggpht)\.com\//i.test(value) ? value : '';
-}
-export function leaderboardEntry(user,state){
-  const name=String(user.displayName||'').trim().slice(0,40);
-  return {name:name&&!name.includes('@')?name:'玩家',photoURL:googleAvatar(user.photoURL),credits:state.credits,revision:state.revision};
-}
+import {rankIndex,rankBadge,addRankGuide} from './rank-badges.js?v=1';
+import {googleAvatar,leaderboardEntry} from './leaderboard-entry.js?v=1';
+export {googleAvatar,leaderboardEntry};
 export function rankLeaderboard(entries){
   let rank=0;
   return Object.entries(entries||{}).filter(([,v])=>v&&Number.isSafeInteger(v.credits)&&v.credits>=0)
@@ -13,6 +9,7 @@ export function rankLeaderboard(entries){
 }
 export function setupLeaderboard({document,onVisibility=()=>{}}){
   const $=id=>document.getElementById(id),dialog=$('leaderboardDialog');let uid=null,developer=false,presence=null,entriesCache=null;
+  addRankGuide(document,$('leaderboardStatus'));
   $('leaderboardButton').onclick=()=>{dialog.showModal();onVisibility(true);};
   $('closeLeaderboard').onclick=()=>dialog.close();dialog.addEventListener('close',()=>onVisibility(false));
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
@@ -28,7 +25,11 @@ export function setupLeaderboard({document,onVisibility=()=>{}}){
         const rank=document.createElement('td');rank.textContent=entry.rank;
         const player=document.createElement('td'),identity=document.createElement('div');identity.className='leaderboard-player';
         const avatar=googleAvatar(entry.photoURL);if(avatar){const img=document.createElement('img');img.src=avatar;img.alt='';img.width=28;img.height=28;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();identity.append(img);}
-        const name=document.createElement('span');name.textContent=String(entry.name||'玩家')+(entry.uid===uid?'（你）':'');identity.append(name);if(developer){const online=presence===null?null:Object.keys(presence[entry.uid]||{}).length>0;const indicator=document.createElement('small');indicator.className='leaderboard-presence'+(online?' is-online':'');indicator.textContent=online===null?'◌ 狀態同步中':online?'● 在線':'○ 離線';indicator.title='僅開發者可見；表示網站仍連線，斷線判定可能稍有延遲。';identity.append(indicator);}player.append(identity);
+        const name=document.createElement('span');name.textContent=String(entry.name||'玩家')+(entry.uid===uid?'（你）':'');const info=document.createElement('div'),meta=document.createElement('div');
+        info.className='rank-identity';meta.className='rank-meta';
+        meta.append(rankBadge(document,rankIndex(entry.credits)));
+        if(developer){const online=presence===null?null:Object.keys(presence[entry.uid]||{}).length>0;const indicator=document.createElement('small');indicator.className='leaderboard-presence'+(online?' is-online':'');indicator.textContent=online===null?'◌ 狀態同步中':online?'● 在線':'○ 離線';indicator.title='僅開發者可見；表示網站仍連線，斷線判定可能稍有延遲。';meta.append(indicator);}
+        info.append(name,meta);identity.append(info);player.append(identity);
         const credits=document.createElement('td');credits.textContent=entry.credits.toLocaleString('en-US');tr.append(rank,player,credits);$('leaderboardBody').append(tr);
       }
       $('leaderboardStatus').textContent=rows.length?`前 ${rows.length} 位玩家 · 同分並列 · 雲端驗證成績`:'目前還沒有玩家紀錄。';
