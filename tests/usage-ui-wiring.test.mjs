@@ -17,7 +17,7 @@ function services(){
 test('original game passes notices for its active session only and refreshes the notice after account changes',async()=>{
  const js=read('dist/ui.js'),fn=js.slice(js.indexOf('async function selectSession(nextUser){'),js.indexOf('async function execute('));
  const {Service,instances}=services(),shown=[],refreshed=[],nodes={};
- const ctx={session:0,stateLoaded:false,presence:null,collectionController:null,collection:null,service:null,unsubscribe:null,user:null,rankingSync:null,
+ const ctx={challenge:{reset(){}},session:0,stateLoaded:false,presence:null,collectionController:null,collection:null,service:null,unsubscribe:null,user:null,rankingSync:null,
    leaderboard:{session(){}},syncRanking(){},freshState:base,state:null,notice:null,busy:false,render(){},cloudMode:true,dbAPI:{},database:{},
    CloudGameService:Service,createPresence:()=>({close(){}}),publishRanking(){},ready:()=>true,$:id=>nodes[id]??={},
    usageNotice:{refresh(){refreshed.push(ctx.user?.uid??null);},observe(value){shown.push(value);}}};

@@ -1,7 +1,9 @@
+import {challengeRate} from '../dist/challenge.js';
 import {evaluate,formulaDeck} from '../dist/engine.js';
 
-// 數值由 Apps Script 私有屬性注入，不接受玩家提交的設定。
+// 公開挑戰僅使用固定版本的分段表。沿用單段計算供舊資料回歸測試。
 export function dealControlRate(credits,policy){
+  if(policy?.id==='tier-v1')return challengeRate(credits);
   if(!policy||credits<=policy.threshold)return 0;
   // 門檻到上限之間線性增加；以萬分比計算，避免整數百分比造成明顯跳級。
   const span=policy.rampEnd-policy.threshold,progress=Math.min(span,credits-policy.threshold);
@@ -10,8 +12,7 @@ export function dealControlRate(credits,policy){
 }
 export function chooseServerDeal({credits,mode,policy,deck,formula,roll}){
   const times=formula();
-  const active=!!policy&&credits>policy.threshold;
-  const basisPoints=dealControlRate(credits,policy);
+  const basisPoints=dealControlRate(credits,policy),active=basisPoints>0;
   const controlledLoss=basisPoints>0&&roll(10000)<basisPoints;
   const control={id:active?'high-score':'standard',active,...(policy?{threshold:policy.threshold,rampEnd:policy.rampEnd,lossPercent:policy.lossPercent,effectiveLossPercent:basisPoints/100}:{}),controlledLoss};
   for(let attempt=0;attempt<128;attempt++){

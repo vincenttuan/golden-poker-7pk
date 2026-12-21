@@ -13,3 +13,10 @@
 
 監控來源使用 `schemaVersion:1`、`gameId:golden-poker-7pk`；空事件物件在 RTDB 可能省略，前端應視為零筆紀錄。最早可追溯時間為 `auditSince`，目前保留範圍由 `oldestRevision` 至 `headRevision` 說明。`initializeMonitoring` 可重跑修復投影而不重設原基準。
 
+## 2.2.0 單局高分挑戰
+
+正式部署第 10 版起，一般發牌不使用舊版 HIGH_SCORE_* 屬性。只有發牌時明確選取 tier-v1 才套用公開規則，機率以伺服器扣底注前的積分為準。重新整理或換裝置後，可從 challengeBp 讀取該局機率。verifyChallengeRuntime 使用合成牌局，不寫入玩家資料。後續改版請保留一般模式不篩牌及舊版回執相容性。
+
+## 前端更新
+
+每次發布須同步調整 dist/client-release.json、dist/client-update.js 中的 clientVersion、package.json 與 HTML 和模組的版本參數。版本必須遞增。autoUpdate 設為 false 時只提示，不自動重新載入。每五分鐘檢查一次 GitHub Pages 靜態版本資訊，閒置 60 秒、安全完成本局且沒有待確認操作或配對時才允許自動載入。更新檔不可指定跳轉網址。

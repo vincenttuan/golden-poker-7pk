@@ -39,13 +39,12 @@ function serverRandom(max){
   return value%max;
 }
 function serverDeck(){const d=Array.from({length:54},(_,i)=>i);for(let i=53;i>0;i--){const j=serverRandom(i+1);[d[i],d[j]]=[d[j],d[i]];}return d;}
-function highScorePolicy(){
-  const p=PropertiesService.getScriptProperties();
-  if(p.getProperty('HIGH_SCORE_CONTROL_ENABLED')!=='true')return null;
-  const threshold=Number(p.getProperty('HIGH_SCORE_THRESHOLD')),lossPercent=Number(p.getProperty('HIGH_SCORE_LOSS_PERCENT'));
-  const configuredEnd=p.getProperty('HIGH_SCORE_RAMP_END'),rampEnd=configuredEnd==null?threshold*2:Number(configuredEnd);
-  if(!Number.isSafeInteger(threshold)||threshold<1||!Number.isSafeInteger(rampEnd)||rampEnd<=threshold||!Number.isInteger(lossPercent)||lossPercent<0||lossPercent>100)throw new GameError('unavailable','後端發牌設定需要檢查。');
-  return {threshold,rampEnd,lossPercent};
+// 舊版及一般模式不傳 challenge，一律採用原洗牌，不再讀取舊版私有機率。
+function challengePolicy(credits,payload){
+  if(payload.challenge!=='tier-v1')return null;
+  if(!challengeRate(credits))throw new GameError('failed-precondition','高分挑戰需達 1,000 萬分。');
+  const top=challengeTiers[challengeTiers.length-1];
+  return {id:'tier-v1',threshold:challengeTiers[0][0],rampEnd:top[0],lossPercent:top[1]};
 }
 function doPost(event){
   let response,googleSubject;beginPlayerUsage();
@@ -61,7 +60,7 @@ function doPost(event){
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
     let selectedDeal,card,committedRecord;
-    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=chooseServerDeal({credits:s.credits,mode:p.mode,policy:highScorePolicy(),deck:serverDeck,formula:()=>serverRandom(2)+1,roll:max=>serverRandom(max)})),card:()=>card??(card=serverRandom(52))};
+    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=chooseServerDeal({credits:s.credits,mode:p.mode,policy:challengePolicy(s.credits,p),deck:serverDeck,formula:()=>serverRandom(2)+1,roll:max=>serverRandom(max)})),card:()=>card??(card=serverRandom(52))};
     const state=applyCommand(store,uid,command,env);
     // The private account commits first, so realtime game acknowledgement does
     // not wait for the ranking projection. A projection failure never rolls back a hand.
@@ -72,7 +71,7 @@ function doPost(event){
   finally{const usage=finishPlayerUsage(googleSubject);if(response)response.usage=usage;}
   return jsonResponse(response);
 }
-function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1,quotaMonitorVersion:1});}
+function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1,quotaMonitorVersion:1,backendRevision:10,challengeVersion:1});}
 function monitorStore(){const stores={auditEvents:projectionStore('/auditEvents'),monitorPlayers:projectionStore('/monitorPlayers')};return {read:(path,uid)=>stores[path].read(uid),compareAndSet:(path,uid,etag,value)=>stores[path].compareAndSet(uid,etag,value)};}
 function initializeMonitoring(){
   // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。
@@ -98,24 +97,24 @@ function initializeMonitoring(){
   console.log(JSON.stringify({monitorEnabled:true,initialized,historyLimit:32,gameEnabled:status.gameEnabled}));
 }
 function verifyMonitoringRuntime(){
-  const policy=highScorePolicy();if(!policy)throw new Error('Server controls not configured');
+  const policy=challengePolicy(2000000000,{challenge:'tier-v1'});
   let record=initializeRecord(Date.now());record.game.credits=policy.rampEnd;
   record.monitor=initializeMonitor(record,Date.now(),false);
-  const command={game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'formula'},revision:0,requestId:Utilities.getUuid()};
+  const command={game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'formula',challenge:'tier-v1'},revision:0,requestId:Utilities.getUuid()};
   let now=Date.now();
   record=planAction(record,command,{now,selectDeal:s=>chooseServerDeal({credits:s.credits,mode:'formula',policy,deck:serverDeck,formula:()=>2,roll:()=>0})}).record;
   for(let i=0;i<3;i++)record=planAction(record,{...command,action:'advance',payload:{raise:false},revision:record.revision,requestId:Utilities.getUuid()},{now:now+=1000}).record;
   const projection=monitorProjection(record,{uid:'runtime-only',displayName:'Runtime'}),view=safeView(record);
-  if(record.game.win!==0||projection.audit.headRevision!==4||projection.summary.sources.unexplained!==0||view.dealControl!==undefined||view.monitor!==undefined)throw new Error('Monitoring runtime check failed');
+  if(view.challengeBp!==8000||record.game.win!==0||projection.audit.headRevision!==4||projection.summary.sources.unexplained!==0||view.dealControl!==undefined||view.monitor!==undefined)throw new Error('Monitoring runtime check failed');
   console.log(JSON.stringify({verified:true,monitorAudit:true,privateDealControl:true,formulaPreserved:record.game.hand[4]===formulaTarget(record.game.hand[0],2),playerDataModified:false}));
 }
-function verifyGradualDealRuntime(){
-  const policy=highScorePolicy();if(!policy)throw new Error('Server controls not configured');
-  const middle=policy.threshold+Math.floor((policy.rampEnd-policy.threshold)/2);
-  const start=dealControlRate(policy.threshold,policy),mid=dealControlRate(middle,policy),end=dealControlRate(policy.rampEnd,policy);
-  if(start!==0||mid<=0||mid>=end||end!==policy.lossPercent*100)throw new Error('Gradual rate check failed');
+function verifyChallengeRuntime(){
+  // 只使用合成牌局，不讀玩家帳戶、不呼叫 UrlFetch。
+  if(challengePolicy(2000000000,{mode:'random'})!==null)throw new Error('Unexpected standard policy');
+  const checks=[[9999999,0],[10000000,1000],[30000000,1500],[50000000,2000],[125000000,3500],[200000000,5000],[1100000000,6500],[2000000000,8000],[Number.MAX_SAFE_INTEGER,8000]];
+  for(const [credits,rate] of checks)if(challengeRate(credits)!==rate)throw new Error('Challenge curve mismatch');
   verifyMonitoringRuntime();
-  console.log(JSON.stringify({verified:true,gradualCurve:true,thresholdUnchanged:true,capped:true,playerDataModified:false}));
+  console.log(JSON.stringify({verified:true,challengeVersion:1,standardUnfiltered:true,checks:checks.length,playerDataModified:false}));
 }
 function setupBackend(){
   const p=PropertiesService.getScriptProperties();

@@ -23,17 +23,40 @@ const token=(extra={})=>'e30.'+Buffer.from(JSON.stringify({aud:'golden-7pk-vince
 const command=action=>({game:'7pk',rulesVersion:1,action,revision:0,payload:action==='deal'?{bet:10,mode:'formula'}:{},requestId:randomUUID()});
 function post(r,c,idToken=token()){r.c.event={postData:{contents:JSON.stringify({idToken,command:c})}};return vm.runInContext('doPost(event)',r.c);}
 
-test('server policy defaults to a gradual ramp, validates private settings, and excludes them from player output',()=>{
+test('opt-in challenge runtime is network free and standard users ignore legacy private settings',()=>{
  const r=runtime();
- r.properties.set('HIGH_SCORE_CONTROL_ENABLED','true');r.properties.set('HIGH_SCORE_THRESHOLD','1000');r.properties.set('HIGH_SCORE_LOSS_PERCENT','80');
- assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(highScorePolicy())',r.c)),{threshold:1000,rampEnd:2000,lossPercent:80});
- vm.runInContext('verifyGradualDealRuntime()',r.c);assert.equal(r.records.size,0);
- for(const invalid of ['1000','999','0','NaN','2000.5']){r.properties.set('HIGH_SCORE_RAMP_END',invalid);assert.throws(()=>vm.runInContext('highScorePolicy()',r.c),e=>e.code==='unavailable');}
- r.properties.set('HIGH_SCORE_RAMP_END','3000');assert.equal(vm.runInContext('dealControlRate(2000,highScorePolicy())',r.c),4000);
- const result=post(r,command('load'));assert.equal(result.ok,true);
- for(const key of ['rampEnd','effectiveLossPercent','lossPercent','threshold'])assert.ok(!JSON.stringify(result).includes(key));
+ r.properties.set('HIGH_SCORE_CONTROL_ENABLED','true');r.properties.set('HIGH_SCORE_THRESHOLD','1000');r.properties.set('HIGH_SCORE_LOSS_PERCENT','100');
+ vm.runInContext('verifyChallengeRuntime()',r.c);assert.equal(r.calls.length,0);
+ assert.equal(vm.runInContext('challengePolicy(2000000000,{})',r.c),null);
+ assert.equal(r.c.doGet().challengeVersion,1);
 });
-
+test('legacy receipt survives upgrade, challenge cannot be added on retry or leak private results',()=>{
+ for(const mode of ['random','formula'])for(const opt of [false,true]){
+   const r=runtime();post(r,command('load'));
+   const rec=r.records.get('/accounts/alice.json').value;rec.game.credits=10000000;
+   const c=command('deal');c.payload.mode=mode;if(opt)c.payload.challenge='tier-v1';
+   const response=post(r,c);assert.equal(response.ok,true);assert.equal(response.state.credits,9999990);
+   assert.equal(response.state.challengeBp,opt?1000:undefined);
+   const record=r.records.get('/accounts/alice.json').value;
+   assert.equal(record.dealControl.active,opt);
+   if(!opt)assert.equal(record.receipts[c.requestId].fingerprint,JSON.stringify(['deal',0,[10,mode]]));
+   assert.equal(post(r,c).state.credits,9999990);
+   assert.equal(response.state.hand[1],null);
+   assert.doesNotMatch(JSON.stringify(response),/controlledLoss|dealControl|deck|lossPercent/);
+   if(opt)delete c.payload.challenge;else c.payload.challenge='tier-v1';
+   assert.equal(post(r,c).error.code,'request-reused');
+   record.lastActionAt=0;
+   const advance={...command('advance'),revision:1,payload:{raise:true}};
+   const next=post(r,advance);assert.equal(next.ok,true);assert.equal(next.state.challengeBp,opt?1000:undefined);
+ }
+});
+test('challenge eligibility and server-only percentage are checked before any deduction',()=>{
+ const r=runtime();post(r,command('load'));
+ for(const payload of [{challenge:'tier-v1'},{challenge:true},{challenge:'tier-v1',challengeBp:10},{challenge:'future'}]){
+   const c=command('deal');Object.assign(c.payload,payload);assert.equal(post(r,c).ok,false);
+   assert.equal(r.records.get('/accounts/alice.json').value.game.credits,500);
+ }
+});
 test('ordinary Apps Script gameplay retains central transfer receipt and balanced transfer sources',()=>{
  const r=runtime();post(r,command('load'));
  const path='/accounts/alice.json',snapshot=r.records.get(path),requestId=randomUUID(),now=Date.now();

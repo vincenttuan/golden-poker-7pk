@@ -1,9 +1,11 @@
+import {mountUpdates} from './client-update.js?v=2.2.0';
+import {mountChallenge} from './challenge-panel.js?v=1';
 import {createArcadeAuth} from './arcade-auth.js?v=2.1.1';
 import {createPresence} from './presence.js?v=2.1.1';
 import {setupCheatSheet} from './cheat-sheet.js?v=2.1.1';
 import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=2.1.1';
 import {LocalGameService} from './game-service.js?v=2.1.1';
-import {CloudGameService} from './secure-service.js?v=2.1.4';
+import {CloudGameService} from './secure-service.js?v=2.2.0';
 import {createUsageNotice} from './arcade-usage.js?v=1';
 import {serviceConfig} from './service-config.js?v=2.1.1';
 import {ArcadeSound} from './sound.js?v=2.1.1';
@@ -29,6 +31,7 @@ const usageContainer=document.createElement('div');document.querySelector('.cont
 const usageNotice=createUsageNotice({container:usageContainer,gameId:'golden-poker-7pk',getAccountKey:()=>user?.providerData?.find(p=>p.providerId==='google.com')?.uid});
 const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">正在確認牌局…</span>';
 document.querySelector('.screen-top').after(setup);
+const challenge=mountChallenge(setup,render);
 document.querySelector('.screen-rule').innerHTML='兩對起獎 · 雙鬼百搭';
 document.querySelector('.cabinet-footer>span:first-child').innerHTML=cloudMode?'<i></i> 雲端驗證・虛擬積分':'<i></i> 單機試玩・虛擬積分';
 const ready=()=>state.phase==='BET_INIT'||(state.phase==='SHOWDOWN'&&state.win===0);
@@ -54,6 +57,9 @@ function renderMeters(){const confirmed=!cloudMode||stateLoaded;$('credits').tex
 function render(){
  const quotaWait=service?.quota?.remainingMs()||0;
  const live=!!service&&stateLoaded&&service.enabled&&service.connected!==false&&!quotaWait&&!service.pending&&!loginPending&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
+ challenge.update(state,ready(),canDeal,cloudMode&&stateLoaded);
+ const randomLabel=challenge.bp?'隨機挑戰':'純隨機';
+ $('dealMode').querySelector('[value="random"]').textContent=randomLabel;
  cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula,exact:state.formulaRules===2});
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
  // 即時牌型僅使用已公開的牌，不讓賠率表洩漏第二張暗牌。
@@ -74,7 +80,7 @@ function render(){
  $('dailyButton').disabled=!canDeal||state.lastDaily===taiwanDate();$('dailyButton').textContent=state.lastDaily===taiwanDate()?'今日已領':'每日 ＋150';
  $('logoutButton').hidden=!user;$('logoutButton').disabled=busy||loginPending;$('loginButton').hidden=!!user||standalone;
  $('accountName').textContent=user?user.displayName||'Google 玩家':cloudMode?'尚未登入':'離線練習';
- $('formulaInfo').textContent=ready()?($('dealMode').value==='formula'?'傳統帶牌公式（本作自訂） · 每局隨機一帶／二帶':'純隨機 · 54 張牌'):state.formula?`本局${state.formula===1?'一帶':'二帶'} · 1→5 / 2→6 / 3→7`:'純隨機 · 54 張牌';
+ $('formulaInfo').textContent=ready()?($('dealMode').value==='formula'?'傳統帶牌公式（本作自訂） · 每局隨機一帶／二帶':randomLabel+' · 54 張牌'):state.formula?`本局${state.formula===1?'一帶':'二帶'} · 1→5 / 2→6 / 3→7`:randomLabel+' · 54 張牌';
  $('roundInfo').textContent='局數 '+(cloudMode&&!stateLoaded?'—':String(state.rounds).padStart(4,'0'));$('bottomHint').textContent='Space 發牌／不加注 · Enter 加注';
  $('retryButton').hidden=!bootFailed&&!(cloudMode&&user&&(!stateLoaded||service?.pending||service?.connected===false||quotaWait));$('retryButton').disabled=busy;
  $('retryButton').textContent=bootFailed?'重新載入':service?.pending?'確認上次操作':quotaWait?'稍後手動確認':'重新連線';
@@ -82,7 +88,7 @@ function render(){
  $('screen').classList.toggle('is-collecting',!!collection);
 }
 async function selectSession(nextUser){
- const token=++session;stateLoaded=false;presence?.close();presence=null;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;usageNotice.refresh();rankingSync?.session(user);leaderboard.session(user);syncRanking();state=freshState();notice=null;busy=true;render();
+ challenge.reset();const token=++session;stateLoaded=false;presence?.close();presence=null;collectionController?.abort();collection=null;service?.dispose();unsubscribe?.();service=null;user=nextUser;usageNotice.refresh();rankingSync?.session(user);leaderboard.session(user);syncRanking();state=freshState();notice=null;busy=true;render();
  if(cloudMode&&!nextUser){busy=false;notice=['請先登入 Google','雲端保存牌局與積分・首次 500 分'];render();return;}
  try{
    const next=cloudMode&&nextUser?new CloudGameService(nextUser,{api:dbAPI,db:database,onUsage:value=>{if(token===session)return usageNotice.observe(value);}}):new LocalGameService(nextUser?.uid||'guest');
@@ -119,7 +125,7 @@ async function execute(action,payload={}){
 }
 $('retryButton').onclick=()=>bootFailed?location.reload():execute('load');
 $('dealMode').onchange=()=>render();
-function start(){if($('startButton').disabled)return;if(isStage(state))void execute('advance',{raise:false});else void execute('deal',{bet:Number($('anteInput').value),mode:$('dealMode').value});}
+function start(){if($('startButton').disabled)return;if(isStage(state))void execute('advance',{raise:false});else void execute('deal',{bet:Number($('anteInput').value),mode:$('dealMode').value,...challenge.payload()});}
 $('startButton').onclick=start;$('raiseButton').onclick=()=>execute('advance',{raise:true});$('collectButton').onclick=()=>execute('collect');$('smallButton').onclick=()=>execute('guess',{choice:'small'});$('bigButton').onclick=()=>execute('guess',{choice:'big'});$('dailyButton').onclick=()=>execute('daily');
 for(const [id,delta] of [['betDown',-10],['betUp',10]])$(id).onclick=()=>{$('anteInput').value=Math.max(1,Math.min(MAX_BET,state.credits,Number($('anteInput').value)+delta));};
 $('soundButton').onclick=async()=>{sound.enabled=!sound.enabled;await sound.unlock();savePreferences();renderSound();};$('musicButton').onclick=async()=>{sound.musicEnabled=!sound.musicEnabled;await sound.unlock();savePreferences();renderSound();};
@@ -135,7 +141,7 @@ $('welcomeLogin').onclick=()=>{
 $('logoutButton').onclick=async()=>{try{await arcadeAuth.signOutAll();}catch(e){notice=['登出未完成',e.message];render();}};
 document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.isComposing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!document.querySelector('dialog[open]')&&!document.activeElement?.isContentEditable&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();cheatSheet.toggle();return;}
- if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||$('leaderboardDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
+ if(document.querySelector('dialog[open],.client-notice :focus,.tier-bar :focus')||e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('helpDialog').open||$('loginDialog').open||$('leaderboardDialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;
  const key=e.key.toLowerCase(),id={enter:'raiseButton',c:'collectButton',arrowleft:'smallButton',arrowright:'bigButton',m:'soundButton'}[key];
  if(key===' '){e.preventDefault();start();}else if(id){e.preventDefault();$(id).click();}
 });
@@ -153,4 +159,5 @@ async function boot(){
    api.onAuthStateChanged(auth,async u=>{if(u){$('loginDialog').close();await selectSession(u);}else{if(user)await selectSession(null);$('loginStatus').textContent=cloudMode?'Google 登入使用獨立雲端積分，單機成績不匯入。':'Google 帳號分開保存本機進度；也可先單機試玩。';if(!$('loginDialog').open)$('loginDialog').showModal();}});
  }catch(e){bootFailed=true;$('loginButton').disabled=true;$('loginButton').textContent='登入暫不可用';$('loginStatus').textContent=e.message||'無法連接 Google，請確認網路後重新載入。';notice=['連線尚未完成',$('loginStatus').textContent];render();}
 }
+mountUpdates(document.querySelector('.topbar'),()=>stateLoaded&&ready()&&!busy&&!loginPending&&!service?.pending&&service?.connected!==false&&!challenge.selected,()=>$('cheatSheetPanel').hidden&&Number($('anteInput').value)===(Math.min(state.bet,state.credits)||10)&&$('dealMode').value===state.mode);
 void boot();

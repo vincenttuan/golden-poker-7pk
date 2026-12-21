@@ -1,4 +1,6 @@
-import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=1.0.4';
+import {mountUpdates} from '../client-update.js?v=2.2.0';
+import {challengeLabel} from '../challenge-panel.js?v=1';
+import {VERSION,TTL,ROOM_TTL,randomHex,ticketURL,canJoin,validFrame,shouldRotatePairing} from './protocol.js?v=1.1.0';
 import {RelayPeer} from './relay.js?v=1.0.1';
 import {$,renderTV,setDoublePulse} from './shared-ui.js?v=1.0.1';
 import {Feedback} from './feedback.js?v=1.0.1';
@@ -57,7 +59,9 @@ async function refresh(){
       if(m.type==='frame'){
         if(!validFrame(m)){conn.send({type:'rejected',message:'牌面格式無效，請重新連線。'});return;}
         if(m.seq<lastSeq){conn.send({type:'ack',seq:lastSeq});return;}
-        const newer=m.seq>lastSeq&&lastSeq>=0;lastSeq=m.seq;lastView=m.view;renderTV(m.view);mnemonic.update(m.view.mode);notice('');status('手機已連線',true);
+        const newer=m.seq>lastSeq&&lastSeq>=0;lastSeq=m.seq;lastView=m.view;renderTV(m.view);
+        if(Number.isInteger(m.challengeBp)&&m.challengeBp>=1000&&m.challengeBp<=8000)$('modeBadge').textContent=(m.view.mode==='formula'?'帶牌 · ':'隨機 · ')+challengeLabel(m.challengeBp);
+        mnemonic.update(m.view.mode);notice('');status('手機已連線',true);
         if(newer&&['card','win','lose','collect','tie'].includes(m.cue))sound.play(m.cue);
         conn.send({type:'ack',seq:m.seq});
       }
@@ -86,3 +90,5 @@ window.addEventListener('pagehide',()=>{sound.stop();active?.close();peer?.destr
 
 // 從瀏覽器上一頁快取恢復時，重建已於 pagehide 關閉的雲端訂閱與配對。
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+
+mountUpdates(document.querySelector('.tv-heading'),()=>!holder&&!active&&pairReady,()=>!room||room.expires-Date.now()>30000);

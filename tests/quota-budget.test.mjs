@@ -237,9 +237,9 @@ test('RTDB omitted empty values and key order compare equal; real changes do not
  assert.equal(sameProjection({credits:100,revision:1},{credits:101,revision:1}),false);
  assert.equal(sameProjection({a:[]},{a:[0]}),false);
 });
-test('Properties budget: normal load 2 reads, first random deal 4 reads, no per-fetch property writes',()=>{
+test('Properties budget: normal load 2 reads, first random deal 3 reads, no per-fetch property writes',()=>{
  const h=fixture();h.measure(h.command());assert.equal(h.propertyReads,2);assert.equal(h.propertyWrites,0);
- const m=h.measure(h.command('deal'));assert.equal(m.count,6);assert.equal(h.propertyReads,4);assert.equal(h.propertyWrites,0);
+ const m=h.measure(h.command('deal'));assert.equal(m.count,6);assert.equal(h.propertyReads,3);assert.equal(h.propertyWrites,0);
  h.measure(h.command());assert.equal(h.propertyReads,2);assert.equal(h.propertyWrites,0);
 });
 test('bounded conflicts: two conflicts at every CAS use 25 attempts; canonical third conflict stops at 7',()=>{

@@ -160,9 +160,33 @@ function reduceAction(s,action,payload={},random={}){
 // 單機仍可被使用者修改，這不是防作弊保證。
 function publicState(s){const {deck,...view}=s;return {...structuredClone(view),hand:s.hand.map((c,i)=>isStage(s)&&i===1?null:c)};}
 
+// 公開規則，同一份運算同時編入後端。以發牌前的積分決定級別，機率向下取到萬分之一。
+const challengeTiers=[
+ [10000000,10,'高手','1,000 萬'],
+ [50000000,20,'大師','5,000 萬'],
+ [200000000,50,'賭王','2 億'],
+ [2000000000,80,'賭神','20 億']
+];
+function challengeRate(credits){
+ if(!Number.isSafeInteger(credits)||credits<challengeTiers[0][0])return 0;
+ for(let i=1;i<challengeTiers.length;i++){
+  const [end,high]=challengeTiers[i];
+  if(credits>=end)continue;
+  const [start,low]=challengeTiers[i-1];
+  // 最大乘積小於 2^53，整數積分可精確運算。
+  return low*100+Math.floor((credits-start)*(high-low)*100/(end-start));
+ }
+ return challengeTiers[challengeTiers.length-1][1]*100;
+}
+function challengeTitle(bp){
+ const tier=challengeTiers.filter(([,low])=>bp>=low*100).pop();
+ return tier?tier[2]:'新手';
+}
 
-// 數值由 Apps Script 私有屬性注入，不接受玩家提交的設定。
+
+// 公開挑戰僅使用固定版本的分段表。沿用單段計算供舊資料回歸測試。
 function dealControlRate(credits,policy){
+  if(policy?.id==='tier-v1')return challengeRate(credits);
   if(!policy||credits<=policy.threshold)return 0;
   // 門檻到上限之間線性增加；以萬分比計算，避免整數百分比造成明顯跳級。
   const span=policy.rampEnd-policy.threshold,progress=Math.min(span,credits-policy.threshold);
@@ -171,8 +195,7 @@ function dealControlRate(credits,policy){
 }
 function chooseServerDeal({credits,mode,policy,deck,formula,roll}){
   const times=formula();
-  const active=!!policy&&credits>policy.threshold;
-  const basisPoints=dealControlRate(credits,policy);
+  const basisPoints=dealControlRate(credits,policy),active=basisPoints>0;
   const controlledLoss=basisPoints>0&&roll(10000)<basisPoints;
   const control={id:active?'high-score':'standard',active,...(policy?{threshold:policy.threshold,rampEnd:policy.rampEnd,lossPercent:policy.lossPercent,effectiveLossPercent:basisPoints/100}:{}),controlledLoss};
   for(let attempt=0;attempt<128;attempt++){
@@ -265,7 +288,8 @@ const fields={load:[],deal:['bet','mode'],advance:['raise'],collect:[],double:[]
 function validateCommand(c){
   if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['game','rulesVersion','action','payload','revision','requestId'].includes(k))||c.game!=='7pk'||c.rulesVersion!==1||!Object.hasOwn(fields,c.action)||!Number.isSafeInteger(c.revision)||c.revision<0||typeof c.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(c.requestId))fail('invalid-argument','操作格式錯誤。');
   const p=c.payload;
-  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!fields[c.action].includes(k)))fail('invalid-argument','不接受自訂積分、牌面、時間或帳號。');
+  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!(c.action==='deal'&&k==='challenge')&&!fields[c.action].includes(k)))fail('invalid-argument','不接受自訂積分、牌面、時間或帳號。');
+  if(c.action==='deal'&&Object.hasOwn(p,'challenge')&&p.challenge!=='tier-v1')fail('invalid-argument','不支援的挑戰版本，請重新整理。');
   if(c.action==='deal'&&(!Number.isSafeInteger(p.bet)||p.bet<1||p.bet>MAX_BET||!['random','formula'].includes(p.mode)))fail('invalid-argument','底注或模式不正確。');
   if(c.action==='advance'&&typeof p.raise!=='boolean')fail('invalid-argument','請選擇加注或繼續。');
   if(c.action==='guess'&&!['big','small'].includes(p.choice))fail('invalid-argument','請選擇大或小。');
@@ -279,6 +303,7 @@ function safeView(record){
   // 明確白名單：未開牌、牌堆、亂數密鑰及內部欄位永不傳到瀏覽器。
   return {version:1,game:'7pk',revision:record.revision,credits:s.credits,bet:s.bet,totalBet:s.totalBet,phase:s.phase,mode:s.mode,formula:s.formula,formulaRules:s.formulaRules,
     hand:s.hand.map((c,i)=>isStage(s)&&i===1?null:c),win:s.win,result,rounds:s.rounds,doubles:s.doubles,doubleCard:s.doubleCard,doubleOutcome:s.doubleOutcome,lastDaily:s.lastDaily,
+    ...(record.challengeBp?{challengeBp:record.challengeBp}:{}),
     receipts:record.acks||{},updatedAt:record.updatedAt,verified:true};
 }
 function initializeRecord(now){
@@ -289,7 +314,9 @@ function planAction(record,command,env){
   if(record.schema!==1||!validSaved(s)||s.revision!==record.revision)fail('data-loss','雲端存檔需要檢查，原資料已保留。');
   if(c.action==='load')return {record,duplicate:true};
   // 固定順序序列化，鍵的傳送順序不影響重送判定。
-  const fingerprint=JSON.stringify([c.action,c.revision,fields[c.action].map(k=>c.payload[k])]);
+  // 一般發牌的指紋保持完全相同，舊客戶端重送已完成操作時仍能取得原回執。
+  const keys=c.payload.challenge?[...fields[c.action],'challenge']:fields[c.action];
+  const fingerprint=JSON.stringify([c.action,c.revision,keys.map(k=>c.payload[k])]);
   if(Object.hasOwn(record.receipts||{},c.requestId)){
     if(record.receipts[c.requestId].fingerprint!==fingerprint)fail('request-reused','同一操作編號不可改成不同內容。');
     return {record,duplicate:true};
@@ -300,6 +327,7 @@ function planAction(record,command,env){
   const random={now:env.now};let selectedDeal;
   if(c.action==='deal'){
     selectedDeal=env.selectDeal?env.selectDeal(s,c.payload):{deck:env.deck(),formula:env.formula()};
+    if(c.payload.challenge&&!selectedDeal.control?.active)fail('failed-precondition','高分挑戰尚未開放。');
     random.deck=selectedDeal.deck;random.formula=selectedDeal.formula;
   }
   if(c.action==='guess')random.card=env.card();
@@ -310,7 +338,10 @@ function planAction(record,command,env){
   // 回執和牌局一次提交；超過 16 筆的舊請求仍被 revision 阻擋。
   if(order.length>16){const old=order.shift();delete receipts[old];delete acks[old];}
   const next={...record,game,revision:game.revision,updatedAt:env.now,lastActionAt:env.now,receipts,acks,order};
-  if(c.action==='deal'){if(selectedDeal.control)next.dealControl=selectedDeal.control;else delete next.dealControl;}
+  if(c.action==='deal'){
+    if(c.payload.challenge)next.challengeBp=Math.round(selectedDeal.control.effectiveLossPercent*100);
+    else delete next.challengeBp;
+    if(selectedDeal.control)next.dealControl=selectedDeal.control;else delete next.dealControl;}
   next.monitor=recordMonitorTransition(record,next,c,env.now);next.public=safeView(next);
   return {record:next,duplicate:false};
 }
@@ -621,13 +652,12 @@ function serverRandom(max){
   return value%max;
 }
 function serverDeck(){const d=Array.from({length:54},(_,i)=>i);for(let i=53;i>0;i--){const j=serverRandom(i+1);[d[i],d[j]]=[d[j],d[i]];}return d;}
-function highScorePolicy(){
-  const p=PropertiesService.getScriptProperties();
-  if(p.getProperty('HIGH_SCORE_CONTROL_ENABLED')!=='true')return null;
-  const threshold=Number(p.getProperty('HIGH_SCORE_THRESHOLD')),lossPercent=Number(p.getProperty('HIGH_SCORE_LOSS_PERCENT'));
-  const configuredEnd=p.getProperty('HIGH_SCORE_RAMP_END'),rampEnd=configuredEnd==null?threshold*2:Number(configuredEnd);
-  if(!Number.isSafeInteger(threshold)||threshold<1||!Number.isSafeInteger(rampEnd)||rampEnd<=threshold||!Number.isInteger(lossPercent)||lossPercent<0||lossPercent>100)throw new GameError('unavailable','後端發牌設定需要檢查。');
-  return {threshold,rampEnd,lossPercent};
+// 舊版及一般模式不傳 challenge，一律採用原洗牌，不再讀取舊版私有機率。
+function challengePolicy(credits,payload){
+  if(payload.challenge!=='tier-v1')return null;
+  if(!challengeRate(credits))throw new GameError('failed-precondition','高分挑戰需達 1,000 萬分。');
+  const top=challengeTiers[challengeTiers.length-1];
+  return {id:'tier-v1',threshold:challengeTiers[0][0],rampEnd:top[0],lossPercent:top[1]};
 }
 function doPost(event){
   let response,googleSubject;beginPlayerUsage();
@@ -643,7 +673,7 @@ function doPost(event){
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
     let selectedDeal,card,committedRecord;
-    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=chooseServerDeal({credits:s.credits,mode:p.mode,policy:highScorePolicy(),deck:serverDeck,formula:()=>serverRandom(2)+1,roll:max=>serverRandom(max)})),card:()=>card??(card=serverRandom(52))};
+    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=chooseServerDeal({credits:s.credits,mode:p.mode,policy:challengePolicy(s.credits,p),deck:serverDeck,formula:()=>serverRandom(2)+1,roll:max=>serverRandom(max)})),card:()=>card??(card=serverRandom(52))};
     const state=applyCommand(store,uid,command,env);
     // The private account commits first, so realtime game acknowledgement does
     // not wait for the ranking projection. A projection failure never rolls back a hand.
@@ -654,7 +684,7 @@ function doPost(event){
   finally{const usage=finishPlayerUsage(googleSubject);if(response)response.usage=usage;}
   return jsonResponse(response);
 }
-function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1,quotaMonitorVersion:1});}
+function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1,quotaMonitorVersion:1,backendRevision:10,challengeVersion:1});}
 function monitorStore(){const stores={auditEvents:projectionStore('/auditEvents'),monitorPlayers:projectionStore('/monitorPlayers')};return {read:(path,uid)=>stores[path].read(uid),compareAndSet:(path,uid,etag,value)=>stores[path].compareAndSet(uid,etag,value)};}
 function initializeMonitoring(){
   // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。
@@ -680,24 +710,24 @@ function initializeMonitoring(){
   console.log(JSON.stringify({monitorEnabled:true,initialized,historyLimit:32,gameEnabled:status.gameEnabled}));
 }
 function verifyMonitoringRuntime(){
-  const policy=highScorePolicy();if(!policy)throw new Error('Server controls not configured');
+  const policy=challengePolicy(2000000000,{challenge:'tier-v1'});
   let record=initializeRecord(Date.now());record.game.credits=policy.rampEnd;
   record.monitor=initializeMonitor(record,Date.now(),false);
-  const command={game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'formula'},revision:0,requestId:Utilities.getUuid()};
+  const command={game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'formula',challenge:'tier-v1'},revision:0,requestId:Utilities.getUuid()};
   let now=Date.now();
   record=planAction(record,command,{now,selectDeal:s=>chooseServerDeal({credits:s.credits,mode:'formula',policy,deck:serverDeck,formula:()=>2,roll:()=>0})}).record;
   for(let i=0;i<3;i++)record=planAction(record,{...command,action:'advance',payload:{raise:false},revision:record.revision,requestId:Utilities.getUuid()},{now:now+=1000}).record;
   const projection=monitorProjection(record,{uid:'runtime-only',displayName:'Runtime'}),view=safeView(record);
-  if(record.game.win!==0||projection.audit.headRevision!==4||projection.summary.sources.unexplained!==0||view.dealControl!==undefined||view.monitor!==undefined)throw new Error('Monitoring runtime check failed');
+  if(view.challengeBp!==8000||record.game.win!==0||projection.audit.headRevision!==4||projection.summary.sources.unexplained!==0||view.dealControl!==undefined||view.monitor!==undefined)throw new Error('Monitoring runtime check failed');
   console.log(JSON.stringify({verified:true,monitorAudit:true,privateDealControl:true,formulaPreserved:record.game.hand[4]===formulaTarget(record.game.hand[0],2),playerDataModified:false}));
 }
-function verifyGradualDealRuntime(){
-  const policy=highScorePolicy();if(!policy)throw new Error('Server controls not configured');
-  const middle=policy.threshold+Math.floor((policy.rampEnd-policy.threshold)/2);
-  const start=dealControlRate(policy.threshold,policy),mid=dealControlRate(middle,policy),end=dealControlRate(policy.rampEnd,policy);
-  if(start!==0||mid<=0||mid>=end||end!==policy.lossPercent*100)throw new Error('Gradual rate check failed');
+function verifyChallengeRuntime(){
+  // 只使用合成牌局，不讀玩家帳戶、不呼叫 UrlFetch。
+  if(challengePolicy(2000000000,{mode:'random'})!==null)throw new Error('Unexpected standard policy');
+  const checks=[[9999999,0],[10000000,1000],[30000000,1500],[50000000,2000],[125000000,3500],[200000000,5000],[1100000000,6500],[2000000000,8000],[Number.MAX_SAFE_INTEGER,8000]];
+  for(const [credits,rate] of checks)if(challengeRate(credits)!==rate)throw new Error('Challenge curve mismatch');
   verifyMonitoringRuntime();
-  console.log(JSON.stringify({verified:true,gradualCurve:true,thresholdUnchanged:true,capped:true,playerDataModified:false}));
+  console.log(JSON.stringify({verified:true,challengeVersion:1,standardUnfiltered:true,checks:checks.length,playerDataModified:false}));
 }
 function setupBackend(){
   const p=PropertiesService.getScriptProperties();

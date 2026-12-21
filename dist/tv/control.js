@@ -1,11 +1,13 @@
+import {mountUpdates} from '../client-update.js?v=2.2.0';
+import {mountChallenge} from '../challenge-panel.js?v=1';
 import {createCloudStatus} from './cloud-status.js?v=1.0.1';
 import {createRemoteMnemonic} from './tv-mnemonic.js?v=1.0.1';
-import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.0.4';
+import {VERSION,parseTicket,randomHex,statusText} from './protocol.js?v=1.1.0';
 import {openControlLink} from './connection.js?v=1.0.1';
 import {RelayPeer} from './relay.js?v=1.0.1';
 import {emptyState,view,canStart,cue} from './model.js?v=1.0.1';
 import {CloudTVSession} from './cloud-session.js?v=1.0.2';
-import {CloudGameService} from '../secure-service.js?v=2.1.4';
+import {CloudGameService} from '../secure-service.js?v=2.2.0';
 import {createUsageNotice} from '../arcade-usage.js?v=1';
 import {taiwanDate} from '../engine.js';
 import {setupLeaderboard,VerifiedLeaderboardSync} from '../leaderboard.js';
@@ -23,6 +25,7 @@ const mnemonic=createRemoteMnemonic({button:$('tvMnemonicButton'),status:$('mnem
 let adviceKey='',dbAPI=null,database=null,ranking=null,presence=null,stopPresence=null,accountGeneration=0,actionPending=false;
 const usageContainer=document.createElement('div');document.querySelector('.keys').after(usageContainer);
 const usageNotice=createUsageNotice({container:usageContainer,gameId:'golden-poker-7pk',getAccountKey:()=>user?.providerData?.find(p=>p.providerId==='google.com')?.uid});
+const challenge=mountChallenge(document.querySelector('.mode-row'),()=>{wireSeq++;render();syncFrame();});
 const cloud=new CloudTVSession({createService:u=>{const gen=accountGeneration;return new CloudGameService(u,{api:dbAPI,db:database,onUsage:value=>{if(gen===accountGeneration&&user?.uid===u.uid)return usageNotice.observe(value);}});},onChange:cloudChanged});
 const leaderboard=setupLeaderboard({document,onVisibility:syncRanking});
 function syncRanking(){
@@ -36,7 +39,7 @@ function cloudChanged(session){
  render();if(changed&&connected&&!actionPending)syncFrame();else if(!actionPending||session.busy)sendCloudStatus();
 }
 async function loadAccount(next){
- const gen=++accountGeneration;presence?.close();presence=null;cloud.close();usageNotice.refresh();state=emptyState();draftBet=10;draftMode='formula';ranking?.session(next);leaderboard.session(next);syncRanking();render();
+ challenge.reset();const gen=++accountGeneration;presence?.close();presence=null;cloud.close();usageNotice.refresh();state=emptyState();draftBet=10;draftMode='formula';ranking?.session(next);leaderboard.session(next);syncRanking();render();
  if(!next)return;
  try{await cloud.connect(next);if(gen!==accountGeneration)return;presence=createPresence(dbAPI,database,next.uid);}
  catch(e){if(gen===accountGeneration)message('雲端存檔尚未就緒：'+e.message);}
@@ -54,6 +57,8 @@ function render(){
   const ready=!!user&&connected&&!document.hidden&&cloud.ready,usable=ready&&!pending&&cloud.canAct,idle=canStart(state),stage=state.phase.startsWith('STAGE_'),prize=state.win>0;
   $('bet').value=draftBet;$('bet').disabled=!usable||!idle;
   $('minus').disabled=!usable||!idle||draftBet<=10;$('plus').disabled=!usable||!idle||draftBet+10>Math.min(1000000,state.credits);
+  challenge.update(state,idle,usable&&idle,cloud.ready);
+  $('random').textContent=challenge.bp?'隨機挑戰':'純隨機';
   for(const m of ['formula','random']){$(m).disabled=!usable||!idle;$(m).setAttribute('aria-pressed',String(draftMode===m));}
   $('raise').disabled=!usable||!stage||state.credits<state.bet;$('raise').querySelector('b').textContent=`加注 +${state.bet}`;
   $('deal').disabled=!usable||!(stage||idle&&state.credits>=draftBet);$('deal').querySelector('b').textContent=stage?'不加注':'發牌';$('dealHint').textContent=stage?'發下一批牌':'開始新一局';
@@ -86,7 +91,7 @@ function sendCloudStatus(frame=false){
 }
 function syncFrame(kind=null){
   persist();if(!cloud.ready){pending=false;render();sendCloudStatus();return;}
-  if(!connected||!send({type:'frame',seq:wireSeq,view:frame(),cue:kind})){pending=false;render();return;}
+  if(!connected||!send({type:'frame',seq:wireSeq,view:frame(),challengeBp:canStart(state)?challenge.bp:state.challengeBp||0,cue:kind})){pending=false;render();return;}
   sendCloudStatus(true);pending=true;awaiting=wireSeq;clearTimeout(ackTimer);ackTimer=setTimeout(()=>{if(pending){message('雲端牌局已確認，電視尚未回覆。請重新同步畫面，不要重複下注。');$('resync').hidden=false;}},4000);render();
 }
 let tvFullscreen=false,fullscreenPending=false,fullscreenBlocked=false,fullscreenTimer;
@@ -143,7 +148,7 @@ async function perform(action,payload={}){
 }
 $('cloudRetry').onclick=()=>cloud.service?perform('load'):loadAccount(user);
 $('dailyButton').onclick=()=>perform('daily');
-$('deal').onclick=()=>state.phase.startsWith('STAGE_')?perform('advance',{raise:false}):perform('deal',{bet:draftBet,mode:draftMode});
+$('deal').onclick=()=>state.phase.startsWith('STAGE_')?perform('advance',{raise:false}):perform('deal',{bet:draftBet,mode:draftMode,...challenge.payload()});
 $('raise').onclick=()=>perform('advance',{raise:true});$('collect').onclick=()=>perform('collect');for(const choice of ['small','big'])$(choice).onclick=()=>perform('guess',{choice});
 function changeBet(n){if(!canStart(state)||pending||!connected||!cloud.canAct)return;if(!Number.isSafeInteger(n)||n<10||n>Math.min(1000000,state.credits)){message('底注需為 10 以上整數，且不能超過雲端積分。');render();return;}const old=draftBet;draftBet=n;inputFeedback(n>=old?'up':'down');wireSeq++;syncFrame();}
 $('minus').onclick=()=>changeBet(draftBet-10);$('plus').onclick=()=>changeBet(draftBet+10);$('bet').onchange=()=>changeBet(Number($('bet').value));
@@ -210,7 +215,8 @@ async function initializeAuth(){
 }
 document.addEventListener('visibilitychange',()=>{syncRanking();if(document.hidden){stopScan();render();}else{if(connected)syncFrame();render();}});
 window.addEventListener('pagehide',()=>{cloud.close();ranking?.watch(false);stopPresence?.();presence?.close();persist();stopScan();sound.stop();conn?.close();peer?.destroy();});
-window.addEventListener('keydown',e=>{if(/input|textarea|select/i.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||$('scanner').open||$('advisorDialog').open||$('leaderboardDialog').open)return;const key=e.key.toLowerCase();if(key==='h'){cheat($('cheatPanel').hidden);return;}const id=key===' '?'deal':key==='enter'?'raise':key==='arrowleft'?'small':key==='arrowright'?'big':key==='c'?'collect':null;if(id&&!$(id).disabled){e.preventDefault();$(id).click();}});
+window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open],.client-notice :focus,.tier-bar :focus')||/input|textarea|select/i.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||$('scanner').open||$('advisorDialog').open||$('leaderboardDialog').open)return;const key=e.key.toLowerCase();if(key==='h'){cheat($('cheatPanel').hidden);return;}const id=key===' '?'deal':key==='enter'?'raise':key==='arrowleft'?'small':key==='arrowright'?'big':key==='c'?'collect':null;if(id&&!$(id).disabled){e.preventDefault();$(id).click();}});
+mountUpdates(document.querySelector('.control-heading'),()=>!ticket&&!connected&&!conn&&!pending&&!actionPending&&!cloud.busy&&!cloud.service?.pending&&!cameraStream&&cloud.ready&&canStart(state));
 render();initializeAuth();
 
 // 從瀏覽器上一頁快取恢復時，重建已於 pagehide 關閉的雲端訂閱與配對。

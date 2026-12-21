@@ -1,6 +1,6 @@
 // 前端只傳動作，不傳帳號、分數、牌組或時間；正式模式不回退本機計分。
 import {createQuotaGuard} from './arcade-quota.js?v=1';
-const actions={deal:['bet','mode'],advance:['raise'],collect:[],double:[],guess:['choice'],daily:[],load:[]};
+const actions={deal:['bet','mode','challenge'],advance:['raise'],collect:[],double:[],guess:['choice'],daily:[],load:[]};
 const cloudError=(code,message)=>Object.assign(new Error(message),{code});
 export function makeCommand(action,payload,revision,requestId){
  if(!Object.hasOwn(actions,action))throw new Error('Unsupported cloud action');
