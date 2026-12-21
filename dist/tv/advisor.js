@@ -17,7 +17,7 @@ export function analyzeVisible(input){
  const v=advisorSnapshot(input),cards=v.hand.filter(Number.isInteger),natural=cards.filter(c=>c<52),jokers=cards.length-natural.length;
  const counts=new Map();for(const c of natural)counts.set(rank(c),(counts.get(rank(c))||0)+1);
  const pairs=[...counts].filter(([,n])=>n>=2),best=bestVisible(cards),stage=/^STAGE_[123]$/.test(v.phase);
- const mode=v.mode==='formula'?'傳統帶牌':'純隨機',position=v.hand.map((c,i)=>`第 ${i+1} 格 ${c===null?'暗牌':advisorCard(c)}`).join(' · ');
+ const mode=v.mode==='formula'?'傳統帶牌':'隨機發牌',position=v.hand.map((c,i)=>`第 ${i+1} 格 ${c===null?'暗牌':advisorCard(c)}`).join(' · ');
  const result={title:`${mode} · ${stage?`第 ${v.phase.at(-1)} 次決策`:v.win>0?'收分／比倍':v.hand.length?'本局結果':'開始前'}`,position:position||'尚未發牌',summary:'',prediction:[],suggestion:'',basis:'僅分析已翻開的牌；候選與機會不代表保證中獎。'};
  if(!cards.length){result.summary=`目前積分 ${v.credits.toLocaleString()}，底注 ${v.bet.toLocaleString()}。`;
   result.prediction=[v.mode==='formula'?'發出第 1、3 格後，可列出第 5、7 格的一帶／二帶候選。':'發牌前每張牌都未知，不能預測哪張牌先出現。'];

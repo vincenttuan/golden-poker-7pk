@@ -1,11 +1,11 @@
-import {mountUpdates} from './client-update.js?v=2.2.0';
-import {mountChallenge} from './challenge-panel.js?v=1';
+import {mountUpdates} from './client-update.js?v=2.3.0';
+import {mountChallenge} from './challenge-panel.js?v=2';
 import {createArcadeAuth} from './arcade-auth.js?v=2.1.1';
 import {createPresence} from './presence.js?v=2.1.1';
 import {setupCheatSheet} from './cheat-sheet.js?v=2.1.1';
 import {PAYTABLE,MAX_BET,freshState,isStage,taiwanDate,evaluateVisible} from './engine.js?v=2.1.1';
 import {LocalGameService} from './game-service.js?v=2.1.1';
-import {CloudGameService} from './secure-service.js?v=2.2.0';
+import {CloudGameService} from './secure-service.js?v=2.3.0';
 import {createUsageNotice} from './arcade-usage.js?v=1';
 import {serviceConfig} from './service-config.js?v=2.1.1';
 import {ArcadeSound} from './sound.js?v=2.1.1';
@@ -29,9 +29,9 @@ const account=document.createElement('div');account.className='account-bar';acco
 document.querySelector('.marquee').after(account);
 const usageContainer=document.createElement('div');document.querySelector('.control-deck').after(usageContainer);
 const usageNotice=createUsageNotice({container:usageContainer,gameId:'golden-poker-7pk',getAccountKey:()=>user?.providerData?.find(p=>p.providerId==='google.com')?.uid});
-const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">純隨機</option></select></label><span id="formulaInfo">正在確認牌局…</span>';
+const setup=document.createElement('div');setup.className='game-settings';setup.innerHTML='<label>發牌 <select id="dealMode" aria-label="發牌模式"><option value="formula">傳統帶牌公式</option><option value="random">隨機發牌</option></select></label><span id="formulaInfo">正在確認牌局…</span>';
 document.querySelector('.screen-top').after(setup);
-const challenge=mountChallenge(setup,render);
+const challenge=mountChallenge(setup);
 document.querySelector('.screen-rule').innerHTML='兩對起獎 · 雙鬼百搭';
 document.querySelector('.cabinet-footer>span:first-child').innerHTML=cloudMode?'<i></i> 雲端驗證・虛擬積分':'<i></i> 單機試玩・虛擬積分';
 const ready=()=>state.phase==='BET_INIT'||(state.phase==='SHOWDOWN'&&state.win===0);
@@ -57,8 +57,8 @@ function renderMeters(){const confirmed=!cloudMode||stateLoaded;$('credits').tex
 function render(){
  const quotaWait=service?.quota?.remainingMs()||0;
  const live=!!service&&stateLoaded&&service.enabled&&service.connected!==false&&!quotaWait&&!service.pending&&!loginPending&&!busy,canDeal=live&&ready(),stage=isStage(state),showDouble=state.phase==='DOUBLE'||state.doubleCard!==null||masked.has('guess');
- challenge.update(state,ready(),canDeal,cloudMode&&stateLoaded);
- const randomLabel=challenge.bp?'隨機挑戰':'純隨機';
+ challenge.update(state,ready(),cloudMode&&stateLoaded,service?.status?.dealRates);
+ const randomLabel='隨機發牌';
  $('dealMode').querySelector('[value="random"]').textContent=randomLabel;
  cheatSheet.update({hand:state.hand.map((c,i)=>masked.has(i)?null:c),mode:ready()?$('dealMode').value:state.mode,formula:state.formula,exact:state.formulaRules===2});
  renderMeters();const [title,subtitle]=message();$('message').textContent=title;$('submessage').textContent=subtitle;
@@ -73,7 +73,7 @@ function render(){
  $('stageTrack').innerHTML=['3 張 · 暗 1','5 張 · 暗 1','6 張 · 暗 1','7 張 · 對獎'].map((label,i)=>`<span class="${step===i+1?'current':step>i+1?'done':''}">${label}</span>`).join('');
  $('raiseButton').disabled=!live||!stage||state.credits<state.bet;$('raiseAmount').textContent='加注 ＋'+number(state.bet);$('raiseButton').hidden=!stage;$('betSteps').hidden=stage;
  $('betHint').textContent=stage?'本局底注已鎖定':'下一局沿用底注';
- $('startButton').disabled=!live||(!stage&&!ready())||(!stage&&state.credits<=0);$('startButton').querySelector('strong').textContent=stage?'不加注':'發 牌';
+ $('startButton').disabled=(cloudMode&&ready()&&!challenge.ready)||!live||(!stage&&!ready())||(!stage&&state.credits<=0);$('startButton').querySelector('strong').textContent=stage?'不加注':'發 牌';
  $('collectButton').disabled=!live||state.win<=0;
  $('smallButton').disabled=$('bigButton').disabled=!live||!['SHOWDOWN','DOUBLE'].includes(state.phase)||state.win<=0||state.doubles>=5;
  $('anteInput').disabled=$('dealMode').disabled=$('betUp').disabled=$('betDown').disabled=!canDeal;
@@ -159,5 +159,5 @@ async function boot(){
    api.onAuthStateChanged(auth,async u=>{if(u){$('loginDialog').close();await selectSession(u);}else{if(user)await selectSession(null);$('loginStatus').textContent=cloudMode?'Google 登入使用獨立雲端積分，單機成績不匯入。':'Google 帳號分開保存本機進度；也可先單機試玩。';if(!$('loginDialog').open)$('loginDialog').showModal();}});
  }catch(e){bootFailed=true;$('loginButton').disabled=true;$('loginButton').textContent='登入暫不可用';$('loginStatus').textContent=e.message||'無法連接 Google，請確認網路後重新載入。';notice=['連線尚未完成',$('loginStatus').textContent];render();}
 }
-mountUpdates(document.querySelector('.topbar'),()=>stateLoaded&&ready()&&!busy&&!loginPending&&!service?.pending&&service?.connected!==false&&!challenge.selected,()=>$('cheatSheetPanel').hidden&&Number($('anteInput').value)===(Math.min(state.bet,state.credits)||10)&&$('dealMode').value===state.mode);
+mountUpdates(document.querySelector('.topbar'),()=>stateLoaded&&ready()&&!busy&&!loginPending&&!service?.pending&&service?.connected!==false,()=>$('cheatSheetPanel').hidden&&Number($('anteInput').value)===(Math.min(state.bet,state.credits)||10)&&$('dealMode').value===state.mode);
 void boot();

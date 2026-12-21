@@ -3,6 +3,7 @@ import {evaluate,formulaDeck} from '../dist/engine.js';
 
 // 公開挑戰僅使用固定版本的分段表。沿用單段計算供舊資料回歸測試。
 export function dealControlRate(credits,policy){
+  if(policy?.id==='public-v2')return policy.bp;
   if(policy?.id==='tier-v1')return challengeRate(credits);
   if(!policy||credits<=policy.threshold)return 0;
   // 門檻到上限之間線性增加；以萬分比計算，避免整數百分比造成明顯跳級。

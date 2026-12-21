@@ -160,32 +160,36 @@ function reduceAction(s,action,payload={},random={}){
 // 單機仍可被使用者修改，這不是防作弊保證。
 function publicState(s){const {deck,...view}=s;return {...structuredClone(view),hand:s.hand.map((c,i)=>isStage(s)&&i===1?null:c)};}
 
-// 公開規則，同一份運算同時編入後端。以發牌前的積分決定級別，機率向下取到萬分之一。
+// 正式版公開規則，與 Apps Script 共用。所有百分比以發牌前的積分計算。
 const challengeTiers=[
  [10000000,10,'高手','1,000 萬'],
  [50000000,20,'大師','5,000 萬'],
  [200000000,50,'賭王','2 億'],
  [2000000000,80,'賭神','20 億']
 ];
-function challengeRate(credits){
+const defaultRates={revision:0,challenge:[10,20,50,80]};
+function validRates(v){
+ const percent=x=>Number.isInteger(x)&&x>=0&&x<=100;
+ return !!v&&Number.isSafeInteger(v.revision)&&v.revision>=0&&
+  Array.isArray(v.challenge)&&v.challenge.length===4&&[0,1,2,3].every(i=>percent(v.challenge[i])&&(!i||v.challenge[i]>=v.challenge[i-1]));
+}
+function challengeRate(credits,curve=defaultRates.challenge){
  if(!Number.isSafeInteger(credits)||credits<challengeTiers[0][0])return 0;
  for(let i=1;i<challengeTiers.length;i++){
-  const [end,high]=challengeTiers[i];
-  if(credits>=end)continue;
-  const [start,low]=challengeTiers[i-1];
-  // 最大乘積小於 2^53，整數積分可精確運算。
-  return low*100+Math.floor((credits-start)*(high-low)*100/(end-start));
+  const end=challengeTiers[i][0],start=challengeTiers[i-1][0];
+  if(credits<end)return curve[i-1]*100+Math.floor((credits-start)*(curve[i]-curve[i-1])*100/(end-start));
  }
- return challengeTiers[challengeTiers.length-1][1]*100;
+ return curve[3]*100;
 }
-function challengeTitle(bp){
- const tier=challengeTiers.filter(([,low])=>bp>=low*100).pop();
+function challengeTitle(credits){
+ const tier=challengeTiers.filter(([low])=>credits>=low).pop();
  return tier?tier[2]:'新手';
 }
 
 
 // 公開挑戰僅使用固定版本的分段表。沿用單段計算供舊資料回歸測試。
 function dealControlRate(credits,policy){
+  if(policy?.id==='public-v2')return policy.bp;
   if(policy?.id==='tier-v1')return challengeRate(credits);
   if(!policy||credits<=policy.threshold)return 0;
   // 門檻到上限之間線性增加；以萬分比計算，避免整數百分比造成明顯跳級。
@@ -288,9 +292,10 @@ const fields={load:[],deal:['bet','mode'],advance:['raise'],collect:[],double:[]
 function validateCommand(c){
   if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['game','rulesVersion','action','payload','revision','requestId'].includes(k))||c.game!=='7pk'||c.rulesVersion!==1||!Object.hasOwn(fields,c.action)||!Number.isSafeInteger(c.revision)||c.revision<0||typeof c.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(c.requestId))fail('invalid-argument','操作格式錯誤。');
   const p=c.payload;
-  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!(c.action==='deal'&&k==='challenge')&&!fields[c.action].includes(k)))fail('invalid-argument','不接受自訂積分、牌面、時間或帳號。');
+  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!(c.action==='deal'&&['challenge','rateRevision','seenBp'].includes(k))&&!fields[c.action].includes(k)))fail('invalid-argument','不接受自訂積分、牌面、時間或帳號。');
   if(c.action==='deal'&&Object.hasOwn(p,'challenge')&&p.challenge!=='tier-v1')fail('invalid-argument','不支援的挑戰版本，請重新整理。');
   if(c.action==='deal'&&(!Number.isSafeInteger(p.bet)||p.bet<1||p.bet>MAX_BET||!['random','formula'].includes(p.mode)))fail('invalid-argument','底注或模式不正確。');
+  if(c.action==='deal'&&('rateRevision' in p||'seenBp' in p)&&(!Number.isSafeInteger(p.rateRevision)||p.rateRevision<0||!Number.isInteger(p.seenBp)||p.seenBp<0||p.seenBp>10000))fail('invalid-argument','請重新確認高分規則。');
   if(c.action==='advance'&&typeof p.raise!=='boolean')fail('invalid-argument','請選擇加注或繼續。');
   if(c.action==='guess'&&!['big','small'].includes(p.choice))fail('invalid-argument','請選擇大或小。');
   return c;
@@ -303,6 +308,7 @@ function safeView(record){
   // 明確白名單：未開牌、牌堆、亂數密鑰及內部欄位永不傳到瀏覽器。
   return {version:1,game:'7pk',revision:record.revision,credits:s.credits,bet:s.bet,totalBet:s.totalBet,phase:s.phase,mode:s.mode,formula:s.formula,formulaRules:s.formulaRules,
     hand:s.hand.map((c,i)=>isStage(s)&&i===1?null:c),win:s.win,result,rounds:s.rounds,doubles:s.doubles,doubleCard:s.doubleCard,doubleOutcome:s.doubleOutcome,lastDaily:s.lastDaily,
+    ...(record.dealTerms?{dealTerms:{bp:record.dealTerms.bp,tier:record.dealTerms.tier,revision:record.dealTerms.revision}}:{}),
     ...(record.challengeBp?{challengeBp:record.challengeBp}:{}),
     receipts:record.acks||{},updatedAt:record.updatedAt,verified:true};
 }
@@ -315,7 +321,8 @@ function planAction(record,command,env){
   if(c.action==='load')return {record,duplicate:true};
   // 固定順序序列化，鍵的傳送順序不影響重送判定。
   // 一般發牌的指紋保持完全相同，舊客戶端重送已完成操作時仍能取得原回執。
-  const keys=c.payload.challenge?[...fields[c.action],'challenge']:fields[c.action];
+  const keys=c.payload.challenge?[...fields[c.action],'challenge']:[...fields[c.action]];
+  if(c.action==='deal'&&'rateRevision' in c.payload)keys.push('rateRevision','seenBp');
   const fingerprint=JSON.stringify([c.action,c.revision,keys.map(k=>c.payload[k])]);
   if(Object.hasOwn(record.receipts||{},c.requestId)){
     if(record.receipts[c.requestId].fingerprint!==fingerprint)fail('request-reused','同一操作編號不可改成不同內容。');
@@ -327,7 +334,7 @@ function planAction(record,command,env){
   const random={now:env.now};let selectedDeal;
   if(c.action==='deal'){
     selectedDeal=env.selectDeal?env.selectDeal(s,c.payload):{deck:env.deck(),formula:env.formula()};
-    if(c.payload.challenge&&!selectedDeal.control?.active)fail('failed-precondition','高分挑戰尚未開放。');
+    if(c.payload.challenge&&!selectedDeal.control?.active&&!selectedDeal.terms)fail('failed-precondition','高分挑戰尚未開放。');
     random.deck=selectedDeal.deck;random.formula=selectedDeal.formula;
   }
   if(c.action==='guess')random.card=env.card();
@@ -339,8 +346,8 @@ function planAction(record,command,env){
   if(order.length>16){const old=order.shift();delete receipts[old];delete acks[old];}
   const next={...record,game,revision:game.revision,updatedAt:env.now,lastActionAt:env.now,receipts,acks,order};
   if(c.action==='deal'){
-    if(c.payload.challenge)next.challengeBp=Math.round(selectedDeal.control.effectiveLossPercent*100);
-    else delete next.challengeBp;
+    if(selectedDeal.terms)next.dealTerms=selectedDeal.terms;else delete next.dealTerms;
+    delete next.challengeBp;
     if(selectedDeal.control)next.dealControl=selectedDeal.control;else delete next.dealControl;}
   next.monitor=recordMonitorTransition(record,next,c,env.now);next.public=safeView(next);
   return {record:next,duplicate:false};
@@ -611,6 +618,85 @@ function verifyQuotaCASRuntime(){
   }catch(error){console.log(JSON.stringify({verified:false,urlFetchAttempts:quotaFetchAttempts-started,code:error.code||'runtime-check-failed',reason:error.reason||null}));throw error;}
 }
 
+
+// 只在達門檻開新局時讀一次屬性。公開副本走原有 serviceStatus 訂閱。
+function readRateConfig(){
+ const raw=PropertiesService.getScriptProperties().getProperty('PUBLIC_DEAL_RATES_V2');
+ if(raw==null)return defaultRates;
+ let config;try{config=JSON.parse(raw);}catch{}
+ if(!validRates(config))throw new GameError('unavailable','分級規則暫時無法讀取，沒有扣分。');
+ return config;
+}
+function publicRatesOf(config){
+ const {revision,challenge}=config;
+ return {revision,challenge};
+}
+// 舊 UI 沒有規則列，用既有錯誤訊息提示。僅限同帳號、同一局、同押分、同發牌方式的下一次明確操作。
+// 快取提前失效只會重新提示，沒有任何帳目或牌面保存在快取。
+function legacyRateNotice(context,payload,revision,bp){
+ const message='高手模式 · 強制未中獎 '+bp/100+'%，未扣分。確認請再按發牌。';
+ if(!context)throw new GameError('failed-precondition',message);
+ const key=['7pk-notice',context.uid,context.revision,revision,bp,payload.mode,payload.bet,payload.challenge||''].join(':');
+ let confirmed=false;
+ try{
+  const cache=CacheService.getScriptCache(),first=cache.get(key);
+  if(first&&first!==context.requestId)confirmed=true;
+  else if(!first)cache.put(key,context.requestId,90);
+ }catch{throw new GameError('failed-precondition','請重新整理以查看高手模式規則，未扣分。');}
+ if(!confirmed)throw new GameError('failed-precondition',message);
+}
+function challengePolicy(credits,payload,config,context){
+ if(credits<challengeTiers[0][0]){
+  if(payload.challenge)throw new GameError('failed-precondition','未滿 1,000 萬分，請直接發牌。');
+  return null;
+ }
+ const rules=config||readRateConfig(),bp=challengeRate(credits,rules.challenge);
+ if(payload.seenBp===undefined&&payload.rateRevision===undefined){
+  legacyRateNotice(context,payload,rules.revision,bp);
+ }else if(payload.rateRevision!==rules.revision||payload.seenBp!==bp){
+  throw new GameError('failed-precondition','高手模式比例已更新，未扣分。請確認新比例後再發牌。');
+ }
+ return {id:'public-v2',bp,revision:rules.revision,threshold:10000000,rampEnd:2000000000,lossPercent:rules.challenge[3]};
+}
+function validateRateAdmin(c){
+ const bad=()=>{throw new GameError('invalid-argument','請確認規則版本與百分比。');};
+ if(c.game!=='7pk'||!['setRates','syncRates'].includes(c.action)||typeof c.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(c.requestId))bad();
+ const saving=c.action==='setRates';
+ const keys=saving?['game','requestId','action','revision','challenge']:['game','requestId','action'];
+ if(Object.keys(c).some(k=>!keys.includes(k))||(saving&&(!validRates(c)||c.revision>=Number.MAX_SAFE_INTEGER)))bad();
+ return c;
+}
+function manageRates(c,developer){
+ if(!developer)throw new GameError('permission-denied','僅限已驗證的 7PK 開發者。');
+ let config;
+ // 樂觀版本檢查與去重在同一個短鎖完成；任何網路操作都在釋放鎖後。
+ const lock=LockService.getScriptLock();
+ if(!lock.tryLock(1500))throw new GameError('unavailable','其他設定正在儲存，請稍後重試。');
+ try{
+  config=readRateConfig();
+  if(c.action==='setRates'){
+   if(config.requestId===c.requestId){
+    if(config.revision!==c.revision+1||JSON.stringify(c.challenge)!==JSON.stringify(config.challenge))
+     throw new GameError('request-reused','這筆變更已經處理，請重新同步。');
+   }else{
+    if(config.revision!==c.revision)throw new GameError('conflict','設定已變更，請先同步最新設定。');
+    config={...publicRatesOf(c),revision:c.revision+1,requestId:c.requestId,updatedAt:Date.now()};
+    PropertiesService.getScriptProperties().setProperty('PUBLIC_DEAL_RATES_V2',JSON.stringify(config));
+   }
+  }
+ }finally{lock.releaseLock();}
+ // 只寫既有狀態下的獨立節點，不碰玩家資料或遊戲開關。舊請求不得覆蓋較新版本。
+ const path='/serviceStatus/dealRates',data=publicRatesOf(config);
+ for(let attempt=0;attempt<3;attempt++){
+  const snap=databaseRequest(path);
+  if(snap.value?.revision>data.revision)throw new GameError('conflict','有更新的規則，請重新同步。');
+  if(snap.value&&JSON.stringify(publicRatesOf(snap.value))===JSON.stringify(data))return data;
+  if(!snap.etag)break;
+  if(!databaseRequest(path,'put',data,snap.etag).conflict)return data;
+ }
+ throw new GameError('unavailable','請按同步設定確認公開版本。');
+}
+
 const DATABASE_URL='https://golden-7pk-vincenttuan-default-rtdb.asia-southeast1.firebasedatabase.app';
 const FIREBASE_API_KEY='AIzaSyDejJwGUXBzBfBXppNJFIMI1yGv_LrYvlk';
 const PROJECT_ID='golden-7pk-vincenttuan';
@@ -642,7 +728,8 @@ function verifyPlayer(idToken){
   const user=JSON.parse(response.getContentText()).users?.[0];
   if(!user||user.disabled||!user.emailVerified||!user.providerUserInfo?.some(p=>p.providerId==='google.com')||!/^[A-Za-z0-9_-]{1,128}$/.test(user.localId))throw new GameError('unauthenticated','請使用已驗證的 Google 帳號。');
   if(claims.aud!==PROJECT_ID||claims.iss!=='https://securetoken.google.com/'+PROJECT_ID||claims.sub!==user.localId||!Number.isFinite(claims.exp)||claims.exp*1000<=Date.now()||!Number.isFinite(claims.auth_time)||claims.auth_time<Number(user.validSince||0)||claims.iat>Date.now()/1000+60||claims.firebase?.sign_in_provider!=='google.com')throw new GameError('unauthenticated','登入來源不正確。');
-  return {uid:user.localId,displayName:user.displayName,photoURL:user.photoUrl,googleSubject:user.providerUserInfo.find(p=>p.providerId==='google.com')?.rawId};
+  const developer=user.email==='vincenttuan@gmail.com'&&user.providerUserInfo.some(p=>p.providerId==='google.com'&&p.email===user.email);
+  return {developer,uid:user.localId,displayName:user.displayName,photoURL:user.photoUrl,googleSubject:user.providerUserInfo.find(p=>p.providerId==='google.com')?.rawId};
 }
 function serverRandom(max){
   const secret=drawSecret||(drawSecret=PropertiesService.getScriptProperties().getProperty('DRAW_SECRET'));
@@ -652,12 +739,14 @@ function serverRandom(max){
   return value%max;
 }
 function serverDeck(){const d=Array.from({length:54},(_,i)=>i);for(let i=53;i>0;i--){const j=serverRandom(i+1);[d[i],d[j]]=[d[j],d[i]];}return d;}
-// 舊版及一般模式不傳 challenge，一律採用原洗牌，不再讀取舊版私有機率。
-function challengePolicy(credits,payload){
-  if(payload.challenge!=='tier-v1')return null;
-  if(!challengeRate(credits))throw new GameError('failed-precondition','高分挑戰需達 1,000 萬分。');
-  const top=challengeTiers[challengeTiers.length-1];
-  return {id:'tier-v1',threshold:challengeTiers[0][0],rampEnd:top[0],lossPercent:top[1]};
+function publicDealTerms(credits,policy){
+ return {bp:policy.bp,revision:policy.revision,tier:challengeTiers.filter(([low])=>credits>=low).length};
+}
+function publicDeal(s,p,uid,command){
+ const policy=challengePolicy(s.credits,p,null,{uid,revision:s.revision,requestId:command.requestId});
+ const selected=chooseServerDeal({credits:s.credits,mode:p.mode,policy,deck:serverDeck,formula:()=>serverRandom(2)+1,roll:max=>serverRandom(max)});
+ if(policy)selected.terms=publicDealTerms(s.credits,policy);
+ return selected;
 }
 function doPost(event){
   let response,googleSubject;beginPlayerUsage();
@@ -666,25 +755,31 @@ function doPost(event){
     if(body.length>12000)throw new GameError('invalid-argument','請求過大。');
     let payload;try{payload=JSON.parse(body);}catch{throw new GameError('invalid-argument','請求格式錯誤。');}
     if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).some(k=>!['idToken','command'].includes(k)))throw new GameError('invalid-argument','請求格式錯誤。');
-    const command=validateCommand(payload.command);
+    const admin=['setRates','syncRates'].includes(payload.command?.action);
+    const command=admin?validateRateAdmin(payload.command):validateCommand(payload.command);
     if(PropertiesService.getScriptProperties().getProperty('GAME_ENABLED')!=='true')throw new GameError('maintenance','安全升級中，請稍後再試。');
     beginFetchRequest();
-    const verified=verifyPlayer(payload.idToken),{googleSubject:subject,...player}=verified,uid=player.uid;googleSubject=subject;
+    const verified=verifyPlayer(payload.idToken),{googleSubject:subject,developer,...player}=verified,uid=player.uid;googleSubject=subject;
+    if(admin){
+      const data=manageRates(command,developer);
+      response={ok:true,requestId:command.requestId,data};
+    }else{
     const store={read:id=>databaseRequest('/accounts/'+id),
       compareAndSet:(id,etag,value)=>{if(!etag)throw new GameError('unavailable','無法確認存檔版本。');return !databaseRequest('/accounts/'+id,'put',value,etag).conflict;}};
     let selectedDeal,card,committedRecord;
-    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=chooseServerDeal({credits:s.credits,mode:p.mode,policy:challengePolicy(s.credits,p),deck:serverDeck,formula:()=>serverRandom(2)+1,roll:max=>serverRandom(max)})),card:()=>card??(card=serverRandom(52))};
+    const env={now:Date.now(),onRecord:record=>{committedRecord=record;},selectDeal:(s,p)=>selectedDeal||(selectedDeal=publicDeal(s,p,uid,command)),card:()=>card??(card=serverRandom(52))};
     const state=applyCommand(store,uid,command,env);
     // The private account commits first, so realtime game acknowledgement does
     // not wait for the ranking projection. A projection failure never rolls back a hand.
     try{publishLeaderboard(projectionStore('/leaderboard'),player,state);}catch(e){console.warn('Ranking projection deferred; next action repairs it.');}
     try{publishMonitor(monitorStore(),player,committedRecord);}catch(e){console.warn('Monitoring projection deferred; canonical account audit retained.');}
     response={ok:true,requestId:command.requestId,state,...(fetchQuotaUntil>Date.now()?{quota:quotaDetails()}:{})};
+    }
   }catch(error){response={ok:false,error:{code:error instanceof GameError?error.code:'unavailable',message:error instanceof GameError?error.message:'連線暫時異常，請重試原操作。',...(error.reason==='google-urlfetch-daily'?{reason:error.reason,scope:error.scope,retryAfterMs:error.retryAfterMs}:{})}};}
   finally{const usage=finishPlayerUsage(googleSubject);if(response)response.usage=usage;}
   return jsonResponse(response);
 }
-function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1,quotaMonitorVersion:1,backendRevision:10,challengeVersion:1});}
+function doGet(){return jsonResponse({service:'golden-7pk-secure-game',version:2,monitorSchemaVersion:1,quotaVersion:1,usageVersion:1,quotaMonitorVersion:1,backendRevision:11,challengeVersion:2});}
 function monitorStore(){const stores={auditEvents:projectionStore('/auditEvents'),monitorPlayers:projectionStore('/monitorPlayers')};return {read:(path,uid)=>stores[path].read(uid),compareAndSet:(path,uid,etag,value)=>stores[path].compareAndSet(uid,etag,value)};}
 function initializeMonitoring(){
   // 僅由專案擁有者在 Apps Script 編輯器執行；不開放 HTTP 管理命令。
@@ -710,24 +805,25 @@ function initializeMonitoring(){
   console.log(JSON.stringify({monitorEnabled:true,initialized,historyLimit:32,gameEnabled:status.gameEnabled}));
 }
 function verifyMonitoringRuntime(){
-  const policy=challengePolicy(2000000000,{challenge:'tier-v1'});
+  const policy=challengePolicy(2000000000,{challenge:'tier-v1',rateRevision:0,seenBp:8000},defaultRates);
   let record=initializeRecord(Date.now());record.game.credits=policy.rampEnd;
   record.monitor=initializeMonitor(record,Date.now(),false);
   const command={game:'7pk',rulesVersion:1,action:'deal',payload:{bet:10,mode:'formula',challenge:'tier-v1'},revision:0,requestId:Utilities.getUuid()};
   let now=Date.now();
-  record=planAction(record,command,{now,selectDeal:s=>chooseServerDeal({credits:s.credits,mode:'formula',policy,deck:serverDeck,formula:()=>2,roll:()=>0})}).record;
+  record=planAction(record,command,{now,selectDeal:s=>({...chooseServerDeal({credits:s.credits,mode:'formula',policy,deck:serverDeck,formula:()=>2,roll:()=>0}),terms:publicDealTerms(s.credits,policy)})}).record;
   for(let i=0;i<3;i++)record=planAction(record,{...command,action:'advance',payload:{raise:false},revision:record.revision,requestId:Utilities.getUuid()},{now:now+=1000}).record;
   const projection=monitorProjection(record,{uid:'runtime-only',displayName:'Runtime'}),view=safeView(record);
-  if(view.challengeBp!==8000||record.game.win!==0||projection.audit.headRevision!==4||projection.summary.sources.unexplained!==0||view.dealControl!==undefined||view.monitor!==undefined)throw new Error('Monitoring runtime check failed');
+  if(view.dealTerms?.bp!==8000||record.game.win!==0||projection.audit.headRevision!==4||projection.summary.sources.unexplained!==0||view.dealControl!==undefined||view.monitor!==undefined)throw new Error('Monitoring runtime check failed');
   console.log(JSON.stringify({verified:true,monitorAudit:true,privateDealControl:true,formulaPreserved:record.game.hand[4]===formulaTarget(record.game.hand[0],2),playerDataModified:false}));
 }
 function verifyChallengeRuntime(){
   // 只使用合成牌局，不讀玩家帳戶、不呼叫 UrlFetch。
-  if(challengePolicy(2000000000,{mode:'random'})!==null)throw new Error('Unexpected standard policy');
+  if(challengePolicy(20000000,{rateRevision:0,seenBp:1250},defaultRates).bp!==1250)throw new Error('Unified policy mismatch');
+  if(challengeRate(30000000,[20,40,60,80])!==3000)throw new Error('Custom settings mismatch');
   const checks=[[9999999,0],[10000000,1000],[30000000,1500],[50000000,2000],[125000000,3500],[200000000,5000],[1100000000,6500],[2000000000,8000],[Number.MAX_SAFE_INTEGER,8000]];
   for(const [credits,rate] of checks)if(challengeRate(credits)!==rate)throw new Error('Challenge curve mismatch');
   verifyMonitoringRuntime();
-  console.log(JSON.stringify({verified:true,challengeVersion:1,standardUnfiltered:true,checks:checks.length,playerDataModified:false}));
+  console.log(JSON.stringify({verified:true,challengeVersion:2,checks:checks.length,unified:true,customCurves:true,playerDataModified:false}));
 }
 function setupBackend(){
   const p=PropertiesService.getScriptProperties();
